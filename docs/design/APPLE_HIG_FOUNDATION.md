@@ -32,23 +32,23 @@ above standard system content backgrounds.
 
 ---
 
-## 2. Design Resources, App Icons & Color System
+## 2. Design Resources, App Icons & Color System (`pick-your-ai-brand-kit` v1.0.0)
 
 ### App Icons & Apple Icon Composer
-- Runtime icons live in [`App/Assets.xcassets/AppIcon.appiconset`](../../App/Assets.xcassets/AppIcon.appiconset/Contents.json) as three full-bleed `1024×1024` 8-bit opaque sRGB PNGs (no alpha channel, no pre-masked squircle corners):
-  - **Light (`AppIcon-Light.png`):** Mineral ice gradient (`#F3FAF9` → `#E0F2EF`) with three concentric isometric stack planes (`#115E59`, `#0F766E`, `#0D9488`) inside the `824×824` keyline safe zone and warm amber signal sparkle (`#F59E0B`).
-  - **Dark (`AppIcon-Dark.png`):** Pine-slate surface (`#072221` → `#031212`) with luminous mineral-teal stack planes (`#14B8A6` → `#5EEAD4`) and `#FBBF24` sparkle.
-  - **Tinted (`AppIcon-Tinted.png`):** Pure `#000000` background with stepped grayscale foreground luminance (`35%` → `95%` + `100%` focal point) per Apple's Tinted Home Screen specification.
-- Five vector SVG authoring layers (`01-Background.svg` through `05-Sparkle.svg`) live in [`App/DesignResources/IconLayers/`](../../App/DesignResources/README.md) for direct import into **Apple Icon Composer** without inflating the compiled `.app` bundle.
+- Runtime icons live in [`App/Assets.xcassets/AppIcon.appiconset`](../../App/Assets.xcassets/AppIcon.appiconset/Contents.json) as three full-bleed `1024×1024` 8-bit opaque sRGB PNGs (no alpha channel, no pre-masked squircle corners) derived directly from [`Pick-Your-AI/pick-your-ai-brand-kit`](https://github.com/Pick-Your-AI/pick-your-ai-brand-kit) `logo/mark.svg` (`a53316ddb35572ca004598b862df6c9cc6bd7655`, Decision `0002`):
+  - **Light (`AppIcon-Light.png`):** Full-bleed brand teal tile (`#0f766e` / `--color-brand`) with unmodified white `"P"` outline (`#ffffff` / `--color-on-brand`) and signature amber dot (`#fbbf24` / `--color-brand-dot`).
+  - **Dark (`AppIcon-Dark.png`):** Dark navy background (`#080e16` / `navy.950`) framing the unmodified `#0f766e` rounded square tile (`824×824` safe zone) with white `"P"` outline and `#fbbf24` dot.
+  - **Tinted (`AppIcon-Tinted.png`):** Pure `#000000` background with `#ffffff` monochrome `"P"` outline and dot per Apple's Tinted Home Screen luminance specification (`mark-mono-white` equivalent).
+- Three vector SVG authoring layers (`01-Tile.svg`, `02-LetterP.svg`, `03-Dot.svg`) live in [`App/DesignResources/IconLayers/`](../../App/DesignResources/README.md) for direct import into **Apple Icon Composer** without inflating the compiled `.app` bundle.
 - `INFOPLIST_KEY_CFBundleDisplayName` is set to `"Pick Your AI"` (12 characters, per [#22 ADR](../decisions/issue-22-platform.md)) so compact iPhone Home Screens do not truncate the label with an ellipsis.
 
-### Semantic Color & High Contrast
-- [`App/Assets.xcassets/AccentColor.colorset`](../../App/Assets.xcassets/AccentColor.colorset/Contents.json) provides four appearance variants:
-  - **Any (Light):** `#0F766E` (5.47:1 contrast on white — WCAG AA)
-  - **High-Contrast Light:** `#115E59` (7.46:1 contrast on white — WCAG AAA)
-  - **Dark:** `#2DD4BF` (9.6:1 contrast on iOS dark elevated background — WCAG AAA)
-  - **High-Contrast Dark:** `#5EEAD4` (11.5:1 contrast — WCAG AAA)
-- All content surfaces, dividers, and text hierarchy use SwiftUI semantic styles (`.primary`, `.secondary`, `.quaternary`, system `List`/`Form` backgrounds) rather than hardcoded light-only RGB values.
+### Semantic Color & High Contrast (`tokens/tokens.flat.json`)
+- [`App/Assets.xcassets/AccentColor.colorset`](../../App/Assets.xcassets/AccentColor.colorset/Contents.json) uses exact `--color-accent` and WCAG AAA high-contrast tokens from `pick-your-ai-brand-kit`:
+  - **Any (Light):** `#13775e` (`mint.700` / `--color-accent` light)
+  - **High-Contrast Light:** `#0f5f45` (`green.800`)
+  - **Dark:** `#69e5bd` (`mint.300` / `--color-accent` dark)
+  - **High-Contrast Dark:** `#83eac0` (`green.200`)
+- All semantic surfaces and status badges source [`PlannerBrandPalette`](../../Packages/PlannerUI/Sources/PlannerUI/PlannerDesignSystem.swift) (`tokens/tokens.flat.json` v1.0.0) alongside SwiftUI semantic typography hierarchy (`.primary`, `.secondary`).
 
 ---
 
@@ -58,16 +58,16 @@ Pick Your AI's shared contract rules require that **incomplete**, **unknown**,
 and **incompatible/failed** remain distinct across every visual and assistive
 path (`unknown` is never `pass`; missing price is never `0`).
 
-[`PlannerDesignSystem.swift`](../../Packages/PlannerUI/Sources/PlannerUI/PlannerDesignSystem.swift) enforces Apple HIG's *Differentiate Without Color* and *Increased Contrast* guidelines:
+[`PlannerDesignSystem.swift`](../../Packages/PlannerUI/Sources/PlannerUI/PlannerDesignSystem.swift) enforces Apple HIG's *Differentiate Without Color* and *Increased Contrast* guidelines using `PlannerBrandPalette` tokens from `pick-your-ai-brand-kit`:
 
-| `PlannerStatusTone` | SF Symbol silhouette | System tint | Domain semantics |
+| `PlannerStatusTone` | SF Symbol silhouette | Brand-kit token (Light / Dark) | Domain semantics |
 | --- | --- | --- | --- |
-| `.verified` | `checkmark.seal.fill` (seal) | `.green` | Independently verified evidence, reported `valid` / `pass`, durable local save |
-| `.checked` | `info.circle.fill` (circle) | `.teal` | Source-checked claim, informational finding, newer-version notice |
-| `.incomplete` | `circle.dashed` (dashed ring) | `.secondary` | Unsaved draft changes, user-supplied uninspected input, `skipped` rule |
-| `.unknown` | `questionmark.diamond.fill` (diamond) | `.orange` | Unverified/estimated evidence, missing observations, `indeterminate` / `unknown` compatibility or cost |
-| `.warning` | `exclamationmark.triangle.fill` (triangle) | `.orange` | Warning severity, snapshot review notice, preserved unreadable/corrupt rows |
-| `.critical` | `xmark.octagon.fill` (octagon) | `.red` | `invalid` / `fail` compatibility, `error` severity, unavailable source, recheck required, failed write/conflict |
+| `.verified` | `checkmark.seal.fill` (seal) | `statusPass` (`#0f5f45` / `#83eac0`) | Independently verified evidence, reported `valid` / `pass`, durable local save |
+| `.checked` | `info.circle.fill` (circle) | `statusInfo` (`#2b4f86` / `#91b8fa`) | Source-checked claim, informational finding, newer-version notice |
+| `.incomplete` | `circle.dashed` (dashed ring) | `statusSkipped` (`#52716e` / `#b9c7cd`) | Unsaved draft changes, user-supplied uninspected input, `skipped` rule |
+| `.unknown` | `questionmark.diamond.fill` (diamond) | `statusUnknown` (`#7a4d13` / `#f8d09d`) | Unverified/estimated evidence, missing observations, `indeterminate` / `unknown` compatibility or cost |
+| `.warning` | `exclamationmark.triangle.fill` (triangle) | `statusUnknown` (`#7a4d13` / `#f8d09d`) | Warning severity, snapshot review notice, preserved unreadable/corrupt rows |
+| `.critical` | `xmark.octagon.fill` (octagon) | `statusFail` (`#922f2a` / `#ffada6`) | `invalid` / `fail` compatibility, `error` severity, unavailable source, recheck required, failed write/conflict |
 
 - **Distinct shapes:** All six tones use unique geometric silhouettes (enforced by `PlannerDesignSystemTests.testEveryStatusToneUsesDistinctGeometricSymbolSilhouette`). In `EvaluationFindingView`, `FindingSeverity` uses distinct outline symbols (`exclamationmark.octagon`, `exclamationmark.triangle`, `info.circle`) so **rule outcome** and **severity** never share identical iconography on the same card.
 - **Assistive tree hygiene:** Decorative status icons carry `.accessibilityHidden(true)` alongside verbatim `Text` nodes so VoiceOver and `EvidenceRenderingTests` / XCUITest queries (`app.staticTexts[...]`) read exact logical text once without duplicate icon announcements.
