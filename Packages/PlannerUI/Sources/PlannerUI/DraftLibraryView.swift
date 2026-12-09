@@ -54,7 +54,16 @@ public struct DraftLibraryView: View {
                         .sheet(
                             isPresented: Binding(
                                 get: { model.selected != nil },
-                                set: { if !$0 { model.close(); restoredID = "" } }
+                                set: {
+                                    if !$0 {
+                                        if model.dirty {
+                                            requestDiscard(for: .close)
+                                        } else if !model.busy {
+                                            model.close()
+                                            restoredID = ""
+                                        }
+                                    }
+                                }
                             )
                         ) {
                             NavigationStack {
@@ -101,30 +110,6 @@ public struct DraftLibraryView: View {
                     Task { await performDelete(record) }
                 }
                 pendingDelete = nil
-            }
-        }
-        .confirmationDialog(
-            "Discard unsaved changes?",
-            isPresented: Binding(
-                get: { pendingDiscard != nil },
-                set: { if !$0 { pendingDiscard = nil } }
-            )
-        ) {
-            Button("Discard changes", role: .destructive) {
-                guard let request = pendingDiscard else { return }
-                pendingDiscard = nil
-                focusedField = nil
-                if model.selected?.id == request.dirtyDraftID {
-                    model.close()
-                    restoredID = ""
-                }
-                if !model.dirty {
-                    Task { await executeAfterDiscard(request.action) }
-                }
-            }
-        } message: {
-            if let request = pendingDiscard {
-                Text("Your unsaved edits to \"\(request.dirtyDraftTitle)\" will be lost.")
             }
         }
         .task {
@@ -421,6 +406,33 @@ public struct DraftLibraryView: View {
                     Task { await model.restore(revision) }
                 }
                 pendingRestore = nil
+            }
+        }
+        .confirmationDialog(
+            "Discard unsaved changes?",
+            isPresented: Binding(
+                get: { pendingDiscard != nil },
+                set: { if !$0 { pendingDiscard = nil } }
+            )
+        ) {
+            Button("Discard changes", role: .destructive) {
+                guard let request = pendingDiscard, !model.busy else { return }
+                pendingDiscard = nil
+                focusedField = nil
+                if model.selected?.id == request.dirtyDraftID {
+                    model.close()
+                    restoredID = ""
+                    Task { await executeAfterDiscard(request.action) }
+                } else if model.dirty {
+                    requestDiscard(for: request.action)
+                } else {
+                    Task { await executeAfterDiscard(request.action) }
+                }
+            }
+            .disabled(model.busy)
+        } message: {
+            if let request = pendingDiscard {
+                Text("Your unsaved edits to \"\(request.dirtyDraftTitle)\" will be lost.")
             }
         }
         .interactiveDismissDisabled(model.dirty || model.busy)
