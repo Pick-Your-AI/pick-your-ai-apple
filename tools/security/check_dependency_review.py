@@ -473,9 +473,9 @@ def main() -> int:
             # not an upstream package exemption (which ignores Action versions).
             verify_pinned_license()
             result = replace(result, unlicensed_dependencies=0, pinned_license_resolutions=1)
-        brand_kit_resolution = False
         if (
-            not result.vulnerable_dependencies
+            outcome == "success"
+            and not result.vulnerable_dependencies
             and not result.disallowed_licenses
             and "MIT" in allowed
             and has_exact_brand_kit_license_gap(changes, invalid_licenses)
@@ -487,7 +487,6 @@ def main() -> int:
                 unresolved_licenses=0,
                 pinned_license_resolutions=1,
             )
-            brand_kit_resolution = True
         typing_resolution = False
         if (
             outcome == "failure" and not result.vulnerable_dependencies
@@ -507,7 +506,7 @@ def main() -> int:
             result = replace(result, disallowed_licenses=0, pinned_license_resolutions=1)
             transfer_resolution = True
         if outcome == "failure" and result.accepted and not (
-            typing_resolution or transfer_resolution or brand_kit_resolution
+            typing_resolution or transfer_resolution
         ):
             raise InvalidReview("Upstream review failure has no exact verified recovery")
     except (InvalidReview, UnicodeError) as error:

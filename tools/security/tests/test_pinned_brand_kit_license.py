@@ -76,7 +76,7 @@ class _Transport:
         return _Response(self.body)
 
 
-def _run(changes, invalid, *, outcome="failure", policy="MIT, Apache-2.0", body=None):
+def _run(changes, invalid, *, outcome="success", policy="MIT, Apache-2.0", body=None):
     payload = body or json.dumps(
         {
             "type": "file",
@@ -111,7 +111,7 @@ class PinnedBrandKitLicenseTests(unittest.TestCase):
     def test_exact_pinned_brand_kit_workflow_license_recovers_cleanly(self):
         row = brand_row()
         invalid = {"unlicensed": [row], "unresolved": [], "forbidden": []}
-        status, out, err, transport = _run([row], invalid, outcome="failure")
+        status, out, err, transport = _run([row], invalid, outcome="success")
         self.assertEqual(status, 0, err)
         report = json.loads(out)
         self.assertTrue(report["accepted"])
@@ -151,6 +151,40 @@ class PinnedBrandKitLicenseTests(unittest.TestCase):
             [row], {"unlicensed": [row], "unresolved": [], "forbidden": []}, body=tampered
         )
         self.assertEqual(status, 1)
+
+    def test_upstream_failure_is_rejected_without_network_fetch(self):
+        row = brand_row()
+        invalid = {"unlicensed": [row], "unresolved": [], "forbidden": []}
+        status, _, _, transport = _run([row], invalid, outcome="failure")
+        self.assertEqual(status, 1)
+        self.assertEqual(len(transport.requests), 0)
+
+    def test_combined_pinned_action_and_brand_kit_gap_fails_closed(self):
+        pinned_action_row = {
+            "change_type": "added",
+            "manifest": ".github/workflows/dependency-review.yml",
+            "ecosystem": "actions",
+            "name": "actions/dependency-review-action",
+            "version": REVIEW.PINNED_ACTION_COMMIT,
+            "package_url": (
+                f"pkg:githubactions/actions/dependency-review-action@{REVIEW.PINNED_ACTION_COMMIT}"
+            ),
+            "license": None,
+            "source_repository_url": None,
+            "scope": "runtime",
+            "vulnerabilities": [],
+        }
+        kit_row = brand_row()
+        changes = [pinned_action_row, kit_row]
+        invalid = {"unlicensed": [pinned_action_row, kit_row], "unresolved": [], "forbidden": []}
+        with patch.object(REVIEW, "verify_pinned_license") as pinned_mock, patch.object(
+            REVIEW, "verify_brand_kit_license"
+        ) as brand_kit_mock:
+            status, _, _, transport = _run(changes, invalid, outcome="success")
+        self.assertEqual(status, 1)
+        self.assertEqual(len(transport.requests), 0)
+        pinned_mock.assert_not_called()
+        brand_kit_mock.assert_not_called()
 
 
 if __name__ == "__main__":
