@@ -216,15 +216,6 @@ public enum PlannerMetrics {
     public static let cardCornerRadius: CGFloat = 12
     /// Standard inner padding for grouped semantic surfaces.
     public static let cardPadding: CGFloat = 12
-    /// Maximum readable line width for multi-column desktop/iPad prose blocks.
-    public static let readableMaxWidth: CGFloat = 720
-}
-
-/// Respects the user's Reduce Motion accessibility preference.
-public enum PlannerMotion {
-    public static func animation(_ base: Animation = .snappy, reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : base
-    }
 }
 
 /// Non-color-only inline notice banner that pairs a decorative SF Symbol silhouette

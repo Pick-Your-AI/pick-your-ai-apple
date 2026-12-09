@@ -43,11 +43,6 @@ final class PlannerDesignSystemTests: XCTestCase {
         XCTAssertEqual(PlannerStatusTone.forReviewRequirement(.recheckRequired), .critical)
     }
 
-    func testReduceMotionSuppressesNonEssentialAnimation() {
-        XCTAssertNil(PlannerMotion.animation(.snappy, reduceMotion: true))
-        XCTAssertNotNil(PlannerMotion.animation(.snappy, reduceMotion: false))
-    }
-
     func testMinimumHitTargetMeetsAppleHIG44PointFloor() {
         XCTAssertGreaterThanOrEqual(PlannerMetrics.minimumHitTarget, 44)
     }

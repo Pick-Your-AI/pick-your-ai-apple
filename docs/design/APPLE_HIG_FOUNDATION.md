@@ -97,7 +97,7 @@ path (`unknown` is never `pass`; missing price is never `0`).
 - **Dynamic Type & `@ScaledMetric`:** All text uses SwiftUI system text styles (`.title2`, `.headline`, `.body`, `.caption`, `.footnote`) with `.fixedSize(horizontal: false, vertical: true)` on multi-line cards and `@ScaledMetric` on container spacings and `TextEditor` minimum height (`160pt` base scaling with `.body`).
 - **Tabular Numerals:** Revision counters, summary pass/fail/unknown/skipped counts, participant indices, and ISO dates apply `.monospacedDigit()` so digits align cleanly without horizontal jitter.
 - **Bidirectional Text Isolation (`#58`):** [`ClaimEvidenceView`](../../Packages/PlannerUI/Sources/PlannerUI/ClaimEvidenceView.swift) wraps displayed values in Unicode First Strong Isolate / Pop Directional Isolate (`U+2068`…`U+2069`, per Unicode UAX #9) so punctuation-heavy identifiers (such as `method:%@` or `receipt:**literal**`) do not visually reorder beside Arabic RTL labels, while passing clean logical strings to `.accessibilityLabel`.
-- **Motion (`#54`):** `PlannerMotion.animation(_:reduceMotion:)` suppresses non-essential transitions whenever `@Environment(\.accessibilityReduceMotion)` is enabled.
+- **Motion (`#54`):** Avoid non-essential motion; respect `@Environment(\.accessibilityReduceMotion)` for any transition introduced in future views.
 
 ---
 

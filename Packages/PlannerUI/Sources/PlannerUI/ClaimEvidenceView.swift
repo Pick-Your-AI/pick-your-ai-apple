@@ -55,14 +55,15 @@ public struct ClaimEvidenceView: View {
                 field("Current-state facts as of", value: date.rawValue)
                     .monospacedDigit()
             }
+            let reviewTone = PlannerStatusTone.forReviewRequirement(presentation.reviewRequirement)
             switch presentation.reviewRequirement {
             case .none: EmptyView()
             case .newerVersionNotice:
-                reviewBanner(tone: .checked, key: "A newer version is available. The retained selection has not changed.")
+                reviewBanner(tone: reviewTone, key: "A newer version is available. The retained selection has not changed.")
             case .reviewSelectedEvidence:
-                reviewBanner(tone: .warning, key: "A newer snapshot is available. Review the evidence for this selection.")
+                reviewBanner(tone: reviewTone, key: "A newer snapshot is available. Review the evidence for this selection.")
             case .recheckRequired:
-                reviewBanner(tone: .critical, key: "Selected evidence changed. A recheck is required.")
+                reviewBanner(tone: reviewTone, key: "Selected evidence changed. A recheck is required.")
             }
         }
         .plannerSurfaceCard(tone: gradeTone)

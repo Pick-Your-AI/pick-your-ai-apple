@@ -11,7 +11,7 @@ public struct DraftLibraryView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var pendingDelete: DraftRecord?
     @State private var pendingRestore: DraftRecord?
-    @State private var pendingDiscard: PendingDiscardAction?
+    @State private var pendingDiscard: PendingDiscardRequest?
     @FocusState private var focusedField: EditorField?
     @ScaledMetric(relativeTo: .body) private var minimumNotesHeight: CGFloat = 160
 
@@ -26,6 +26,12 @@ public struct DraftLibraryView: View {
         case open(UUID)
         case duplicate(DraftRecord)
         case changePage(forward: Bool)
+    }
+
+    private struct PendingDiscardRequest: Equatable {
+        let dirtyDraftID: UUID
+        let dirtyDraftTitle: String
+        let action: PendingDiscardAction
     }
 
     public init(store: DraftStore) {
@@ -105,14 +111,20 @@ public struct DraftLibraryView: View {
             )
         ) {
             Button("Discard changes", role: .destructive) {
-                let action = pendingDiscard
+                guard let request = pendingDiscard else { return }
                 pendingDiscard = nil
                 focusedField = nil
-                model.close()
-                restoredID = ""
-                if let action {
-                    Task { await executeAfterDiscard(action) }
+                if model.selected?.id == request.dirtyDraftID {
+                    model.close()
+                    restoredID = ""
                 }
+                if !model.dirty {
+                    Task { await executeAfterDiscard(request.action) }
+                }
+            }
+        } message: {
+            if let request = pendingDiscard {
+                Text("Your unsaved edits to \"\(request.dirtyDraftTitle)\" will be lost.")
             }
         }
         .task {
@@ -371,7 +383,7 @@ public struct DraftLibraryView: View {
                 Button("Close") {
                     focusedField = nil
                     if model.dirty {
-                        pendingDiscard = .close
+                        requestDiscard(for: .close)
                     } else {
                         model.close()
                         restoredID = ""
@@ -420,9 +432,19 @@ public struct DraftLibraryView: View {
         return .verified
     }
 
+    private func requestDiscard(for action: PendingDiscardAction) {
+        guard let selected = model.selected else { return }
+        let displayTitle = selected.title.isEmpty ? "Untitled draft" : selected.title
+        pendingDiscard = PendingDiscardRequest(
+            dirtyDraftID: selected.id,
+            dirtyDraftTitle: displayTitle,
+            action: action
+        )
+    }
+
     private func requestCreateDraft() {
         if model.dirty {
-            pendingDiscard = .createNew
+            requestDiscard(for: .createNew)
         } else {
             Task { await model.create() }
         }
@@ -433,7 +455,7 @@ public struct DraftLibraryView: View {
             return
         }
         if model.dirty {
-            pendingDiscard = .open(record.id)
+            requestDiscard(for: .open(record.id))
         } else {
             Task { await model.open(record) }
         }
@@ -441,7 +463,7 @@ public struct DraftLibraryView: View {
 
     private func requestDuplicateDraft(_ record: DraftRecord) {
         if model.dirty {
-            pendingDiscard = .duplicate(record)
+            requestDiscard(for: .duplicate(record))
         } else {
             Task { await model.duplicate(record) }
         }
@@ -449,7 +471,7 @@ public struct DraftLibraryView: View {
 
     private func requestPageChange(forward: Bool) {
         if model.dirty {
-            pendingDiscard = .changePage(forward: forward)
+            requestDiscard(for: .changePage(forward: forward))
         } else {
             Task { await model.changePage(forward: forward) }
         }
