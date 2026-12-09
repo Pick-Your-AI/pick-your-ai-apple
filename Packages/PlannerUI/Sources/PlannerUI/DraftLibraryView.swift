@@ -11,7 +11,7 @@ public struct DraftLibraryView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var pendingDelete: DraftRecord?
     @State private var pendingRestore: DraftRecord?
-    @State private var pendingDiscard: PendingDiscardRequest?
+    @State private var pendingDiscard: PendingDiscardRequest<PendingDiscardAction>?
     @FocusState private var focusedField: EditorField?
     @ScaledMetric(relativeTo: .body) private var minimumNotesHeight: CGFloat = 160
 
@@ -26,12 +26,6 @@ public struct DraftLibraryView: View {
         case open(UUID)
         case duplicate(DraftRecord)
         case changePage(forward: Bool)
-    }
-
-    private struct PendingDiscardRequest: Equatable {
-        let dirtyDraftID: UUID
-        let dirtyDraftTitle: String
-        let action: PendingDiscardAction
     }
 
     public init(store: DraftStore) {
@@ -55,47 +49,56 @@ public struct DraftLibraryView: View {
                             isPresented: Binding(
                                 get: { model.selected != nil },
                                 set: {
-                                    if !$0 {
-                                        if model.dirty {
-                                            requestDiscard(for: .close)
-                                        } else if !model.busy {
-                                            model.close()
-                                            restoredID = ""
-                                        }
+                                    guard !$0 else { return }
+                                    switch DraftDiscardPolicy.resolveSheetDismiss(
+                                        dirty: model.dirty,
+                                        busy: model.busy
+                                    ) {
+                                    case .ignoreBusy:
+                                        break
+                                    case .requestDiscard:
+                                        requestDiscard(for: .close)
+                                    case .closeImmediately:
+                                        model.close()
+                                        restoredID = ""
                                     }
                                 }
                             )
                         ) {
-                            NavigationStack {
-                                editorForm
-                            }
+                            withDiscardConfirmation(
+                                NavigationStack {
+                                    editorForm
+                                }
+                            )
                         }
                 }
             } else {
-                NavigationSplitView(columnVisibility: $columnVisibility) {
-                    libraryList
-                } detail: {
-                    if model.selected != nil {
-                        NavigationStack {
-                            editorForm
-                        }
-                    } else {
-                        ContentUnavailableView {
-                            Label("Select a Draft", systemImage: "square.stack.3d.up")
-                        } description: {
-                            Text("Choose a local draft from the sidebar or create a new draft to record stack notes and revision history.")
-                        } actions: {
-                            Button {
-                                requestCreateDraft()
-                            } label: {
-                                Label("New draft", systemImage: "plus")
+                withDiscardConfirmation(
+                    NavigationSplitView(columnVisibility: $columnVisibility) {
+                        libraryList
+                    } detail: {
+                        if model.selected != nil {
+                            NavigationStack {
+                                editorForm
                             }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.busy)
-                            .accessibilityIdentifier("detailEmptyNewDraft")
+                        } else {
+                            ContentUnavailableView {
+                                Label("Select a Draft", systemImage: "square.stack.3d.up")
+                            } description: {
+                                Text("Choose a local draft from the sidebar or create a new draft to record stack notes and revision history.")
+                            } actions: {
+                                Button {
+                                    requestCreateDraft()
+                                } label: {
+                                    Label("New draft", systemImage: "plus")
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(model.busy)
+                                .accessibilityIdentifier("detailEmptyNewDraft")
+                            }
                         }
                     }
-                }
+                )
             }
         }
         .confirmationDialog(
@@ -408,7 +411,11 @@ public struct DraftLibraryView: View {
                 pendingRestore = nil
             }
         }
-        .confirmationDialog(
+        .interactiveDismissDisabled(model.dirty || model.busy)
+    }
+
+    private func withDiscardConfirmation<Content: View>(_ content: Content) -> some View {
+        content.confirmationDialog(
             "Discard unsaved changes?",
             isPresented: Binding(
                 get: { pendingDiscard != nil },
@@ -416,17 +423,26 @@ public struct DraftLibraryView: View {
             )
         ) {
             Button("Discard changes", role: .destructive) {
-                guard let request = pendingDiscard, !model.busy else { return }
+                guard let request = pendingDiscard else { return }
                 pendingDiscard = nil
                 focusedField = nil
-                if model.selected?.id == request.dirtyDraftID {
+                switch DraftDiscardPolicy.resolveConfirmation(
+                    request: request,
+                    selectedID: model.selected?.id,
+                    selectedTitle: model.selected?.title,
+                    dirty: model.dirty,
+                    busy: model.busy
+                ) {
+                case .ignoreBusy:
+                    break
+                case .closeAndExecute(let action):
                     model.close()
                     restoredID = ""
-                    Task { await executeAfterDiscard(request.action) }
-                } else if model.dirty {
-                    requestDiscard(for: request.action)
-                } else {
-                    Task { await executeAfterDiscard(request.action) }
+                    Task { await executeAfterDiscard(action) }
+                case .reprompt(let updated):
+                    pendingDiscard = updated
+                case .executeWithoutClosing(let action):
+                    Task { await executeAfterDiscard(action) }
                 }
             }
             .disabled(model.busy)
@@ -435,7 +451,6 @@ public struct DraftLibraryView: View {
                 Text("Your unsaved edits to \"\(request.dirtyDraftTitle)\" will be lost.")
             }
         }
-        .interactiveDismissDisabled(model.dirty || model.busy)
     }
 
     private var saveStatusTone: PlannerStatusTone {
@@ -445,11 +460,10 @@ public struct DraftLibraryView: View {
     }
 
     private func requestDiscard(for action: PendingDiscardAction) {
-        guard let selected = model.selected else { return }
-        let displayTitle = selected.title.isEmpty ? "Untitled draft" : selected.title
-        pendingDiscard = PendingDiscardRequest(
-            dirtyDraftID: selected.id,
-            dirtyDraftTitle: displayTitle,
+        pendingDiscard = DraftDiscardPolicy.makeRequest(
+            selectedID: model.selected?.id,
+            selectedTitle: model.selected?.title,
+            busy: model.busy,
             action: action
         )
     }
