@@ -9,6 +9,9 @@ The delegated engineering mandate selects SwiftUI/iOS 17 and the local SQLite ac
 implemented in PlannerData for this executable slice. This advances the proposed
 [#22 ADR](../docs/decisions/issue-22-platform.md); its previous Core Data recommendation
 is superseded for this local store only. Product receiving acceptance stays separate.
+See the [Apple HIG and Design Resources foundation](../docs/design/APPLE_HIG_FOUNDATION.md)
+and [Icon Composer layer kit](DesignResources/README.md) for the Asset Catalog,
+adaptive `NavigationSplitView` / compact sheet behavior, and non-color-only status tokens.
 
 On macOS, use the [pinned toolchain setup and commands](#pinned-toolchain) below.
 

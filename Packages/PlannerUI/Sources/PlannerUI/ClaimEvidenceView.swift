@@ -6,20 +6,35 @@ import SwiftUI
 /// Report outcomes never create or replace source inspection/support receipts.
 public struct ClaimEvidenceView: View {
     @Environment(\.locale) private var locale
+    @ScaledMetric(relativeTo: .body) private var rowSpacing: CGFloat = 8
     private let presentation: EvidencePresentation
 
     public init(presentation: EvidencePresentation) { self.presentation = presentation }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "\(copy("Evidence quality:")) \(copy(grade))").font(.headline)
+        let gradeTone = PlannerStatusTone.forDisplayGrade(presentation.displayGrade)
+        VStack(alignment: .leading, spacing: rowSpacing) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: gradeTone.symbolName)
+                    .foregroundStyle(gradeTone.tintColor)
+                    .accessibilityHidden(true)
+                Text(verbatim: "\(copy("Evidence quality:")) \(copy(grade))")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+            }
             field("Original recorded status:", value: presentation.originalVerificationStatus.rawValue)
             field("Component:", value: presentation.identity.componentID)
             field("Version:", value: presentation.identity.componentVersion)
             field("Retained snapshot:", value: presentation.identity.catalogSnapshotID)
             switch presentation.source {
-            case .notInspected: Text(verbatim: copy("Source claim has not been inspected."))
-            case .unavailable: Text(verbatim: copy("Source claim is unavailable."))
+            case .notInspected: Text(verbatim: copy("Source claim has not been inspected.")).foregroundStyle(.secondary)
+            case .unavailable:
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: PlannerStatusTone.critical.symbolName)
+                        .foregroundStyle(PlannerStatusTone.critical.tintColor)
+                        .accessibilityHidden(true)
+                    Text(verbatim: copy("Source claim is unavailable."))
+                }
             case .inspected(let receipt):
                 field("Inspected source:", value: receipt.sourceReference)
                 field("Inspection receipt:", value: receipt.inspectionReference)
@@ -30,7 +45,7 @@ public struct ClaimEvidenceView: View {
                 field("Receiving acceptance:", value: support.acceptanceReference)
             }
             switch presentation.freshness {
-            case .versionPinned: Text(verbatim: copy("Facts remain pinned to this version."))
+            case .versionPinned: Text(verbatim: copy("Facts remain pinned to this version.")).foregroundStyle(.secondary)
             case .currentState(let date):
                 let dateDisplay = date.presentation(locale: locale)
                 if let localized = dateDisplay.localizedDate {
@@ -38,17 +53,32 @@ public struct ClaimEvidenceView: View {
                         .accessibilityIdentifier("claim-capture-date")
                 }
                 field("Current-state facts as of", value: date.rawValue)
+                    .monospacedDigit()
             }
+            let reviewTone = PlannerStatusTone.forReviewRequirement(presentation.reviewRequirement)
             switch presentation.reviewRequirement {
             case .none: EmptyView()
-            case .newerVersionNotice: Text(verbatim: copy("A newer version is available. The retained selection has not changed."))
-            case .reviewSelectedEvidence: Text(verbatim: copy("A newer snapshot is available. Review the evidence for this selection."))
-            case .recheckRequired: Text(verbatim: copy("Selected evidence changed. A recheck is required."))
+            case .newerVersionNotice:
+                reviewBanner(tone: reviewTone, key: "A newer version is available. The retained selection has not changed.")
+            case .reviewSelectedEvidence:
+                reviewBanner(tone: reviewTone, key: "A newer snapshot is available. Review the evidence for this selection.")
+            case .recheckRequired:
+                reviewBanner(tone: reviewTone, key: "Selected evidence changed. A recheck is required.")
             }
         }
+        .plannerSurfaceCard(tone: gradeTone)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("claim-evidence")
+    }
+
+    private func reviewBanner(tone: PlannerStatusTone, key: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: tone.symbolName)
+                .foregroundStyle(tone.tintColor)
+                .accessibilityHidden(true)
+            Text(verbatim: copy(key))
+        }
     }
 
     // A value's punctuation must not take its visual direction from an RTL
