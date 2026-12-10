@@ -209,18 +209,27 @@ def run(*args, timeout=COMMAND_TIMEOUT_SECONDS):
 def cleanup_simulator(udid):
     """Only a verified new ID returned by this invocation is eligible."""
     deleted = False
+    interruption = None
     for action in ("shutdown", "delete"):
         try:
-            run("xcrun", "simctl", action, udid, timeout=CLEANUP_TIMEOUT_SECONDS)
-            if action == "delete":
-                deleted = True
-        except (OSError, subprocess.SubprocessError) as error:
             try:
-                print(f"Owned simulator {action} did not complete for {udid}: {error}", file=sys.stderr, flush=True)
-            except Exception:
-                # Warning output must not stop owned cleanup or replace the
-                # original operation failure.
-                pass
+                run("xcrun", "simctl", action, udid, timeout=CLEANUP_TIMEOUT_SECONDS)
+                if action == "delete":
+                    deleted = True
+            except (OSError, subprocess.SubprocessError) as error:
+                try:
+                    print(f"Owned simulator {action} did not complete for {udid}: {error}", file=sys.stderr, flush=True)
+                except Exception:
+                    # Warning output must not stop owned cleanup or replace the
+                    # original operation failure.
+                    pass
+        except (KeyboardInterrupt, SystemExit) as error:
+            # Defer the first interruption until the independent deletion
+            # attempt has run; a later one cannot replace it (#465).
+            if interruption is None:
+                interruption = error
+    if interruption is not None:
+        raise interruption
     # An already-shutdown simulator can reject shutdown. Successful deletion
     # remains the decisive receipt, matching the actual UI runner's convention.
     return deleted
@@ -264,6 +273,9 @@ def observe_runtime(udid, phase):
 def smoke_destination(device, runtime, family, existing_ids):
     udid = None
     cleanup_succeeded = False
+    # Track this operation's own failure explicitly; sys.exc_info() would also
+    # report an unrelated exception that a caller is handling.
+    primary = None
     try:
         name = f"Planner-{family}-CI"
         output = run("xcrun", "simctl", "create", name, device["identifier"], runtime["identifier"])
@@ -298,9 +310,22 @@ def smoke_destination(device, runtime, family, existing_ids):
             collect_launch_diagnostics(udid)
             raise
         run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
+    except BaseException as error:
+        primary = error
+        raise
     finally:
         if udid is not None:
-            cleanup_succeeded = cleanup_simulator(udid)
+            try:
+                cleanup_succeeded = cleanup_simulator(udid)
+            except (KeyboardInterrupt, SystemExit) as interruption:
+                if primary is None:
+                    raise
+                # The original operation failure stays the reported exception.
+                try:
+                    print(f"Owned simulator cleanup was interrupted for {udid}: "
+                          f"{type(interruption).__name__}", file=sys.stderr, flush=True)
+                except Exception:
+                    pass
     if not cleanup_succeeded:
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
 
