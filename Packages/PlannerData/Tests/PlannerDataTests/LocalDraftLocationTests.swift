@@ -97,17 +97,19 @@ final class LocalDraftLocationTests: XCTestCase, @unchecked Sendable {
         }
     }
 
-    #if os(iOS)
-    func testTheRealProtectionClassIsRecordedOnTheDirectoryAndDatabase() async throws {
+    /// On iOS the real class is read back. On macOS the protection step does nothing, as in PlannerCatalog.
+    func testTheRealProtectionStepRunsOnTheDirectoryAndDatabase() async throws {
         let location = try LocalDraftLocation.prepare(directory: try root().appendingPathComponent("LocalDrafts"))
         let store = try DraftStore(url: location.storeURL)
         _ = try await store.save(id: UUID(), expectedRevision: nil, title: "Draft", payload: Data("{}".utf8))
         try location.protectExistingStoreFiles()
         for url in [location.directory, location.storeURL] {
-            let value = try FileManager.default.attributesOfItem(atPath: url.path)[.protectionKey] as? FileProtectionType
-            try XCTSkipIf(value == nil, "This runtime does not report a protection class")
-            XCTAssertEqual(value, LocalDraftLocation.protection)
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            #if os(iOS)
+            XCTAssertEqual(attributes[.protectionKey] as? FileProtectionType, LocalDraftLocation.protection)
+            #else
+            XCTAssertNotNil(attributes[.type])
+            #endif
         }
     }
-    #endif
 }

@@ -81,9 +81,8 @@ jobs:
             grep -E "Test Case .*PendingBuildWriteDispatcherTests.*${method}([^[:alnum:]_]).* passed" "$GITHUB_WORKSPACE/storage-tests.log"
           done
           grep -E 'Executed 15 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
-          # Seven host LocalDraftLocation methods; the eighth runs on iOS only.
-          grep -E 'Executed 7 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
-          grep -E 'Executed 92 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
+          grep -E 'Executed 8 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
+          grep -E 'Executed 93 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
       - name: Test pending-write replay guards
         run: |
           set -euo pipefail
@@ -160,8 +159,8 @@ jobs:
               grep -E "Test Case .*PendingBuildWriteDispatcherTests.*${method}([^[:alnum:]_]).* passed" "$GITHUB_WORKSPACE/storage-$label-tests.log"
             done
             grep -E 'Executed 15 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
-            # All eight LocalDraftLocation methods, including the real protection-class read-back.
-            grep -E 'Test Case .*LocalDraftLocationTests.*testTheRealProtectionClassIsRecordedOnTheDirectoryAndDatabase.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
+            # All eight LocalDraftLocation methods; on iOS the real protection class is read back.
+            grep -E 'Test Case .*LocalDraftLocationTests.*testTheRealProtectionStepRunsOnTheDirectoryAndDatabase.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
             grep -E 'Executed 8 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
             grep -E 'Executed 93 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
           done < "$GITHUB_WORKSPACE/storage-simulator-selection.tsv"
