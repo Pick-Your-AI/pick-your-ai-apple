@@ -53,14 +53,21 @@ COVERAGE = (
 def git_revision(root):
     """Return the exact checked-out commit, or refuse an unidentified tree."""
     try:
+        top = subprocess.run(
+            ['git', '-C', str(root), 'rev-parse', '--show-toplevel'],
+            capture_output=True, text=True, check=True, timeout=30)
         completed = subprocess.run(
             ['git', '-C', str(root), 'rev-parse', '--verify', 'HEAD^{commit}'],
             capture_output=True, text=True, check=True, timeout=30)
+        # Untracked files count too: an extra file in the import is not the frozen contract.
         status = subprocess.run(
-            ['git', '-C', str(root), 'status', '--porcelain', '--untracked-files=no', '--', str(CONTRACT_PATH)],
+            ['git', '-C', str(root), 'status', '--porcelain', '--untracked-files=all', '--', str(CONTRACT_PATH)],
             capture_output=True, text=True, check=True, timeout=30)
     except (OSError, subprocess.SubprocessError) as error:
         raise ValueError(f'Client checkout must be a git work tree: {root}') from error
+    # A directory inside another repository would report that repository's commit.
+    if Path(top.stdout.strip()).resolve() != Path(root).resolve():
+        raise ValueError(f'Client checkout must be the root of its own git work tree: {root}')
     if status.stdout.strip():
         raise ValueError('Client contract import has uncommitted changes')
     return completed.stdout.strip()

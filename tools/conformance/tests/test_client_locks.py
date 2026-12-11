@@ -103,6 +103,23 @@ class ClientLockTests(unittest.TestCase):
         self.assertEqual((code, stdout), (1, ''))
         self.assertIn('uncommitted changes', stderr)
 
+    def test_an_untracked_file_in_the_import_is_refused(self):
+        root = self.make_client()
+        (root / 'contracts/v1/extra.json').write_text('{}')
+        code, stdout, stderr = self.run_main(root)
+        self.assertEqual((code, stdout), (1, ''))
+        self.assertIn('uncommitted changes', stderr)
+
+    def test_a_directory_inside_another_repository_is_refused(self):
+        outer = self.make_client()
+        inner = outer / 'nested'
+        shutil.copytree(outer / 'contracts', inner / 'contracts')
+        git(outer, 'add', '-A')
+        git(outer, 'commit', '-q', '-m', 'nested copy')
+        code, stdout, stderr = self.run_main(inner)
+        self.assertEqual((code, stdout), (1, ''))
+        self.assertIn('root of its own git work tree', stderr)
+
     def test_a_tree_without_git_identity_is_refused(self):
         root = self.make_client(commit=False)
         code, stdout, stderr = self.run_main(root)
