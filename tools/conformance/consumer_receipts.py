@@ -65,7 +65,7 @@ LOCAL_DRAFT_LOCATION_TESTS = {
         'testASymlinkedDirectoryIsRefusedBeforeAnyProtectionCall',
         'testASymlinkedStoreFileIsRefused',
         'testAFileWhereTheDirectoryShouldBeIsRefused',
-        'testTheRealProtectionStepRunsOnTheDirectoryAndDatabase',
+        'testTheRealProtectionStepRunsAndLeavesNoOtherClass',
     )
 }
 
