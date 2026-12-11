@@ -136,6 +136,16 @@ class ClientLockTests(unittest.TestCase):
         self.assertEqual((code, stdout), (1, ''))
         self.assertIn('must be a real directory', stderr)
 
+    def test_a_symlinked_client_root_is_refused(self):
+        source = self.make_client()
+        links = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, links, True)
+        root = links / 'android'
+        root.symlink_to(source, target_is_directory=True)
+        code, stdout, stderr = self.run_main(root)
+        self.assertEqual((code, stdout), (1, ''))
+        self.assertIn('must not be a symlink', stderr)
+
     def test_a_fifo_in_place_of_a_listed_file_fails_without_waiting(self):
         root = self.make_client()
         path = self.first_file(root)

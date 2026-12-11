@@ -76,6 +76,9 @@ def git_revision(root):
 def check_client(root, client):
     """Verify one client's frozen import against Apple's trusted lock."""
     root = Path(root)
+    # resolve() would follow a symlinked root on both sides of the work tree check.
+    if root.is_symlink():
+        raise ValueError(f'Client checkout must not be a symlink: {root}')
     if not root.is_dir():
         raise ValueError(f'Client checkout is not a directory: {root}')
     contract_root = root / CONTRACT_PATH
