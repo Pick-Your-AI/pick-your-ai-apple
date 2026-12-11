@@ -135,6 +135,13 @@ statements as a new scan of this source.
 - [ ] Reconcile policy content with #101's actual measured data/SDK behavior,
   local history/deletion/backup limits and voluntary public GitHub reporting.
   Do not describe public issue forms as confidential or promise a response rota.
+- [ ] Generate the App Privacy Report from the candidate archive (Xcode
+  Organizer, Generate Privacy Report) and record its required-reason API list.
+  Inspect the archived app bundle for a top-level `PrivacyInfo.xcprivacy` and
+  record whether it is present and what it declares. In source, the app links
+  only PlannerUI and PlannerData (with PlannerCore); the only source manifest is
+  in PlannerCatalog, which the app does not link. A missing or incomplete app
+  manifest is a recorded failure, not an unasked question. Select no answer here.
 - [ ] Draft review notes for the actual candidate. If still limited to local
   drafts, describe launch → New draft → edit → Save → Close/open → Load saved
   revisions → restore confirmation; use invented data and retain all limitations.
