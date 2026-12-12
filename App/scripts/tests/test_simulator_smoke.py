@@ -706,6 +706,25 @@ class SimulatorSmokeTests(unittest.TestCase):
                     self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
                     self.assertIn("cleanup was interrupted", self.stderr.getvalue())
 
+    def test_interrupted_cleanup_warning_preserves_pending_operation_failure(self):
+        for kind in (KeyboardInterrupt, SystemExit):
+            with self.subTest(kind=kind.__name__):
+                self.stderr = io.StringIO()
+                write_stderr = self.stderr.write
+                primary = subprocess.TimeoutExpired("launch", 60)
+
+                def interrupted_write(message):
+                    if "cleanup was interrupted" in message:
+                        raise kind("synthetic cleanup warning interruption")
+                    return write_stderr(message)
+
+                with patch.object(self.stderr, "write", side_effect=interrupted_write) as write:
+                    error, actions = self.interrupted_cleanup({"shutdown": KeyboardInterrupt("cleanup")},
+                                                              primary=primary)
+                write.assert_any_call(f"Owned simulator cleanup was interrupted for {CREATED_PHONE}: KeyboardInterrupt")
+                self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+                self.assertIs(error, primary)
+
     def test_cleanup_interruption_propagates_while_caller_handles_an_unrelated_exception(self):
         interruption = KeyboardInterrupt("cleanup")
         try:
