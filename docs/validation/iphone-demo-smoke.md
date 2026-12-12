@@ -38,7 +38,7 @@ Keep each tier's result separate. A pass in one tier does not imply a pass in an
 | Tier | Where | What it can establish | What it cannot establish |
 | --- | --- | --- | --- |
 | 1. Linux host | Any checkout with Python 3 | The anchors in this record still match the Swift source, and the project still disables signing for the reserved bundle ID | That the app compiles, launches or behaves as described |
-| 2. macOS simulator | The existing `native-ui` workflow, or a pinned local Xcode | Unsigned build, launch/terminate on a new iPhone simulator, and a manually observed run of the steps below | Physical-device, minimum-OS 17, accessibility or store behavior |
+| 2. macOS simulator | The existing `native-ui` workflow and a separate manual rehearsal with the pinned simulator toolchain | The workflow checks unsigned build and launch/terminate. The rehearsal observes the steps below. | Physical-device, minimum-OS 17, accessibility or store behavior |
 | 3. Physical iPhone | Not available | Nothing at present: the reserved bundle ID with signing disabled cannot be installed on a device | Any demo claim that the app runs on an iPhone |
 | 4. TestFlight / App Store | Not authorized | Nothing | Availability, approval or release |
 
@@ -56,26 +56,37 @@ The guard is not yet wired into a workflow. It does not replace the
 
 ### Tier 2: simulator run
 
-Build and launch with the existing pins and the [launch-smoke runner](../../App/scripts/simulator-smoke.py)
-as described in [App/README.md](../../App/README.md). That runner covers launch only.
-For a rehearsal, run the steps below by hand on a newly created iPhone simulator,
-and record the Xcode/SDK/runtime, device type, source commit and a screenshot of each anchor.
+Use the [native UI workflow](../../.github/workflows/native-ui.yml) for the automated
+unsigned build and launch checks. The [launch-smoke runner](../../App/scripts/simulator-smoke.py)
+terminates the app and deletes the simulator it created. Record that run's result separately
+from the manual rehearsal.
+
+For the rehearsal, follow the [local SDK verification](submission-sdk.md#local-reproduction-and-negative-checks)
+with the [simulator Xcode pin](../../App/submission-toolchain.json) and
+[SDK pin](../../App/submission-sdk.json). After verification succeeds, use the verified
+`DEVELOPER_DIR` for the workflow's unsigned Debug simulator build. Create and boot a
+separate fresh iPhone simulator on a runtime supported by that Xcode. Install and open the built
+`.build/native/Build/Products/Debug-iphonesimulator/Planner.app` there, then perform the
+steps below by hand. Record the source commit, Xcode version and build, SDK version,
+simulator runtime and device type, and the result and screenshot for each step.
 
 ## Smoke steps and on-screen anchors
 
-Use only synthetic text, such as `Demo stack notes`. Never use real customer,
-account or workload data.
+Use only synthetic text. For example, name the draft `Demo stack notes` and use
+`First rehearsal note` and `Second rehearsal note` as the two saved note texts.
+Keep real customer, account and workload data out of the rehearsal.
+The editor's compatibility and pricing notice remains visible before and after saving.
 
 | Step | Action | Expected anchor |
 | --- | --- | --- |
 | 1 | Launch the app | `Your drafts` |
 | 2 | Read the library notice aloud as the scope statement | `Local drafts only. Compatibility is unknown. Pricing is unknown. No evaluation or service connection is available.` |
 | 3 | Tap New draft; the editor opens on the new `Untitled draft` | `Edit local draft` |
-| 4 | Enter a synthetic name and planning notes | `Unsaved changes` |
-| 5 | Tap Save | `Compatibility: unknown. Pricing: unknown. Saving notes does not create a validated build.` |
-| 6 | Change the notes, save again, then tap Load saved revisions | `Load saved revisions` |
-| 7 | Restore the earlier revision and confirm | `Restore this saved revision as a new local revision?` |
-| 8 | Check that the restored notes appear, close, reopen the row and tap Load saved revisions again | `Restored from local revision` |
+| 4 | Enter the synthetic name and first rehearsal note | `Unsaved changes` |
+| 5 | Tap Save and wait for the save status to update | `Saved locally` |
+| 6 | Replace the first note with the second. Tap Save, wait for `Saved locally`, then tap Load saved revisions. Check that the two edited saves appear ahead of the initial empty revision and record their revision numbers. | `Local revision` |
+| 7 | Tap Restore revision for the first edited save recorded in step 6, then confirm the dialog | `Restore this saved revision as a new local revision?` |
+| 8 | Check that the first note reappears. Close and reopen the draft, confirm the note is still present and load history again. Check that the latest entry names the first edited save as its source and both edited saves remain. | `Restored from local revision` |
 
 The path stops there. It does not cover duplication, deletion, pagination,
 background/termination, corrupt data, Dynamic Type, VoiceOver or iPad layouts.

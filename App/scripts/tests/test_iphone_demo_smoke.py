@@ -14,6 +14,7 @@ PROJECT = ROOT / "App/Planner.xcodeproj/project.pbxproj"
 SWIFT_SOURCES = [
     ROOT / "App/PlannerApp.swift",
     ROOT / "Packages/PlannerUI/Sources/PlannerUI/DraftLibraryView.swift",
+    ROOT / "Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift",
 ]
 ANCHOR_HEADING = "## Smoke steps and on-screen anchors"
 
