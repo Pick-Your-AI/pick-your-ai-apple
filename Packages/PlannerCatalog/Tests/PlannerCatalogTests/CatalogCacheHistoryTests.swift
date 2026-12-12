@@ -365,7 +365,8 @@ final class CatalogCacheHistoryTests: XCTestCase, @unchecked Sendable {
 
         try original.write(to: file(url))
         try await checkCompleteEnvelopeAdmission()
-        for token in ["3", "null", #""2""#, "true"] {
+        // Integral tokens below and above version 2 catch one-sided guard relaxations.
+        for token in ["0", "1", "3", "null", #""2""#, "true"] {
             let changed = Data(template.replacingOccurrences(of: versionField, with: #""storageVersion":"# + token).utf8)
             try changed.write(to: file(url))
             do { _ = try await completeStore.load(mode: .syntheticPreview); XCTFail("Unsupported complete envelope became active") }

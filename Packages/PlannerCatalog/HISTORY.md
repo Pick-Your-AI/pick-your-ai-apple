@@ -141,7 +141,7 @@ and now also supplies a complete version-2 envelope. Previously those cases
 omitted `activeManifest` and `records`, so a decoder that incorrectly admitted
 version 3 would still reject the missing fields with the expected `corruptCache`.
 The added cases change only the complete envelope's raw top-level version token
-to `3`, `null`, `"2"` or `true`. Active lookup, exact historical lookup and refresh
+to `0`, `1`, `3`, `null`, `"2"` or `true`. Active lookup, exact historical lookup and refresh
 must reject each case before downloading and preserve every stored byte. Explicit
 restoration of the original version-2 bytes repeats the admission control.
 
