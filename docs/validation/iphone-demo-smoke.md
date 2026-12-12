@@ -51,8 +51,9 @@ python3 -m unittest discover -s App/scripts/tests -p 'test_iphone_demo_smoke.py'
 This guard reads only checked-in files. It fails if an anchor below no longer
 appears in the app's Swift source, or if either app configuration enables signing
 or changes the reserved bundle ID. In either case, update this record in the same change.
-The guard is not yet wired into a workflow. It does not replace the
-[contributor gates](../../CONTRIBUTING.md).
+The [submission SDK workflow](../../.github/workflows/submission-sdk.yml) discovers
+this test when its macOS verification job runs. Use the command above for a focused
+Linux result and follow the applicable [contributor gates](../../CONTRIBUTING.md).
 
 ### Tier 2: simulator run
 
@@ -85,7 +86,7 @@ The editor's compatibility and pricing notice remains visible before and after s
 | 4 | Enter the synthetic name and first rehearsal note | `Unsaved changes` |
 | 5 | Tap Save and wait for the save status to update | `Saved locally` |
 | 6 | Replace the first note with the second. Tap Save, wait for `Saved locally`, then tap Load saved revisions. Check that the two edited saves appear ahead of the initial empty revision and record their revision numbers. | `Local revision` |
-| 7 | Tap Restore revision for the first edited save recorded in step 6, then confirm the dialog | `Restore this saved revision as a new local revision?` |
+| 7 | Tap Restore revision for the first edited save recorded in step 6. Capture the confirmation dialog with its Restore revision button visible, then tap that button. | `Restore revision` |
 | 8 | Check that the first note reappears. Close and reopen the draft, confirm the note is still present and load history again. Check that the latest entry names the first edited save as its source and both edited saves remain. | `Restored from local revision` |
 
 The path stops there. It does not cover duplication, deletion, pagination,
@@ -93,7 +94,7 @@ background/termination, corrupt data, Dynamic Type, VoiceOver or iPad layouts.
 
 ## Claims
 
-| May be said, if a tier 2 run is recorded | Must not be said |
+| May be said after a passing manual rehearsal on the exact demo build | Must not be said |
 | --- | --- |
 | A local, unsigned iOS preview saves draft notes with revision history on a simulator | That it runs on an iPhone, is in TestFlight or is on the App Store |
 | Compatibility and pricing are shown as unknown | Any compatibility result, price or estimate |
@@ -106,5 +107,5 @@ background/termination, corrupt data, Dynamic Type, VoiceOver or iPad layouts.
   authority. None is granted by the repository scope, and this record does not choose one.
 - Whether the native app appears in the event demo at all is a decision for the
   #359 owner and the receiving reviewer. It is not decided here.
-- Wiring the tier 1 guard into CI changes a workflow, which is a native input under
-  [native-scope](native-scope.md). It needs ordinary review.
+- A dedicated Linux job for this guard would require ordinary
+  [native-scope](native-scope.md) workflow review.

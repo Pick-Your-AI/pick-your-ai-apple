@@ -17,6 +17,7 @@ SWIFT_SOURCES = [
     ROOT / "Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift",
 ]
 ANCHOR_HEADING = "## Smoke steps and on-screen anchors"
+INTERPOLATED_ANCHORS = {"Local revision", "Restored from local revision"}
 
 
 def runbook_anchors(text):
@@ -46,13 +47,12 @@ class IPhoneDemoSmokeRunbookTests(unittest.TestCase):
 
     def test_steps_are_contiguous_and_anchors_exist_in_swift_source(self):
         anchors = runbook_anchors(self.runbook)
-        self.assertEqual([step for step, _ in anchors], list(range(1, len(anchors) + 1)))
-        self.assertGreaterEqual(len(anchors), 5)
+        self.assertEqual([step for step, _ in anchors], list(range(1, 9)))
         for step, anchor in anchors:
             with self.subTest(step=step):
-                # Each anchor must start a Swift string literal; an interpolated
-                # literal such as "Restored from local revision \(n)" matches its prefix.
-                self.assertIn('"' + anchor, self.swift)
+                # Revision labels insert a number after the visible prefix.
+                suffix = r" \(" if anchor in INTERPOLATED_ANCHORS else '"'
+                self.assertIn(f'"{anchor}{suffix}', self.swift)
 
     def test_app_configurations_keep_signing_disabled_for_reserved_identity(self):
         settings = app_build_settings(PROJECT.read_text(encoding="utf-8"))
