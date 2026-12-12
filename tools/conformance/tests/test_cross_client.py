@@ -3,18 +3,70 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import select
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import types
 import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cross_client as exporter
+
+
+# Interpreter start, imports and the verified source copy are setup, not the
+# measured read. They get their own finite guard; the existing short bound
+# starts only after the child reports that the intended fixture exists (#466).
+SETUP_GUARD_SECONDS = 30
+
+
+def run_after_readiness(test, command, marker, *, setup_seconds, phase_seconds):
+    """Run a child; return (stdout, stderr) text, or fail with its phase and diagnostics."""
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    stdout = stderr = b''
+    try:
+        received = b''
+        deadline = time.monotonic() + setup_seconds
+        while received != marker:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not select.select([process.stdout], [], [], remaining)[0]:
+                phase = f'setup did not report readiness within {setup_seconds} s'
+                break
+            byte = os.read(process.stdout.fileno(), 1)
+            if not byte:
+                phase = 'child exited during setup before readiness'
+                break
+            received += byte
+            if not marker.startswith(received):
+                phase = 'child wrote unexpected output during setup'
+                break
+        else:
+            phase = None
+        if phase is None:
+            try:
+                stdout, stderr = process.communicate(timeout=phase_seconds)
+            except subprocess.TimeoutExpired:
+                phase = f'measured phase exceeded its {phase_seconds}-second bound after readiness'
+                stdout = stderr = b''
+            else:
+                text = (received + stdout).decode(), stderr.decode()
+                test.assertEqual(process.returncode, 0, text[0] + text[1])
+                return text
+        process.kill()
+        rest, err = process.communicate(timeout=10)
+        test.fail(f'{phase}; exit {process.returncode}; stdout={(received + stdout + rest).decode()!r}; '
+                  f'stderr={(stderr + err).decode()!r}')
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=10)
+        process.stdout.close()
+        process.stderr.close()
 
 
 class CrossClientVectorTests(unittest.TestCase):
@@ -332,26 +384,19 @@ class CrossClientVectorTests(unittest.TestCase):
             manifest = root / 'IMPORT_MANIFEST.json'
             original = manifest.read_bytes()
             baseline = exporter.bundle(root, self.placement)
-            result = None
-            timeout_output = ''
+            command = [sys.executable, '-B', '-u', '-c', probe, str(exporter.HERE),
+                       str(root), str(self.placement) if self.placement else '']
             try:
-                try:
-                    result = subprocess.run(
-                        [sys.executable, '-B', '-u', '-c', probe, str(exporter.HERE),
-                         str(root), str(self.placement) if self.placement else ''],
-                        capture_output=True, text=True, timeout=3)
-                except subprocess.TimeoutExpired as error:
-                    output = error.stdout or b''
-                    timeout_output = output.decode() if isinstance(output, bytes) else output
+                stdout, stderr = run_after_readiness(self, command, b'{"event": "fifo-replacement"}\n',
+                                                     setup_seconds=SETUP_GUARD_SECONDS,
+                                                     phase_seconds=3)
                 self.assertTrue(stat.S_ISFIFO(manifest.stat().st_mode))
             finally:
                 manifest.unlink()
                 manifest.write_bytes(original)
                 exporter.reference.verify_source(root)
                 self.assertEqual(exporter.bundle(root, self.placement), baseline)
-            self.assertIsNotNone(result, 'Manifest reread blocked after replacement: ' + timeout_output)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            events = [json.loads(line) for line in result.stdout.splitlines()]
+            events = [json.loads(line) for line in stdout.splitlines()]
             self.assertEqual(events, [
                 {'event': 'fifo-replacement'},
                 {'event': 'rejected-before-consumption'},

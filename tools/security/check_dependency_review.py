@@ -37,6 +37,15 @@ PINNED_LICENSE_URL = (
     "https://api.github.com/repos/actions/dependency-review-action/contents/LICENSE"
     f"?ref={PINNED_ACTION_COMMIT}"
 )
+BRAND_KIT_COMMIT = "a53316ddb35572ca004598b862df6c9cc6bd7655"
+BRAND_KIT_WORKFLOW = "Pick-Your-AI/pick-your-ai-brand-kit/.github/workflows/brand-check.yml"
+BRAND_KIT_LICENSE_BLOB = "96d6069d705da7274725f73fc76466ea04ace868"
+BRAND_KIT_LICENSE_SHA256 = "8bde44afd1a29ac8cbedc078d80ebb4bcb8f948a4db413a1757d5eb3b0f776d0"
+BRAND_KIT_LICENSE_BYTES = 1069
+BRAND_KIT_LICENSE_URL = (
+    "https://api.github.com/repos/Pick-Your-AI/pick-your-ai-brand-kit/contents/LICENSE"
+    f"?ref={BRAND_KIT_COMMIT}"
+)
 MAXIMUM_LICENSE_RESPONSE_BYTES = 65_536
 MAXIMUM_LICENSE_SECONDS = 10
 TRANSFER_MANIFEST = "Packages/PlannerTransfer/Tools/requirements.txt"
@@ -142,55 +151,128 @@ def has_exact_pinned_license_gap(changes, invalid_licenses) -> bool:
     )
 
 
-def verify_pinned_license_response(body: bytes) -> None:
+def _verify_github_license_response(
+    body: bytes, *, blob: str, sha256_hex: str, expected_bytes: int, label: str
+) -> None:
     if len(body) > MAXIMUM_LICENSE_RESPONSE_BYTES:
-        raise InvalidReview("Pinned license response exceeds the byte limit")
+        raise InvalidReview(f"{label} response exceeds the byte limit")
     value = parse_json(body.decode("utf-8"))
     if (
         not isinstance(value, dict) or value.get("type") != "file"
-        or value.get("path") != "LICENSE" or value.get("sha") != PINNED_LICENSE_BLOB
+        or value.get("path") != "LICENSE" or value.get("sha") != blob
         or value.get("encoding") != "base64" or type(value.get("size")) is not int
-        or value["size"] != PINNED_LICENSE_BYTES or not isinstance(value.get("content"), str)
+        or value["size"] != expected_bytes or not isinstance(value.get("content"), str)
     ):
-        raise InvalidReview("Pinned license metadata does not match reviewed source")
+        raise InvalidReview(f"{label} metadata does not match reviewed source")
     try:
         raw = base64.b64decode(value["content"].replace("\n", ""), validate=True)
     except (ValueError, binascii.Error) as error:
-        raise InvalidReview("Pinned license content cannot be decoded") from error
-    if len(raw) != PINNED_LICENSE_BYTES or hashlib.sha256(raw).hexdigest() != PINNED_LICENSE_SHA256:
-        raise InvalidReview("Pinned license bytes differ from the reviewed MIT file")
+        raise InvalidReview(f"{label} content cannot be decoded") from error
+    if len(raw) != expected_bytes or hashlib.sha256(raw).hexdigest() != sha256_hex:
+        raise InvalidReview(f"{label} bytes differ from the reviewed MIT file")
 
 
-def verify_pinned_license() -> None:
+def _fetch_github_license(
+    url: str, *, blob: str, sha256_hex: str, expected_bytes: int, user_agent: str, label: str
+) -> None:
     if (
         os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
         or os.environ.get("GITHUB_REPOSITORY") != "Pick-Your-AI/pick-your-ai-apple"
     ):
-        raise InvalidReview("Pinned license lookup requires this repository's pull-request review")
+        raise InvalidReview(f"{label} lookup requires this repository's pull-request review")
     token = os.environ.get("DEPENDENCY_REVIEW_TOKEN")
     if not token or len(token) > 4096 or not token.isascii() or any(ord(c) < 33 or ord(c) > 126 for c in token):
         raise InvalidReview("Read-only pinned-license token is unavailable")
-    request = Request(PINNED_LICENSE_URL, method="GET", headers={
+    request = Request(url, method="GET", headers={
         "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "apple-pinned-dependency-license",
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": user_agent,
     })
     deadline = time.monotonic() + MAXIMUM_LICENSE_SECONDS
     opener = build_opener(PinnedLicenseNoRedirects())
     with opener.open(request, timeout=MAXIMUM_LICENSE_SECONDS) as response:
         if response.status != 200:
-            raise InvalidReview("Pinned license lookup did not succeed")
+            raise InvalidReview(f"{label} lookup did not succeed")
         chunks, received = [], 0
         while received <= MAXIMUM_LICENSE_RESPONSE_BYTES:
             if time.monotonic() >= deadline:
-                raise InvalidReview("Pinned license lookup exceeded its time limit")
+                raise InvalidReview(f"{label} lookup exceeded its time limit")
             chunk = response.read1(min(16_384, MAXIMUM_LICENSE_RESPONSE_BYTES + 1 - received))
             if not chunk:
                 break
             chunks.append(chunk)
             received += len(chunk)
         if time.monotonic() >= deadline:
-            raise InvalidReview("Pinned license lookup exceeded its time limit")
-    verify_pinned_license_response(b"".join(chunks))
+            raise InvalidReview(f"{label} lookup exceeded its time limit")
+    _verify_github_license_response(
+        b"".join(chunks), blob=blob, sha256_hex=sha256_hex, expected_bytes=expected_bytes, label=label
+    )
+
+
+def verify_pinned_license_response(body: bytes) -> None:
+    _verify_github_license_response(
+        body,
+        blob=PINNED_LICENSE_BLOB,
+        sha256_hex=PINNED_LICENSE_SHA256,
+        expected_bytes=PINNED_LICENSE_BYTES,
+        label="Pinned license",
+    )
+
+
+def verify_pinned_license() -> None:
+    _fetch_github_license(
+        PINNED_LICENSE_URL,
+        blob=PINNED_LICENSE_BLOB,
+        sha256_hex=PINNED_LICENSE_SHA256,
+        expected_bytes=PINNED_LICENSE_BYTES,
+        user_agent="apple-pinned-dependency-license",
+        label="Pinned license",
+    )
+
+
+def has_exact_brand_kit_license_gap(changes, invalid_licenses) -> bool:
+    """Only the exact pinned Pick-Your-AI/pick-your-ai-brand-kit reusable workflow row."""
+    if invalid_licenses.get("forbidden"):
+        return False
+    unlicensed = invalid_licenses.get("unlicensed", [])
+    unresolved = invalid_licenses.get("unresolved", [])
+    if not (
+        (len(unlicensed) == 1 and not unresolved)
+        or (len(unresolved) == 1 and not unlicensed)
+    ):
+        return False
+    flagged = (unlicensed or unresolved)[0]
+    expected_purl = f"pkg:githubactions/{BRAND_KIT_WORKFLOW}@{BRAND_KIT_COMMIT}"
+    base = {
+        "change_type": "added",
+        "manifest": ".github/workflows/brand-check.yml",
+        "ecosystem": "actions",
+        "name": BRAND_KIT_WORKFLOW,
+        "version": BRAND_KIT_COMMIT,
+        "package_url": expected_purl,
+        "license": None,
+        "scope": "runtime",
+        "vulnerabilities": [],
+    }
+    if any(flagged.get(k) != v for k, v in base.items()):
+        return False
+    if flagged.get("source_repository_url") not in (
+        None,
+        "https://github.com/Pick-Your-AI/pick-your-ai-brand-kit",
+    ):
+        return False
+    matching = [row for row in changes if row.get("package_url") == expected_purl]
+    return len(matching) == 1 and matching[0] == flagged
+
+
+def verify_brand_kit_license() -> None:
+    _fetch_github_license(
+        BRAND_KIT_LICENSE_URL,
+        blob=BRAND_KIT_LICENSE_BLOB,
+        sha256_hex=BRAND_KIT_LICENSE_SHA256,
+        expected_bytes=BRAND_KIT_LICENSE_BYTES,
+        user_agent="apple-brand-kit-workflow-license",
+        label="Brand kit workflow license",
+    )
 
 
 def has_exact_transfer_license_conflict(changes, invalid_licenses) -> bool:
@@ -391,6 +473,20 @@ def main() -> int:
             # not an upstream package exemption (which ignores Action versions).
             verify_pinned_license()
             result = replace(result, unlicensed_dependencies=0, pinned_license_resolutions=1)
+        if (
+            outcome == "success"
+            and not result.vulnerable_dependencies
+            and not result.disallowed_licenses
+            and "MIT" in allowed
+            and has_exact_brand_kit_license_gap(changes, invalid_licenses)
+        ):
+            verify_brand_kit_license()
+            result = replace(
+                result,
+                unlicensed_dependencies=0,
+                unresolved_licenses=0,
+                pinned_license_resolutions=1,
+            )
         typing_resolution = False
         if (
             outcome == "failure" and not result.vulnerable_dependencies
@@ -409,7 +505,9 @@ def main() -> int:
             verify_transfer_license_artifact()
             result = replace(result, disallowed_licenses=0, pinned_license_resolutions=1)
             transfer_resolution = True
-        if outcome == "failure" and result.accepted and not (typing_resolution or transfer_resolution):
+        if outcome == "failure" and result.accepted and not (
+            typing_resolution or transfer_resolution
+        ):
             raise InvalidReview("Upstream review failure has no exact verified recovery")
     except (InvalidReview, UnicodeError) as error:
         print(f"Dependency review could not be verified: {error}", file=sys.stderr)
