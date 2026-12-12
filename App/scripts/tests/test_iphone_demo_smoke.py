@@ -17,7 +17,6 @@ SWIFT_SOURCES = [
     ROOT / "Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift",
 ]
 ANCHOR_HEADING = "## Smoke steps and on-screen anchors"
-INTERPOLATED_ANCHORS = {"Local revision", "Restored from local revision"}
 
 
 def runbook_anchors(text):
@@ -32,6 +31,15 @@ def runbook_anchors(text):
                 raise AssertionError(f"step {cells[0]} anchor is not one backticked literal")
             anchors.append((int(cells[0]), match.group(1)))
     return anchors
+
+
+def has_step_anchor(step, anchor, swift):
+    if step in (6, 8):
+        # Only saved history rows count. The library also renders "Local revision".
+        # Match the loop through its closing brace at the same indentation.
+        history = re.search(r"^([ \t]*)ForEach\(model\.revisions,.*?^\1\}", swift, re.M | re.S)
+        return history is not None and rf'"{anchor} \(' in history.group()
+    return f'"{anchor}"' in swift
 
 
 def app_build_settings(project_text):
@@ -50,9 +58,21 @@ class IPhoneDemoSmokeRunbookTests(unittest.TestCase):
         self.assertEqual([step for step, _ in anchors], list(range(1, 9)))
         for step, anchor in anchors:
             with self.subTest(step=step):
-                # Revision labels insert a number after the visible prefix.
-                suffix = r" \(" if anchor in INTERPOLATED_ANCHORS else '"'
-                self.assertIn(f'"{anchor}{suffix}', self.swift)
+                self.assertTrue(has_step_anchor(step, anchor, self.swift), f"missing anchor: {anchor}")
+
+    def test_history_anchors_ignore_labels_outside_revision_rows(self):
+        swift = r"""
+        ForEach(model.records, id: \.id) { record in
+            Text("Local revision \(record.revision)")
+        }
+        ForEach(model.revisions, id: \.revision) { revision in
+            Text("Saved version \(revision.revision)")
+        }
+        Text("Restored from local revision \(source)")
+        """
+        self.assertFalse(has_step_anchor(6, "Local revision", swift))
+        self.assertTrue(has_step_anchor(6, "Saved version", swift))
+        self.assertFalse(has_step_anchor(8, "Restored from local revision", swift))
 
     def test_app_configurations_keep_signing_disabled_for_reserved_identity(self):
         settings = app_build_settings(PROJECT.read_text(encoding="utf-8"))
