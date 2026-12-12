@@ -706,6 +706,32 @@ class SimulatorSmokeTests(unittest.TestCase):
                     self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
                     self.assertIn("cleanup was interrupted", self.stderr.getvalue())
 
+    def test_interrupted_cleanup_warning_preserves_the_original_operation_failure(self):
+        for kind in (KeyboardInterrupt, SystemExit, BrokenPipeError):
+            with self.subTest(kind=kind.__name__):
+                self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                primary = subprocess.TimeoutExpired("launch", 60)
+
+                def effect(args, **kwargs):
+                    if args[2] == "launch":
+                        raise primary
+                    if args[2] == "shutdown":
+                        raise KeyboardInterrupt("cleanup")
+                    return self.completed(args, **kwargs)
+
+                def interrupt_warning(*args, **kwargs):
+                    if "cleanup was interrupted" in str(args[0]):
+                        raise kind("warning print interrupted")
+                    print(*args, **kwargs)
+
+                with self.commands(effect) as mocked, \
+                        patch.object(SMOKE, "print", side_effect=interrupt_warning, create=True), \
+                        self.assertRaises(subprocess.TimeoutExpired) as caught:
+                    SMOKE.main()
+                self.assertIs(caught.exception, primary)
+                actions = [c.args[0][2:4] for c in mocked.call_args_list if c.args[0][2] in ("shutdown", "delete")]
+                self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
     def test_cleanup_interruption_propagates_while_caller_handles_an_unrelated_exception(self):
         interruption = KeyboardInterrupt("cleanup")
         try:
