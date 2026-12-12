@@ -324,7 +324,7 @@ def smoke_destination(device, runtime, family, existing_ids):
                 try:
                     print(f"Owned simulator cleanup was interrupted for {udid}: "
                           f"{type(interruption).__name__}", file=sys.stderr, flush=True)
-                except Exception:
+                except (Exception, KeyboardInterrupt, SystemExit):
                     pass
     if not cleanup_succeeded:
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
