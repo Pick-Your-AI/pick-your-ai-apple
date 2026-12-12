@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -285,6 +286,48 @@ class ConsumerReceiptTests(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertEqual(hardlink.read_bytes(), b'original log')
             self.assertTrue(folder.is_dir())
+
+    def run_cli(self, optimized, log, exit_code, output):
+        command = [sys.executable, *(['-O'] if optimized else []), str(receipts.HERE / 'consumer_receipts.py'),
+                   'wire', '--log', str(log), '--exit-code', str(exit_code), '--output', output]
+        return subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+
+    def test_cli_rejects_directory_suffixes_before_changing_an_existing_receipt(self):
+        prior = b'{"priorReceipt":true}\n'
+        for optimized in (False, True):
+            for exit_code in (1, 0):
+                for suffix in ('/', '/.', '//', '/./', '/..'):
+                    with self.subTest(optimized=optimized, exit_code=exit_code, suffix=suffix), \
+                            tempfile.TemporaryDirectory() as directory:
+                        root = Path(directory)
+                        log, output = root / 'input.log', root / 'receipt.json'
+                        log.write_text(synthetic('wire'))
+                        output.write_bytes(prior)
+                        result = self.run_cli(optimized, log, exit_code, str(output) + suffix)
+                        self.assertEqual(result.returncode, 1, result.stdout)
+                        self.assertNotIn('PASS', result.stdout)
+                        self.assertIn('not a directory spelling', result.stderr)
+                        self.assertEqual(output.read_bytes(), prior)
+                        self.assertEqual(sorted(p.name for p in root.iterdir()), ['input.log', 'receipt.json'])
+
+    def test_cli_valid_output_clears_stale_success_and_recovers(self):
+        for optimized in (False, True):
+            with self.subTest(optimized=optimized), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / 'sub').mkdir()
+                log, output = root / 'input.log', root / 'receipt.json'
+                log.write_text(synthetic('wire'))
+                output.write_text('{"staleSuccess":true}\n')
+                alias = str(root / 'sub' / '..' / 'receipt.json')
+                failed = self.run_cli(optimized, log, 1, alias)
+                self.assertEqual(failed.returncode, 1, failed.stdout)
+                self.assertNotIn('PASS', failed.stdout)
+                self.assertFalse(output.exists())
+                passed = self.run_cli(optimized, log, 0, alias)
+                self.assertEqual(passed.returncode, 0, passed.stderr)
+                self.assertIn('PASS', passed.stdout)
+                self.assertEqual(len(json.loads(output.read_text())['observations']), 223)
+                self.assertEqual(sorted(p.name for p in root.iterdir()), ['input.log', 'receipt.json', 'sub'])
 
     def test_atomic_publication_failure_leaves_no_success_or_temporary_file(self):
         with tempfile.TemporaryDirectory() as directory:
