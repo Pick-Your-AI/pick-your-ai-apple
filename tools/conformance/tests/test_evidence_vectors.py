@@ -241,7 +241,7 @@ class EvidenceVectorTests(unittest.TestCase):
                     setup_seconds=SETUP_GUARD_SECONDS, phase_seconds=3)
                 self.assertTrue(stat.S_ISFIFO(manifest.stat().st_mode))
             finally:
-                manifest.unlink()
+                manifest.unlink(missing_ok=True)
                 manifest.write_bytes(original)
                 self.assertEqual(exporter.bundle(root), baseline)
             events = [json.loads(line) for line in stdout.splitlines()]

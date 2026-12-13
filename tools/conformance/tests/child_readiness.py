@@ -37,13 +37,16 @@ def run_after_readiness(test, command, marker, *, setup_seconds, phase_seconds):
                 phase = f'measured phase exceeded its {phase_seconds}-second bound after readiness'
                 stdout = stderr = b''
             else:
-                text = (received + stdout).decode(), stderr.decode()
-                test.assertEqual(process.returncode, 0, text[0] + text[1])
-                return text
+                if process.returncode == 0:
+                    return (received + stdout).decode(), stderr.decode()
+                stdout_text = (received + stdout).decode("utf-8", errors="replace")
+                stderr_text = stderr.decode("utf-8", errors="replace")
+                test.assertEqual(process.returncode, 0, stdout_text + stderr_text)
         process.kill()
         rest, err = process.communicate(timeout=10)
-        test.fail(f'{phase}; exit {process.returncode}; stdout={(received + stdout + rest).decode()!r}; '
-                  f'stderr={(stderr + err).decode()!r}')
+        test.fail(f'{phase}; exit {process.returncode}; '
+                  f'stdout={(received + stdout + rest).decode("utf-8", errors="replace")!r}; '
+                  f'stderr={(stderr + err).decode("utf-8", errors="replace")!r}')
     finally:
         if process.poll() is None:
             process.kill()
