@@ -1,5 +1,7 @@
 # Apple help, bug reports and evidence corrections
 
+**Branded copies:** [PDF, Word and web page](https://github.com/Pick-Your-AI/Knowledge-Base/tree/main/documents/product-information/apple-support)
+
 Use the Apple repository to report a reproducible app problem or request review
 of an incorrect public fact. The project is a planning client; synthetic examples
 do not establish real compatibility, price, capacity or quality.
