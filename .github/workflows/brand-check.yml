@@ -1,0 +1,16 @@
+name: brand-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  brand-check:
+    uses: Pick-Your-AI/pick-your-ai-brand-kit/.github/workflows/brand-check.yml@a53316ddb35572ca004598b862df6c9cc6bd7655 # v1.0.0
+    with:
+      mode: warn
+      kit-ref: v1

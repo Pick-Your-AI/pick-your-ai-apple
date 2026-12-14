@@ -15,12 +15,11 @@ struct PlannerApp: App {
                 appropriateFor: nil,
                 create: true
             ).appendingPathComponent("LocalDrafts", isDirectory: true)
-            try FileManager.default.createDirectory(
-                at: root,
-                withIntermediateDirectories: true,
-                attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
-            )
-            return try DraftStore(url: root.appendingPathComponent("drafts.sqlite"))
+            // Protection is applied to the directory and every store file, also when they already exist.
+            let location = try LocalDraftLocation.prepare(directory: root)
+            let opened = try DraftStore(url: location.storeURL)
+            try location.protectExistingStoreFiles()
+            return opened
         } catch {
             return nil
         }

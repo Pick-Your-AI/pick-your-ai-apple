@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import select
 import signal
 import subprocess
 import sys
@@ -593,17 +594,73 @@ class SimulatorSmokeTests(unittest.TestCase):
 
 
     def test_install_failure_real_probe_timeouts_preserve_redaction_and_cleanup(self):
-        primary = subprocess.TimeoutExpired("install", 180, stderr=b"primary installation timeout\n")
-        real_run = subprocess.run
-        program = ("import time\n"
+        # The probe deadline is measured only after each synthetic child has printed its
+        # payload. Interpreter startup is charged to a separate finite preparation guard
+        # (#462), so slow startup can not empty a timeout snapshot.
+        for startup_delay in (0.0, 1.5):
+            with self.subTest(startup_delay=startup_delay):
+                self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                self.run_real_probe_timeouts(startup_delay)
+
+    def start_ready_probe_children(self, startup_delay, count, preparation_seconds=10):
+        """Start real children and wait until each one has flushed its probe payload."""
+        program = ("import sys, time\n"
+                   f"time.sleep({startup_delay!r})\n"
                    "print('101 1 S 0.0 128 /private/synthetic/installd\\n"
                    "102 1 S 0.0 128 /private/other --secret=excluded', flush=True)\n"
+                   "sys.stderr.write('ready\\n')\n"
+                   "sys.stderr.flush()\n"
                    "time.sleep(30)\n")
+        children = []
+        for _ in range(count):
+            child = subprocess.Popen((sys.executable, "-c", program), stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, text=True)
+            children.append(child)
+            self.addCleanup(self.stop_child, child)
+        deadline = time.monotonic() + preparation_seconds
+        for child in children:
+            marker = b""
+            while marker != b"ready\n":
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self.fail("synthetic probe child did not become ready within "
+                              f"{preparation_seconds} s preparation guard")
+                readable, _, _ = select.select([child.stderr], [], [], remaining)
+                if readable:
+                    byte = os.read(child.stderr.fileno(), 1)
+                    if not byte:
+                        self.fail(f"synthetic probe child exited before readiness: {child.wait()}")
+                    marker += byte
+                    self.assertTrue(b"ready\n".startswith(marker), marker)
+        return children
+
+    @staticmethod
+    def stop_child(child):
+        if child.poll() is None:
+            child.kill()
+        child.wait(timeout=10)
+        for stream in (child.stdout, child.stderr):
+            if stream:
+                stream.close()
+
+    def run_real_probe_timeouts(self, startup_delay):
+        primary = subprocess.TimeoutExpired("install", 180, stderr=b"primary installation timeout\n")
+        real_run = subprocess.run
+        real_popen = subprocess.Popen
+        children = self.start_ready_probe_children(startup_delay, 3)
+        pending = list(children)
+
+        def ready_child(*args, **kwargs):
+            self.assertEqual(args, (("/bin/ps", "-axo", "pid=,ppid=,state=,%cpu=,rss=,comm="),))
+            self.assertEqual((kwargs["stdout"], kwargs["stderr"], kwargs["text"]),
+                             (subprocess.PIPE, subprocess.PIPE, True))
+            return pending.pop(0)
 
         def effect(args, **kwargs):
             if args[0] == "/bin/ps":
                 self.assertEqual(kwargs["timeout"], 1)
-                return real_run((sys.executable, "-c", program), **kwargs)
+                with patch.object(subprocess, "Popen", side_effect=ready_child):
+                    return real_run(args, **kwargs)
             if args[0] == "/usr/bin/vm_stat":
                 return subprocess.CompletedProcess(args, 0, "Pages free: 7.\n", "private stderr")
             if args[2] == "spawn":
@@ -623,8 +680,11 @@ class SimulatorSmokeTests(unittest.TestCase):
                 contextlib.redirect_stdout(self.stdout), contextlib.redirect_stderr(self.stderr), \
                 self.assertRaises(subprocess.TimeoutExpired) as caught:
             SMOKE.main()
+        self.assertIs(subprocess.Popen, real_popen)
         self.assertIs(caught.exception, primary)
         self.assertLess(time.monotonic() - started, 10)
+        self.assertEqual(pending, [])
+        self.assertEqual([child.returncode for child in children], [-signal.SIGKILL] * 3)
         records = [json.loads(line) for line in self.stdout.getvalue().splitlines()
                    if line.startswith("{") and '"smoke_snapshot"' in line]
         self.assertEqual(len(records), 12)
