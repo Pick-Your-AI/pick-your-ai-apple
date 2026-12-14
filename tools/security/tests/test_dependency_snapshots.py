@@ -140,6 +140,16 @@ class DependencySnapshotTests(unittest.TestCase):
         with self.assertRaises(SNAPSHOT.InvalidReview):
             SNAPSHOT.verify_comparison(BASE, HEAD, [], Pages([({}, [dependency()] * 101)]))
 
+    def test_manifest_grouped_page_exceeding_request_per_page_is_accepted_within_cap(self) -> None:
+        self.assertEqual(SNAPSHOT.REQUEST_PER_PAGE, 5)
+        rows = [dependency(name=f"synthetic-{i}") for i in range(6)]
+        fetch = Pages([({}, rows)])
+        self.assertEqual(SNAPSHOT.verify_comparison(BASE, HEAD, rows, fetch), 6)
+        self.assertIn("per_page=5&page=1", fetch.urls[0])
+        too_many = [dependency(name=f"synthetic-{i}") for i in range(SNAPSHOT.MAX_ROWS_PER_PAGE + 1)]
+        with self.assertRaises(SNAPSHOT.InvalidReview):
+            SNAPSHOT.verify_comparison(BASE, HEAD, too_many, Pages([({}, too_many)]))
+
     def test_normalization_matches_pinned_defaults_without_hiding_missing_action_data(self) -> None:
         raw = dependency()
         del raw["scope"]

@@ -25,7 +25,11 @@ WARNINGS_HEADER = "x-github-dependency-graph-snapshot-warnings"
 MAXIMUM_BYTES = 1024 * 1024
 MAXIMUM_PAGES = 20
 MAXIMUM_SECONDS = 60
-PER_PAGE = 100
+# Match actions/dependency-review-action's per_page=5: GitHub's compare API
+# drops earlier manifests for larger values while grouping a single manifest's
+# rows onto one page even when that manifest exceeds per_page.
+REQUEST_PER_PAGE = 5
+MAX_ROWS_PER_PAGE = 100
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -49,7 +53,7 @@ def event_range(event: object) -> tuple[str, str]:
 
 
 def comparison_url(base: str, head: str, page: int) -> str:
-    return f"{API_ORIGIN}/repos/{REPOSITORY}/dependency-graph/compare/{base}...{head}?per_page={PER_PAGE}&page={page}"
+    return f"{API_ORIGIN}/repos/{REPOSITORY}/dependency-graph/compare/{base}...{head}?per_page={REQUEST_PER_PAGE}&page={page}"
 
 
 def has_next_page(link: str | None, expected_url: str) -> bool:
@@ -142,8 +146,8 @@ def verify_comparison(base: str, head: str, reviewed: list[dict[str, object]], f
             raise InvalidReview("Dependency comparison exceeds the supported byte limit")
         require_no_snapshot_warnings(headers.get(WARNINGS_HEADER))
         rows = parse_output(body.decode("utf-8"))
-        if len(rows) > PER_PAGE:
-            raise InvalidReview("Dependency comparison page exceeds the requested limit")
+        if len(rows) > MAX_ROWS_PER_PAGE:
+            raise InvalidReview("Dependency comparison page exceeds the maximum row limit")
         observed.extend(rows)
         if not has_next_page(headers.get("link"), comparison_url(base, head, page + 1)):
             if normalized_changes(observed, raw_api=True) != normalized_changes(reviewed, raw_api=False):
