@@ -130,6 +130,18 @@ class DependencySnapshotTests(unittest.TestCase):
             with self.assertRaises(SNAPSHOT.InvalidReview):
                 SNAPSHOT.has_next_page(header, url)
 
+    def test_pagination_accepts_canonical_repository_id_path_and_rejects_foreign_id(self) -> None:
+        url = SNAPSHOT.comparison_url(BASE, HEAD, 2)
+        repo_prefix = f"/repos/{SNAPSHOT.REPOSITORY}/"
+        canonical_url = url.replace(repo_prefix, f"/repositories/{SNAPSHOT.REPOSITORY_ID}/")
+        self.assertTrue(SNAPSHOT.has_next_page(f'<{canonical_url}>; rel="next"', url))
+        for bad in (
+            canonical_url.replace(SNAPSHOT.REPOSITORY_ID, "9999999999"),
+            canonical_url.replace(HEAD, "c" * 40),
+        ):
+            with self.assertRaises(SNAPSHOT.InvalidReview):
+                SNAPSHOT.has_next_page(f'<{bad}>; rel="next"', url)
+
     def test_pagination_and_byte_bounds_fail_without_accepting_a_partial_diff(self) -> None:
         pages = [({"link": f'<{SNAPSHOT.comparison_url(BASE, HEAD, n + 1)}>; rel="next"'}, [])
                  for n in range(1, SNAPSHOT.MAXIMUM_PAGES + 1)]

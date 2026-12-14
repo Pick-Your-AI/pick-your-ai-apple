@@ -20,6 +20,7 @@ from check_dependency_review import InvalidReview, parse_json, parse_output, SCO
 
 
 REPOSITORY = "Pick-Your-AI/pick-your-ai-apple"
+REPOSITORY_ID = "1422897390"
 API_ORIGIN = "https://api.github.com"
 WARNINGS_HEADER = "x-github-dependency-graph-snapshot-warnings"
 MAXIMUM_BYTES = 1024 * 1024
@@ -73,9 +74,16 @@ def has_next_page(link: str | None, expected_url: str) -> bool:
     if len(next_urls) != 1:
         raise InvalidReview("Ambiguous dependency comparison pagination")
     actual, expected = urlsplit(next_urls[0]), urlsplit(expected_url)
+    expected_prefix = f"/repos/{REPOSITORY}/"
+    # GitHub emits /repositories/<id>/... in Link pagination headers for this endpoint.
+    canonical_path = (
+        f"/repositories/{REPOSITORY_ID}/{expected.path[len(expected_prefix):]}"
+        if expected.path.startswith(expected_prefix)
+        else expected.path
+    )
     if (
         actual.scheme != expected.scheme or actual.netloc != expected.netloc
-        or actual.path != expected.path or actual.fragment
+        or actual.path not in {expected.path, canonical_path} or actual.fragment
         or parse_qs(actual.query, strict_parsing=True, keep_blank_values=True) != parse_qs(expected.query, keep_blank_values=True)
     ):
         raise InvalidReview("Dependency pagination changed origin or commit identity")
