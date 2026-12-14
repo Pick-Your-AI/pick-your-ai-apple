@@ -26,10 +26,11 @@ WARNINGS_HEADER = "x-github-dependency-graph-snapshot-warnings"
 MAXIMUM_BYTES = 1024 * 1024
 MAXIMUM_PAGES = 20
 MAXIMUM_SECONDS = 60
-# Match actions/dependency-review-action's per_page=5: GitHub's compare API
-# drops earlier manifests for larger values while grouping a single manifest's
-# rows onto one page even when that manifest exceeds per_page.
-REQUEST_PER_PAGE = 5
+# Query per_page=1 so GitHub's compare API returns all changed manifests:
+# per_page > 1 drops earlier manifests, whereas per_page=1 fetches every
+# manifest (still grouping a manifest's rows onto one page) and exposes any
+# truncation from actions/dependency-review-action.
+REQUEST_PER_PAGE = 1
 MAX_ROWS_PER_PAGE = 100
 
 

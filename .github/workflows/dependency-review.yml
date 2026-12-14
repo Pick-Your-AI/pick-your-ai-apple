@@ -18,7 +18,7 @@ jobs:
       ALLOWED_DEPENDENCY_LICENSES: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, PSF-2.0, Python-2.0, Zlib, CC0-1.0, Unlicense
     steps:
       - name: Check out dependency policy and its regression tests
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: Exercise rejected dependency and recovery cases
