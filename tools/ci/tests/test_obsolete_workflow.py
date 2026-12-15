@@ -101,7 +101,7 @@ class ObsoleteWorkflowTests(unittest.TestCase):
     def test_both_jobs_use_only_pinned_checkout_and_immutable_event_sha(self):
         for job in (self.safety, self.retire):
             self.assertEqual(re.findall(r"uses: ([^\s]+)", job),
-                             ["actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"])
+                             ["actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"])
             self.assertEqual(job.count("ref: ${{ github.sha }}"), 1)
             self.assertEqual(job.count("persist-credentials: false"), 1)
         self.assertEqual(re.findall(r"(?m)^        run: (.+)$", self.retire),
