@@ -8,7 +8,13 @@ public struct DraftLibraryView: View {
     @State private var pendingDelete: DraftRecord?
     @State private var pendingRestore: DraftRecord?
     @State private var confirmDiscard = false
-    public init(store: DraftStore) { _model = StateObject(wrappedValue: DraftLibraryModel(store: store)) }
+    /// False when the planner shell (#53) owns the model and edits the
+    /// selected draft in Build instead of a modal sheet.
+    private let presentsEditor: Bool
+    public init(store: DraftStore) {
+        _model = StateObject(wrappedValue: DraftLibraryModel(store: store)); presentsEditor = true
+    }
+    init(model: DraftLibraryModel) { _model = StateObject(wrappedValue: model); presentsEditor = false }
     public var body: some View {
         NavigationStack {
             List {
@@ -57,10 +63,10 @@ public struct DraftLibraryView: View {
                     pendingDelete = nil
                 }
             }
-            .sheet(isPresented: Binding(get: { model.selected != nil }, set: { if !$0 { model.close(); restoredID = "" } })) { editor }
+            .sheet(isPresented: Binding(get: { presentsEditor && model.selected != nil }, set: { if !$0 { model.close(); restoredID = "" } })) { editor }
             .task {
                 await model.refresh()
-                if let id = UUID(uuidString: restoredID) { await model.open(id: id) }
+                if presentsEditor, let id = UUID(uuidString: restoredID) { await model.open(id: id) }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { Task { await model.save() } }
