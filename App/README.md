@@ -377,9 +377,15 @@ Seven additional model regressions cover restore/reopen/history retention, dirty
 concurrent edit guards, binding updates during restore, bounded history, unsupported
 history, and background saves during paused history/restore operations. These are
 controlled actor-boundary tests, not simulated OS termination or end-to-end UI taps.
-Undo/redo, timed autosave, process-kill during UI autosave and physical lifecycle
-qualification remain work under #69. Hosted exact-head compilation and model tests
-are required before this slice is accepted.
+The subsequent [undo and autosave implementation](../docs/validation/editor-autosave.md)
+adds bounded session undo/redo and a 750 ms typing debounce through the same queued
+save path. Input remains editable while saving, and delayed timers/opens cannot
+overwrite another draft or newer input. A host-process replay sends SIGKILL to a
+separate test process while the production debounce autosaves an undo made after a
+newer edit, then recovers the durable history with a fresh store and model. A current
+revision made by restoration is labelled as historical in the editor. Simulator UI
+journeys, full builder journeys and physical lifecycle qualification remain work under
+#69; see the replay's [limitations](../docs/validation/editor-autosave.md#limitations).
 
 Storage opens in Application Support under a directory protected until first unlock.
 A failure shows an unavailable screen and never resets the database. Locked-device
