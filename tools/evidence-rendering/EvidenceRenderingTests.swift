@@ -338,10 +338,12 @@ final class EvidenceRenderingTests: XCTestCase {
         // lazy/offscreen report content; no expected text is sent to the host.
         // The pass bound covers the full report at the 375-point iPhone width,
         // which also lists each finding's attention line and link availability.
-        for _ in 0..<24 {
+        for pass in 0..<24 {
             let currentLabels = Set(try content.descendants(matching: .staticText).allElementsBoundByIndex.flatMap {
                 try renderedStaticText($0, file: file, line: line)
             })
+            // Record what each pass saw so a scan that does not settle shows why.
+            print("evidence-scan \(id) pass \(pass): \(currentLabels.sorted())")
             labels.formUnion(currentLabels)
             unchanged = currentLabels == previous ? unchanged + 1 : 0
             previous = currentLabels
