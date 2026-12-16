@@ -123,8 +123,82 @@ existing Core, Transfer and submission SDK workflows also compile and execute
 their applicable package tests. No historical Android or Apple run is evidence
 that these new methods executed.
 
-#71 remains open for actual caller/evaluator integration, visible dirty/recheck
-state, complete-identity behavior at that caller and UI/service receiving
-acceptance. This implementation does not adopt unsupported physical-pool or
-placement semantics, change a shared service, or supply physical-device/release
-evidence.
+## Propagating a change through the graph
+
+`DependencyInvalidation.propagatedParticipants` is the transitive closure of the
+direct planner above. Seeds are the declared changed kinds plus both endpoints of
+every edge whose activity changed. Every edge that is not inactive in both
+contexts then carries an affected kind to its other endpoint, in either
+direction, until nothing new is reached. Unknown activity carries the change,
+as it does for an incident edge in the direct planner. The affected set only
+grows and the kind set is finite, so cycles, self edges and duplicate rows
+terminate, and the result does not depend on edge order. It is always a superset
+of the direct result. The direct planner stays unchanged for callers that want
+the narrower view; the closure is what decides which stored results to recheck.
+
+On the frozen graph in API mode, for example, a context policy edit reaches the
+model directly and the cost policy only through the model, so the closure marks
+the cost policy result for a recheck while the direct planner does not.
+`DependencyGraph.propagatedParticipants` and `DependencyGraph.invalidationEdges`
+expose the same closure over the validated graph, in its original edge order.
+
+## Rechecking affected results
+
+`AffectedResultLedger<Kind, Value>` is a value type that tracks one result per
+selection and category (`cost`, `resource`, `quality`, `compatibility`,
+`choice`) for one Build. It has no clock, transport or evaluator; the caller runs
+the work. Each result is in exactly one state:
+
+| State | Meaning |
+| --- | --- |
+| `current` | Computed for the ledger's present identity |
+| `retained` | Computed for an earlier revision with the same Build and version locks, and no later edit reached it; labelled with that earlier identity, never current |
+| `stale` | An edit reached it; the previous value is history only |
+| `pending` | A recheck is running for the present identity |
+| `unavailable` | Not computed yet, selection disabled, selection removed, failed or cancelled |
+
+`apply(edges:changedKinds:after:identity:)` uses the ledger's own present context
+as the before context, so a plan cannot be paired with the wrong start. It then:
+
+- marks a removed selection's results `unavailable(.selectionRemoved)` and a
+  disabled one's `unavailable(.selectionDisabled)`;
+- marks every remaining result stale when the Build ID or any version lock
+  changed, because a pin change invalidates the whole analysis identity;
+- otherwise marks every result of an affected selection stale, and also any
+  running attempt, since its inputs no longer match;
+- keeps an unreached `current` result as `retained`, with its own identity;
+- adds `unavailable(.notComputed)` for a new or re-enabled selection.
+
+`beginRecheck` issues a fresh token for the present identity.
+`receive(_:identity:for:)` accepts a value only for the latest token on that key,
+issued since the latest edit, and only when the identity read from the validated
+response matches. A late result for an earlier edit, a superseded retry, a
+duplicate or a mismatched response is refused, so rapid edits cannot publish a
+value computed for old inputs. `fail` and `cancel` leave the result explicitly
+unavailable. `keysNeedingRecheck` lists what still has to run, and `isSettled`
+is true only when nothing is stale, pending or never computed.
+
+```swift
+var ledger = AffectedResultLedger<CatalogKind, CostLine>(
+    identity: identity, context: build.dependencyContext(mode: .api, production: false))
+ledger.apply(edges: graph.invalidationEdges, changedKinds: [.model],
+             after: edited.dependencyContext(mode: .api, production: false), identity: editedIdentity)
+for key in ledger.keysNeedingRecheck {
+    guard let token = ledger.beginRecheck(key) else { continue }
+    // Run the evaluator, then:
+    ledger.receive(value, identity: responseIdentity, for: token)
+}
+```
+
+The Core tests cover transitive and bidirectional reach, dormant edges stopping
+and unknown edges carrying the change, activation-only seeds, cycles and order
+independence, and the issue's required case: replace the model, edit the context
+policy, and remove the optional RAG tier across a cyclic graph, with every
+affected result stale or unavailable and the unconnected one retained. Rapid-edit
+cases cover late, superseded, duplicate and mismatched responses. The Transfer
+tests run the same flow on the frozen graph.
+
+Still outside this package: wiring the ledger into the visible Build screen and
+a governed evaluator, and receiving review. This implementation does not adopt
+unsupported physical-pool or placement semantics, change a shared service, or
+supply physical-device/release evidence.
