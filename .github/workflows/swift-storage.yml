@@ -82,7 +82,10 @@ jobs:
           done
           grep -E 'Executed 15 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
           grep -E 'Executed 8 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
-          grep -E 'Executed 93 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
+          # All five #80 library methods: operations beside corrupt records in a 2,007-entry library.
+          grep -E 'Test Case .*DraftLibraryRecoveryTests.*testRenameDuplicateAndDeleteBesideCorruptRecordsPreserveUnrelatedRowsAcrossRestart.* passed' "$GITHUB_WORKSPACE/storage-tests.log"
+          grep -E 'Executed 5 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
+          grep -E 'Executed 98 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-tests.log"
       - name: Test pending-write replay guards
         run: |
           set -euo pipefail
@@ -128,7 +131,7 @@ jobs:
               -derivedDataPath /tmp/planner-data-simulator-tests \
               -resultBundlePath "$GITHUB_WORKSPACE/storage-$label.xcresult" \
               CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/storage-$label-tests.log"
-            # Require all 31 draft, 35 pending-write, 15 dispatcher, eight location and four migration methods,
+            # Require all 31 draft, five library-recovery, 35 pending-write, 15 dispatcher, eight location and four migration methods,
             # including future-history/WAL/journal cases and scoped observations.
             python3 "$GITHUB_WORKSPACE/tools/conformance/consumer_receipts.py" migration \
               --log "$GITHUB_WORKSPACE/storage-$label-tests.log" --exit-code 0 \
@@ -162,7 +165,9 @@ jobs:
             # All eight LocalDraftLocation methods. The simulator reports no protection class; device read-back is separate evidence.
             grep -E 'Test Case .*LocalDraftLocationTests.*testTheRealProtectionStepRunsAndLeavesNoOtherClass.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
             grep -E 'Executed 8 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
-            grep -E 'Executed 93 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
+            grep -E 'Test Case .*DraftLibraryRecoveryTests.*testRenameDuplicateAndDeleteBesideCorruptRecordsPreserveUnrelatedRowsAcrossRestart.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
+            grep -E 'Executed 5 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
+            grep -E 'Executed 98 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
           done < "$GITHUB_WORKSPACE/storage-simulator-selection.tsv"
       - name: Retain storage evidence
         if: always()
