@@ -706,6 +706,101 @@ class SimulatorSmokeTests(unittest.TestCase):
         self.assertIn("primary installation timeout", self.stderr.getvalue())
 
 
+    def interrupted_cleanup(self, interruptions, primary=None, warning_interruption=None):
+        """Run main() with cleanup commands that raise the given interruptions (#465)."""
+        def effect(args, **kwargs):
+            if primary is not None and args[2] == "launch":
+                raise primary
+            if args[2] in interruptions:
+                error = interruptions[args[2]]
+                if isinstance(error, BaseException):
+                    raise error
+                raise subprocess.TimeoutExpired(args, 60)
+            return self.completed(args, **kwargs)
+
+        def warning(*args, **kwargs):
+            if warning_interruption is not None and "did not complete" in str(args[0]):
+                raise warning_interruption
+            print(*args, **kwargs)
+
+        with self.commands(effect) as mocked, patch.object(SMOKE, "print", side_effect=warning, create=True):
+            with self.assertRaises(BaseException) as caught:
+                SMOKE.main()
+        actions = [c.args[0][2:4] for c in mocked.call_args_list if c.args[0][2] in ("shutdown", "delete")]
+        return caught.exception, actions
+
+    def test_cleanup_interruption_still_attempts_deletion_and_then_propagates(self):
+        for kind in (KeyboardInterrupt, SystemExit):
+            for failing in ("shutdown", "delete"):
+                with self.subTest(kind=kind.__name__, failing=failing):
+                    self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                    interruption = kind(f"synthetic {failing} interruption")
+                    error, actions = self.interrupted_cleanup({failing: interruption})
+                    self.assertIs(error, interruption)
+                    self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_first_cleanup_interruption_wins_when_both_commands_are_interrupted(self):
+        first, second = KeyboardInterrupt("first"), SystemExit("second")
+        error, actions = self.interrupted_cleanup({"shutdown": first, "delete": second})
+        self.assertIs(error, first)
+        self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_interrupted_cleanup_warning_still_attempts_deletion(self):
+        for kind in (KeyboardInterrupt, SystemExit):
+            with self.subTest(kind=kind.__name__):
+                self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                interruption = kind("synthetic warning interruption")
+                error, actions = self.interrupted_cleanup({"shutdown": "timeout"},
+                                                          warning_interruption=interruption)
+                self.assertIs(error, interruption)
+                self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_cleanup_interruption_preserves_the_original_operation_failure(self):
+        for primary in (subprocess.TimeoutExpired("launch", 60), KeyboardInterrupt("operation interrupted")):
+            for failing in ("shutdown", "delete"):
+                with self.subTest(primary=type(primary).__name__, failing=failing):
+                    self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                    error, actions = self.interrupted_cleanup({failing: KeyboardInterrupt("cleanup")},
+                                                              primary=primary)
+                    self.assertIs(error, primary)
+                    self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+                    self.assertIn("cleanup was interrupted", self.stderr.getvalue())
+
+    def test_interrupted_cleanup_warning_preserves_the_original_operation_failure(self):
+        for kind in (KeyboardInterrupt, SystemExit, BrokenPipeError):
+            with self.subTest(kind=kind.__name__):
+                self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                primary = subprocess.TimeoutExpired("launch", 60)
+
+                def effect(args, **kwargs):
+                    if args[2] == "launch":
+                        raise primary
+                    if args[2] == "shutdown":
+                        raise KeyboardInterrupt("cleanup")
+                    return self.completed(args, **kwargs)
+
+                def interrupt_warning(*args, **kwargs):
+                    if "cleanup was interrupted" in str(args[0]):
+                        raise kind("warning print interrupted")
+                    print(*args, **kwargs)
+
+                with self.commands(effect) as mocked, \
+                        patch.object(SMOKE, "print", side_effect=interrupt_warning, create=True), \
+                        self.assertRaises(subprocess.TimeoutExpired) as caught:
+                    SMOKE.main()
+                self.assertIs(caught.exception, primary)
+                actions = [c.args[0][2:4] for c in mocked.call_args_list if c.args[0][2] in ("shutdown", "delete")]
+                self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_cleanup_interruption_propagates_while_caller_handles_an_unrelated_exception(self):
+        interruption = KeyboardInterrupt("cleanup")
+        try:
+            raise RuntimeError("unrelated caller exception")
+        except RuntimeError:
+            error, actions = self.interrupted_cleanup({"shutdown": interruption})
+        self.assertIs(error, interruption)
+        self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
     def test_failed_delete_fails_an_otherwise_successful_smoke(self):
         def effect(args, **kwargs):
             if args[2] == "delete":
