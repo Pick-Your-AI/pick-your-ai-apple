@@ -89,7 +89,8 @@ public enum AlternativeEvidenceRelation: String, Sendable {
 public enum AlternativeTradeoffFact: Equatable, Sendable {
     case reportedCost(AlternativeReportedCostRelation)
     case evidence(AlternativeEvidenceRelation)
-    /// Failures present only in the candidate's report, without blaming the candidate.
+    /// Failures in the candidate's report that the saved report did not show as
+    /// failures (pass, unknown, skipped or absent), without blaming the candidate.
     case reportedNewFailures(Int)
     /// Saved-side failures the candidate's report explicitly passes.
     case reportedResolvedFailures(Int)
@@ -98,7 +99,7 @@ public enum AlternativeTradeoffFact: Equatable, Sendable {
     case otherFindingDifferences(Int)
     /// One or both reports are missing, so no finding counts are stated.
     case findingsNotComparable
-    /// The candidate is `preview` or `deprecated` in the retained catalog.
+    /// The candidate's retained catalog status when it is not `active`.
     case candidateStatus(String)
     /// Unavailable or inconsistent inputs, kept from the comparison.
     case gaps([AlternativeComparisonGap])
@@ -131,18 +132,28 @@ public struct AlternativeTradeoffs: Equatable, Sendable {
             persistingFailures = nil; otherFindingDifferences = nil
         } else {
             let changes = comparison.findingChanges
-            reportedNewFailures = changes.filter {
-                $0.transition == .reportedNewFailure || ($0.transition == .notReportedBefore && $0.after?.outcome == .fail)
-            }.count
+            reportedNewFailures = changes.filter(Self.isReportedNewFailure).count
             reportedResolvedFailures = changes.filter { $0.transition == .reportedResolved }.count
             persistingFailures = changes.filter { $0.transition == .persistingFailure }.count
             otherFindingDifferences = changes.filter {
+                guard !Self.isReportedNewFailure($0) else { return false }
                 switch $0.transition {
-                case .changed, .notReportedAfter: return true
-                case .notReportedBefore: return $0.after?.outcome != .fail
+                case .changed, .notReportedAfter, .notReportedBefore: return true
                 default: return false
                 }
             }.count
+        }
+    }
+
+    /// A failure in the candidate's report that the saved report did not show as a
+    /// failure: pass to fail, absent to fail, and unknown or skipped to fail alike.
+    /// The comparison's transition labels are unchanged; only this count joins them.
+    static func isReportedNewFailure(_ change: AlternativeFindingChange) -> Bool {
+        guard change.after?.outcome == .fail else { return false }
+        switch change.transition {
+        case .reportedNewFailure, .notReportedBefore: return true
+        case .changed: return change.before?.outcome != .fail
+        default: return false
         }
     }
 
@@ -161,9 +172,9 @@ public struct AlternativeTradeoffs: Equatable, Sendable {
         } else {
             result.append(.findingsNotComparable)
         }
-        if candidateStatus == "preview" || candidateStatus == "deprecated" {
-            result.append(.candidateStatus(candidateStatus))
-        }
+        // Every non-active status is stated, including `retired`, which `candidates`
+        // leaves out but a caller can still prepare and compare directly.
+        if candidateStatus != "active" { result.append(.candidateStatus(candidateStatus)) }
         if !gaps.isEmpty { result.append(.gaps(gaps)) }
         return result
     }

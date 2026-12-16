@@ -554,4 +554,36 @@ final class SelectionAlternativeTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(tradeoffs.evidence, .weaker)
         XCTAssertTrue(tradeoffs.gaps.contains(.candidateEvidenceNeedsRecheck))
     }
+
+    func testUnknownOrSkippedToFailCountsAsNewFailureAndRetiredStatusIsStated() throws {
+        let a = try alternative()
+        let before = try report(a.original, findings: [finding("rule.a.unknown", "unknown"), finding("rule.b.skipped", "skipped"),
+            finding("rule.c.pass", "pass"), finding("rule.d.text", "unknown"), finding("rule.f.fail", "fail")])
+        let after = try report(a.proposed, findings: [finding("rule.a.unknown", "fail"), finding("rule.b.skipped", "fail"),
+            finding("rule.c.pass", "fail"), finding("rule.d.text", "unknown", remediation: "FICTIONAL different next step."),
+            finding("rule.e.new", "fail"), finding("rule.f.fail", "unknown")])
+        let c = try comparison(a, before: before, after: after)
+        // Transition labels stay as the comparison defines them.
+        XCTAssertEqual(c.findingChanges.map(\.transition), [.changed, .changed, .reportedNewFailure, .changed, .notReportedBefore, .changed])
+        let tradeoffs = AlternativeTradeoffs(c)
+        // Unknown, skipped, pass and absent saved results that fail in the candidate are all new failures.
+        XCTAssertEqual(tradeoffs.reportedNewFailures, 4)
+        XCTAssertEqual(tradeoffs.reportedResolvedFailures, 0)
+        XCTAssertEqual(tradeoffs.persistingFailures, 0)
+        // A text-only change and a fail that became unknown are other differences, never resolutions.
+        XCTAssertEqual(tradeoffs.otherFindingDifferences, 2)
+
+        // A retired item is not listed, but if a caller compares it directly its status is still stated.
+        let release = try offerCatalog()
+        XCTAssertFalse(try SelectionAlternative.candidates(build: a.original, catalog: release, selectionID: "sel_model")
+            .contains { $0.id == "cat.model.retired.fixture" })
+        let retired = try SelectionAlternative.prepare(build: a.original, catalog: release, selectionID: "sel_model",
+            candidateID: "cat.model.retired.fixture", candidateVersion: "2026.10-demo", updatedAt: later)
+        let offer = try AlternativeOffer(saved: a.original, catalog: release, selectionID: "sel_model", comparisons: [
+            AlternativeComparison(alternative: retired, baselineReport: nil, candidateReport: nil,
+                baselineEvidence: nil, candidateEvidence: nil, baselineCost: nil, candidateCost: nil)])
+        XCTAssertTrue(offer.options[0].tradeoffs.facts.contains(.candidateStatus("retired")))
+        // An active candidate states no status.
+        XCTAssertFalse(tradeoffs.facts.contains { if case .candidateStatus = $0 { return true }; return false })
+    }
 }

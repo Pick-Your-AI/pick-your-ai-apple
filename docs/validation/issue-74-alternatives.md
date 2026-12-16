@@ -252,12 +252,17 @@ workflow or App route.
   slot admission as `prepare` and lists same-kind items with a different exact
   UTF-8 id/version. `retired` items are left out. `preview` and `deprecated`
   items stay listed and their status becomes a stated tradeoff. The list is in
-  id/version byte order, which is not a ranking.
+  id/version byte order, which is not a ranking. It does not repeat `prepare`'s
+  revision-increment check, so a Build at the largest supported revision lists
+  items that `prepare` then rejects with `unsupportedRevision`.
 - `AlternativeTradeoffs` reads one admitted `AlternativeComparison` and states:
   the reported-total relation; an evidence relation by checking tier
   (independently verified, then source checked, then every unchecked grade
   alike); counts of reported new, resolved and persisting failures and other
-  finding differences; the candidate's catalog status; and every comparison gap.
+  finding differences; the candidate's catalog status whenever it is not
+  `active` (including `retired`, if a caller compares a retired item directly);
+  and every comparison gap. A reported new failure is any candidate failure the
+  saved report did not show as a failure: pass, unknown, skipped or absent.
   Two different unchecked grades, or missing or unavailable evidence, are not
   comparable. When either report is missing no finding counts are stated, so a
   missing result never reads as a pass.
@@ -277,9 +282,10 @@ expected-revision write, as described above.
 | `testCandidatesUseTheSameSlotAdmissionAsPrepare` | Catalog mismatch, duplicate identities, missing, disabled and workload/deployment-mode slots reject with the existing typed errors. |
 | `testCheaperWeakerEvidenceOfferKeepsSavedSelectionUntilExplicitConfirmation` | Required #74 case on a real SQLite draft: the cheaper, weaker-evidence option states lower reported total, weaker evidence and its finding counts; a higher-cost option and a deprecated option with no inputs state their own tradeoffs and gaps; the stored draft is unchanged through offering, inspection and dismissal, and changes only after explicit confirmation and the separate expected-revision save. |
 | `testOfferRejectsMixedBasisAndDuplicateCandidates` | Another Build, catalog or slot rejects as mixed basis; a repeated candidate rejects; an empty offer keeps the saved Build. |
+| `testUnknownOrSkippedToFailCountsAsNewFailureAndRetiredStatusIsStated` | Unknown, skipped, pass and absent saved results that fail in the candidate count as four new failures; a text change and fail to unknown are other differences; a retired item compared directly states its status. Added after independent review on head `aaf674d`. |
 | `testEvidenceRelationUsesCheckingTiersAndNeverOrdersUncheckedGrades` | Tier ordering, unchecked grades not ordered against each other, missing or unavailable evidence not comparable; a retracted candidate reads as weaker and keeps its recheck gap. |
 
-These five methods were written without a local Swift toolchain. Their results
+These six methods were written without a local Swift toolchain. Their results
 are the PR's own `macos-transfer` CI run; no local execution is claimed. Native
 SwiftUI presentation, the #60 picker and #72 explanation inputs, VoiceOver and
 device journeys remain open as listed in the criterion table above.
