@@ -372,4 +372,186 @@ final class SelectionAlternativeTests: XCTestCase, @unchecked Sendable {
         let history = try await DraftStore(url: url).history(id: id)
         XCTAssertEqual(history.records.count, 2)
     }
+
+    // MARK: - Offered alternatives with stated tradeoffs
+
+    private func offerCatalog() throws -> CatalogSnapshot {
+        var object = try fixture("catalog").object!
+        var items = object["items"]!.array!
+        let model = try XCTUnwrap(items.first { $0.object?["kind"] == .string("model") }).object!
+        for (id, status) in [("cat.model.retired.fixture", "retired"), ("cat.model.checked.fixture", "active"),
+                             ("cat.model.deprecated.fixture", "deprecated"), ("cat.model.alternative.fixture", "active")] {
+            var item = model
+            item["id"] = .string(id); item["status"] = .string(status)
+            item["name"] = .string("FICTIONAL offered alternative, " + status)
+            items.append(.object(item))
+        }
+        object["items"] = .array(items)
+        return try CatalogSnapshot.decode(encoded(.object(object)))
+    }
+
+    func testCandidatesListOnlySameKindUnretiredItemsInByteOrderWithoutWriting() throws {
+        let saved = try build(), release = try offerCatalog()
+        let listed = try SelectionAlternative.candidates(build: saved, catalog: release, selectionID: "sel_model")
+        XCTAssertEqual(listed.map(\.id), ["cat.model.alternative.fixture", "cat.model.checked.fixture", "cat.model.deprecated.fixture"])
+        XCTAssertTrue(listed.allSatisfy { $0.kind == .model })
+        XCTAssertFalse(listed.contains { $0.id == "cat.model.fixture" })
+        XCTAssertEqual(saved, try build())
+        // Every listed item is a constructible same-slot proposal.
+        for item in listed {
+            XCTAssertNoThrow(try SelectionAlternative.prepare(build: saved, catalog: release, selectionID: "sel_model",
+                candidateID: item.id, candidateVersion: item.version, updatedAt: later))
+        }
+        XCTAssertEqual(try SelectionAlternative.candidates(build: saved, catalog: release, selectionID: "sel_accelerator").count, 0)
+    }
+
+    func testCandidatesUseTheSameSlotAdmissionAsPrepare() throws {
+        let saved = try build()
+        var locks = saved.locks.object!; locks["catalog_snapshot_id"] = .string("catalog.other")
+        XCTAssertThrowsError(try SelectionAlternative.candidates(build: build(["locks": .object(locks)]), catalog: offerCatalog(), selectionID: "sel_model")) {
+            XCTAssertEqual($0 as? SelectionAlternativeError, .catalogMismatch)
+        }
+        XCTAssertThrowsError(try SelectionAlternative.candidates(build: saved, catalog: catalog(duplicate: true), selectionID: "sel_model")) {
+            XCTAssertEqual($0 as? SelectionAlternativeError, .ambiguousCatalogIdentity)
+        }
+        XCTAssertThrowsError(try SelectionAlternative.candidates(build: saved, catalog: offerCatalog(), selectionID: "sel_missing")) {
+            XCTAssertEqual($0 as? SelectionAlternativeError, .missingSelection)
+        }
+        for id in ["sel_workload", "sel_deployment_mode"] {
+            XCTAssertThrowsError(try SelectionAlternative.candidates(build: saved, catalog: offerCatalog(), selectionID: id)) {
+                XCTAssertEqual($0 as? SelectionAlternativeError, .differentWorkloadBasis)
+            }
+        }
+        var selections = saved.value.object!["selections"]!.array!
+        let index = try XCTUnwrap(selections.firstIndex { $0.object!["id"] == .string("sel_model") })
+        var row = selections[index].object!; row["enabled"] = .bool(false); selections[index] = .object(row)
+        XCTAssertThrowsError(try SelectionAlternative.candidates(build: build(["selections": .array(selections)]), catalog: offerCatalog(), selectionID: "sel_model")) {
+            XCTAssertEqual($0 as? SelectionAlternativeError, .disabledSelection)
+        }
+        selections = saved.value.object!["selections"]!.array!; selections.append(selections[0])
+        XCTAssertThrowsError(try SelectionAlternative.candidates(build: build(["selections": .array(selections)]), catalog: offerCatalog(), selectionID: "sel_model")) {
+            XCTAssertEqual($0 as? SelectionAlternativeError, .ambiguousSelectionIdentity)
+        }
+    }
+
+    /// Required #74 case: offer cheaper alternatives with weaker evidence, expose
+    /// tradeoffs and keep the saved selection until the user confirms replacement.
+    func testCheaperWeakerEvidenceOfferKeepsSavedSelectionUntilExplicitConfirmation() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("draft.sqlite"), id = UUID()
+        let saved = try build(), release = try offerCatalog()
+        let stored = try await DraftStore(url: url).save(id: id, expectedRevision: nil, title: "Fixture", payload: saved.encoded())
+
+        func prepared(_ candidate: String) throws -> SelectionAlternative {
+            try .prepare(build: saved, catalog: release, selectionID: "sel_model",
+                         candidateID: candidate, candidateVersion: "2026.10-demo", updatedAt: later)
+        }
+        let cheap = try prepared("cat.model.alternative.fixture")
+        let checked = try prepared("cat.model.checked.fixture")
+        let deprecated = try prepared("cat.model.deprecated.fixture")
+        let savedReport = try report(saved, findings: [finding("rule.inherited", "fail"), finding("rule.changed", "fail")])
+        let savedEvidence = try evidence(cheap.currentItem, checked: true), savedCost = try cost(saved, total: "100.00")
+        let cheapComparison = try AlternativeComparison(alternative: cheap, baselineReport: savedReport,
+            candidateReport: report(cheap.proposed, findings: [finding("rule.inherited", "fail"), finding("rule.changed", "pass"), finding("rule.new", "fail")]),
+            baselineEvidence: savedEvidence, candidateEvidence: evidence(cheap.candidateItem, checked: false),
+            baselineCost: savedCost, candidateCost: cost(cheap.proposed, total: "60.00"))
+        let checkedComparison = try AlternativeComparison(alternative: checked, baselineReport: savedReport, candidateReport: nil,
+            baselineEvidence: savedEvidence, candidateEvidence: evidence(checked.candidateItem, checked: true),
+            baselineCost: savedCost, candidateCost: cost(checked.proposed, total: "120.00"))
+        let deprecatedComparison = try AlternativeComparison(alternative: deprecated, baselineReport: nil, candidateReport: nil,
+            baselineEvidence: nil, candidateEvidence: nil, baselineCost: nil, candidateCost: nil)
+
+        let offer = try AlternativeOffer(saved: saved, catalog: release, selectionID: "sel_model",
+                                         comparisons: [deprecatedComparison, cheapComparison, checkedComparison])
+        XCTAssertEqual(offer.options.map(\.candidate.id), ["cat.model.alternative.fixture", "cat.model.checked.fixture", "cat.model.deprecated.fixture"])
+        XCTAssertEqual(offer.lowerReportedCostOptions.map(\.candidate.id), ["cat.model.alternative.fixture"])
+
+        let cheapTradeoffs = offer.options[0].tradeoffs
+        XCTAssertTrue(cheapTradeoffs.isLowerReportedCostWithWeakerEvidence)
+        XCTAssertEqual(cheapTradeoffs.savedEvidenceGrade, .sourceChecked)
+        XCTAssertEqual(cheapTradeoffs.candidateEvidenceGrade, .unverified)
+        XCTAssertEqual(cheapTradeoffs.facts, [.reportedCost(.lower), .evidence(.weaker), .reportedNewFailures(1),
+            .reportedResolvedFailures(1), .persistingFailures(1), .otherFindingDifferences(0)])
+        // The retained records and notices stay available beside the summary.
+        XCTAssertEqual(offer.options[0].comparison.candidateCost?.estimate.total.amount, "60.00")
+        XCTAssertTrue(offer.options[0].comparison.costNotice.contains("not a verified cheaper"))
+        XCTAssertTrue(offer.options[0].comparison.evidenceNotice.contains("not model quality"))
+
+        XCTAssertEqual(offer.options[1].tradeoffs.facts, [.reportedCost(.higher), .evidence(.sameGrade),
+            .findingsNotComparable, .gaps([.candidateEvaluationUnavailable])])
+        XCTAssertNil(offer.options[1].tradeoffs.reportedNewFailures)
+        XCTAssertFalse(offer.options[1].tradeoffs.isLowerReportedCostWithWeakerEvidence)
+
+        let unknown = offer.options[2].tradeoffs
+        XCTAssertEqual(Array(unknown.facts.prefix(4)), [.reportedCost(.notComparable), .evidence(.notComparable),
+            .findingsNotComparable, .candidateStatus("deprecated")])
+        XCTAssertEqual(unknown.gaps, [.baselineEvaluationUnavailable, .candidateEvaluationUnavailable,
+            .baselineEvidenceUnavailable, .candidateEvidenceUnavailable, .baselineCostUnavailable, .candidateCostUnavailable])
+
+        // Offering and inspecting changed nothing durable or in memory.
+        XCTAssertEqual(offer.saved, saved)
+        let afterOffer = try await DraftStore(url: url).read(id: id)
+        XCTAssertEqual(afterOffer, stored)
+
+        // Inspecting and dismissing an option keeps the saved selection.
+        let session = AlternativeReplacementSession(), local = try owner(draftID: id, revision: stored.revision)
+        _ = await session.present(offer.options[0].comparison, owner: local)
+        await session.invalidate()
+        let afterDismissal = try await DraftStore(url: url).read(id: id)
+        XCTAssertEqual(afterDismissal, stored)
+
+        // Only an explicit confirmation of the presented option yields a replacement,
+        // which the caller then writes with its own expected revision.
+        let review = await session.present(offer.options[0].comparison, owner: local)
+        let replacement = try await session.confirm(review, currentOwner: local, currentBuild: saved,
+            currentCatalog: release, currentComparison: offer.options[0].comparison)
+        let beforeSave = try await DraftStore(url: url).read(id: id)
+        XCTAssertEqual(beforeSave, stored)
+        let written = try await DraftStore(url: url).save(id: id, expectedRevision: stored.revision, title: stored.title,
+                                                          payload: replacement.encoded())
+        let selection = try XCTUnwrap(BuildTransfer.snapshot(fromDraftJSON: written.payload).value.object!["selections"]!.array!
+            .first { $0.object!["id"] == .string("sel_model") }?.object)
+        XCTAssertEqual(selection["catalog_item_id"], .string("cat.model.alternative.fixture"))
+        XCTAssertEqual(written.revision, stored.revision + 1)
+    }
+
+    func testOfferRejectsMixedBasisAndDuplicateCandidates() throws {
+        let a = try alternative(), c = try comparison(a)
+        let empty = try AlternativeOffer(saved: a.original, catalog: a.catalog, selectionID: "sel_model", comparisons: [])
+        XCTAssertTrue(empty.options.isEmpty); XCTAssertEqual(empty.saved, a.original)
+        let otherBuild = try build(["name": .string("Another saved draft")]), otherCatalog = try offerCatalog()
+        let cases: [(BuildSnapshot, CatalogSnapshot, String)] = [
+            (otherBuild, a.catalog, "sel_model"), (a.original, otherCatalog, "sel_model"), (a.original, a.catalog, "sel_accelerator")]
+        for (saved, release, slot) in cases {
+            XCTAssertThrowsError(try AlternativeOffer(saved: saved, catalog: release, selectionID: slot, comparisons: [c])) {
+                XCTAssertEqual($0 as? AlternativeOfferError, .mixedBasis)
+            }
+        }
+        XCTAssertThrowsError(try AlternativeOffer(saved: a.original, catalog: a.catalog, selectionID: "sel_model",
+                                                  comparisons: [c, comparison(a)])) {
+            XCTAssertEqual($0 as? AlternativeOfferError, .duplicateCandidate)
+        }
+    }
+
+    func testEvidenceRelationUsesCheckingTiersAndNeverOrdersUncheckedGrades() throws {
+        let cases: [(EvidenceDisplayGrade?, EvidenceDisplayGrade?, AlternativeEvidenceRelation)] = [
+            (.independentlyVerified, .sourceChecked, .weaker), (.sourceChecked, .independentlyVerified, .stronger),
+            (.sourceChecked, .estimated, .weaker), (.userSupplied, .sourceChecked, .stronger),
+            (.userSupplied, .estimated, .notComparable), (.estimated, .unverified, .notComparable),
+            (.unverified, .unverified, .sameGrade), (.unavailable, .unavailable, .notComparable),
+            (.sourceChecked, .unavailable, .notComparable), (nil, .sourceChecked, .notComparable), (.sourceChecked, nil, .notComparable)]
+        for (saved, candidate, expected) in cases {
+            XCTAssertEqual(AlternativeTradeoffs.relation(saved: saved, candidate: candidate), expected, "\(String(describing: saved)) -> \(String(describing: candidate))")
+        }
+        // A retracted candidate drops to unverified and keeps its recheck gap.
+        let a = try alternative(), candidate = try evidence(a.candidateItem, checked: true)
+        let c = try AlternativeComparison(alternative: a, baselineReport: nil, candidateReport: nil,
+            baselineEvidence: evidence(a.currentItem, checked: true), candidateEvidence: candidate.receiving(.retraction(candidate.identity)),
+            baselineCost: nil, candidateCost: nil)
+        let tradeoffs = AlternativeTradeoffs(c)
+        XCTAssertEqual(tradeoffs.evidence, .weaker)
+        XCTAssertTrue(tradeoffs.gaps.contains(.candidateEvidenceNeedsRecheck))
+    }
 }

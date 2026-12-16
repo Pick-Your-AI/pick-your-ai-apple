@@ -238,3 +238,48 @@ iPhone/iPad journeys, VoiceOver/Dynamic Type, real service/evidence/price approv
 physical-device behavior and release remain separate, unexecuted claims. The
 original issue body, checkboxes, assignees, native relationships, Project fields
 and captured acceptance ledger are unchanged.
+
+## Offered alternatives with stated tradeoffs (2026-12-16)
+
+The 2026-10-19 work compared one candidate chosen by the caller. This addition
+lets the caller offer every eligible alternative for one saved slot and shows the
+same rule-based tradeoffs for each, without picking one for the user. It is in
+[AlternativeOffer.swift](../../Packages/PlannerTransfer/Sources/PlannerTransfer/AlternativeOffer.swift)
+and adds no schema, evaluator, pricing engine, persistence format, dependency,
+workflow or App route.
+
+- `SelectionAlternative.candidates(build:catalog:selectionID:)` applies the same
+  slot admission as `prepare` and lists same-kind items with a different exact
+  UTF-8 id/version. `retired` items are left out. `preview` and `deprecated`
+  items stay listed and their status becomes a stated tradeoff. The list is in
+  id/version byte order, which is not a ranking.
+- `AlternativeTradeoffs` reads one admitted `AlternativeComparison` and states:
+  the reported-total relation; an evidence relation by checking tier
+  (independently verified, then source checked, then every unchecked grade
+  alike); counts of reported new, resolved and persisting failures and other
+  finding differences; the candidate's catalog status; and every comparison gap.
+  Two different unchecked grades, or missing or unavailable evidence, are not
+  comparable. When either report is missing no finding counts are stated, so a
+  missing result never reads as a pass.
+- `AlternativeOffer` groups comparisons for one saved Build, catalog and slot.
+  Comparisons for another Build, catalog or slot, and a repeated candidate, are
+  rejected. Options keep id/version byte order, never cost, evidence or quality
+  order. `lowerReportedCostOptions` filters by reported total only and keeps
+  every option's evidence, finding and gap tradeoffs beside it.
+
+Building or reading an offer has no writer. Replacement still goes through one
+presented option's `AlternativeReplacementSession.confirm` and the caller's own
+expected-revision write, as described above.
+
+| New regression method | Expected result |
+| --- | --- |
+| `testCandidatesListOnlySameKindUnretiredItemsInByteOrderWithoutWriting` | Three same-kind fictional items listed in byte order; retired and current items left out; each listed item prepares; saved Build unchanged. |
+| `testCandidatesUseTheSameSlotAdmissionAsPrepare` | Catalog mismatch, duplicate identities, missing, disabled and workload/deployment-mode slots reject with the existing typed errors. |
+| `testCheaperWeakerEvidenceOfferKeepsSavedSelectionUntilExplicitConfirmation` | Required #74 case on a real SQLite draft: the cheaper, weaker-evidence option states lower reported total, weaker evidence and its finding counts; a higher-cost option and a deprecated option with no inputs state their own tradeoffs and gaps; the stored draft is unchanged through offering, inspection and dismissal, and changes only after explicit confirmation and the separate expected-revision save. |
+| `testOfferRejectsMixedBasisAndDuplicateCandidates` | Another Build, catalog or slot rejects as mixed basis; a repeated candidate rejects; an empty offer keeps the saved Build. |
+| `testEvidenceRelationUsesCheckingTiersAndNeverOrdersUncheckedGrades` | Tier ordering, unchecked grades not ordered against each other, missing or unavailable evidence not comparable; a retracted candidate reads as weaker and keeps its recheck gap. |
+
+These five methods were written without a local Swift toolchain. Their results
+are the PR's own `macos-transfer` CI run; no local execution is claimed. Native
+SwiftUI presentation, the #60 picker and #72 explanation inputs, VoiceOver and
+device journeys remain open as listed in the criterion table above.
