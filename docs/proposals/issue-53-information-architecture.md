@@ -8,10 +8,10 @@ The app opens a planner shell (`PlannerRootView`) instead of the bare draft list
 
 | Section | Purpose in the journey | State in this build |
 | --- | --- | --- |
-| Build | Discover the planner, start or resume a stack, edit its parts list and notes, then review before sharing | Working local editor. Review before sharing explains what a share would include; nothing is published |
+| Build | Discover the planner, start or resume a stack, edit its parts list and notes, look back at saved revisions, then review before sharing | Working local editor. Revision history pages saved revisions and restores one after confirmation, with the same guards as before. Review before sharing explains what a share would include; nothing is published |
 | Catalog | Look for parts while a stack stays active | Labelled placeholder with one component-details screen. No catalog data is shown |
 | Compare | Weigh options for the active stack | Labelled placeholder with one comparison-result screen. No result is calculated |
-| Library | Keep, reopen, duplicate and delete saved stacks | Existing draft library; opening a draft makes it the active stack in Build |
+| Library | Keep, reopen, duplicate and delete saved stacks | Existing draft library; opening a draft makes it the active stack in Build. While the active stack has unsaved changes, opening, adding, duplicating, deleting and paging are disabled and one line asks the user to save or close the stack first |
 
 Layouts:
 
@@ -25,8 +25,8 @@ Both layouts read the same state, so a size-class change keeps the section, each
 - Moving between sections never changes the active stack, its unsaved input or another section's path.
 - The stack editor sits in Build, not in a modal sheet, so a user can leave an unsaved parts list, look at Catalog or Compare, and come back to the same text.
 - Outside Build, a bar names the active stack, says in words whether it has unsaved changes, and offers **Return to stack**. One tap returns to Build at the stack's own screen. Catalog and Compare keep their places for the next visit.
-- Opening a different draft makes it the active stack and drops a share review that belonged to the previous one. Closing or deleting the stack removes the bar.
-- Scene storage keeps the section, the paths and the active stack's identity. After a relaunch the stack reopens at its **last saved revision**: unsaved input is never claimed to survive termination, which matches the #20 interruption promise (A05). Unreadable or newer-format stored state falls back to the default shell.
+- Opening a different draft makes it the active stack and drops a share review or revision history that belonged to the previous one. Closing or deleting the stack removes the bar.
+- Scene storage keeps the section, the paths and the active stack's identity, not its name or any other unsaved input. After a relaunch the stack reopens at its **last saved revision** and takes its name from that record: unsaved input is never claimed to survive termination, which matches the #20 interruption promise (A05). If the stack was deleted meanwhile (for example from another iPad window), the stack is dropped and the notice says the draft is no longer on this device. Unreadable or newer-format stored state falls back to the default shell.
 
 ## Mapping to the #20 journeys
 
@@ -57,5 +57,6 @@ Both layouts read the same state, so a size-class change keeps the section, each
 - "Parts list" is the existing notes field. Structured component selection belongs to the builder and picker issues.
 - Sharing is a review screen only. No export, link or service call exists.
 - Multiple windows are not handled specially; each scene keeps its own navigation state.
+- Library actions wait for a clean stack rather than offering to save or discard from Library. Whether that extra step is acceptable is a question for the usability review.
 - No keyboard shortcuts were added. Keyboard navigation relies on system tab bar, sidebar and button behavior and has not been checked.
 - No frozen v1 contract, schema or service boundary changes.

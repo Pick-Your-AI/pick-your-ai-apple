@@ -118,8 +118,7 @@ public struct PlannerRootView: View {
                 .safeAreaInset(edge: .top) { StackContextBar(navigation: $navigation) }
             }
         case .library:
-            DraftLibraryView(model: library)
-                .safeAreaInset(edge: .top) { StackContextBar(navigation: $navigation) }
+            DraftLibraryView(model: library, header: AnyView(StackContextBar(navigation: $navigation)))
         }
     }
 
@@ -127,6 +126,7 @@ public struct PlannerRootView: View {
     private func destination(_ route: PlannerRoute) -> some View {
         switch route {
         case .shareReview: ShareReview(library: library)
+        case .revisionHistory: RevisionHistoryScreen(library: library)
         case .componentDetail:
             PlaceholderDetail(title: "Component details",
                               text: "No component data is shown in this prototype. Compatibility is unknown. Pricing is unknown.")
@@ -220,6 +220,8 @@ struct BuilderHome: View {
                 .accessibilityIdentifier("goCompare")
             Button("Review before sharing", systemImage: "square.and.arrow.up") { navigation.push(.shareReview) }
                 .accessibilityIdentifier("reviewShare")
+            Button("Revision history", systemImage: "clock.arrow.circlepath") { navigation.push(.revisionHistory) }
+                .accessibilityIdentifier("revisionHistory")
         }
         Section {
             Text("Compatibility: unknown. Pricing: unknown. Saving notes does not create a validated build.")
@@ -243,7 +245,7 @@ struct ShareReview: View {
                 Text("The last saved revision of the parts list and notes")
             }
             Section("Not included") {
-                Text("Unsaved changes, revision history and anything stored only on this device")
+                Text("Unsaved changes and earlier saved revisions")
             }
             Section {
                 Text(library.dirty ? "This stack has unsaved changes. Save first so the share matches what you see."
@@ -252,6 +254,32 @@ struct ShareReview: View {
             }
         }
         .navigationTitle("Review before sharing")
+    }
+}
+
+/// The active stack's saved revisions, pushed inside Build so restoring an
+/// earlier revision stays one step from the stack and keeps the editor's guards.
+struct RevisionHistoryScreen: View {
+    @ObservedObject var library: DraftLibraryModel
+    @State private var pendingRestore: DraftRecord?
+
+    var body: some View {
+        Form {
+            if library.dirty {
+                Text("This stack has unsaved changes. Save or discard them in Build before restoring a revision.")
+                    .accessibilityIdentifier("historyUnsavedNotice")
+            }
+            RevisionHistorySection(model: library, pendingRestore: $pendingRestore)
+            Section {
+                Text(library.dirty ? "Unsaved changes" : library.status).accessibilityIdentifier("saveStatus")
+                if let notice = library.notice {
+                    Text(notice).foregroundStyle(.red).accessibilityIdentifier("operationNotice")
+                }
+            }
+        }
+        .disabled(library.busy)
+        .navigationTitle("Revision history")
+        .restoreConfirmation(model: library, pendingRestore: $pendingRestore)
     }
 }
 

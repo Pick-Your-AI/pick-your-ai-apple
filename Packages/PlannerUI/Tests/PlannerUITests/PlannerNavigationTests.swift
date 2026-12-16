@@ -122,14 +122,85 @@ final class PlannerNavigationTests: XCTestCase {
         state.push(.componentDetail)
         state.select(.compare)
 
-        let restored = PlannerNavigationState(restoring: state.encoded())
+        let encoded = state.encoded()
+        XCTAssertFalse(encoded.contains("FAQ helper"), "The live, possibly unsaved name is not stored")
+        var restored = PlannerNavigationState(restoring: encoded)
         XCTAssertEqual(restored.section, .compare)
-        XCTAssertEqual(restored.activeStack, ActiveStackContext(draftID: first, title: "FAQ helper", hasUnsavedChanges: false),
+        XCTAssertEqual(restored.activeStack, ActiveStackContext(draftID: first, title: "", hasUnsavedChanges: false),
                        "Only saved revisions survive a relaunch")
         XCTAssertEqual(restored.path(for: .builder), [.shareReview])
         XCTAssertEqual(restored.path(for: .catalog), [.componentDetail])
         XCTAssertEqual(restored.path(for: .compare), [])
-        XCTAssertFalse(state.encoded().isEmpty)
+        XCTAssertFalse(encoded.isEmpty)
+
+        // Reopening the saved record supplies its saved name without moving the user.
+        restored.sync(selectedDraft: first, title: "Saved name", hasUnsavedChanges: false)
+        XCTAssertEqual(restored.activeStack?.title, "Saved name")
+        XCTAssertEqual(restored.section, .compare)
+        XCTAssertEqual(restored.path(for: .builder), [.shareReview])
+    }
+
+    func testRevisionHistoryBelongsToBuildAndNeedsAStack() {
+        var state = PlannerNavigationState()
+        XCTAssertFalse(state.push(.revisionHistory))
+        state.setPath([.revisionHistory], for: .builder)
+        XCTAssertEqual(state.path(for: .builder), [])
+
+        state.sync(selectedDraft: first, title: "Draft", hasUnsavedChanges: false)
+        state.select(.library)
+        XCTAssertTrue(state.push(.revisionHistory))
+        XCTAssertEqual(state.section, .builder)
+        XCTAssertEqual(state.path(for: .builder), [.revisionHistory])
+        state.setPath([.revisionHistory], for: .compare)
+        XCTAssertEqual(state.path(for: .compare), [], "History never shows outside Build")
+
+        XCTAssertTrue(state.canReturnToStack)
+        state.returnToStack()
+        XCTAssertEqual(state.path(for: .builder), [])
+
+        state.push(.revisionHistory)
+        state.sync(selectedDraft: second, title: "Other", hasUnsavedChanges: false)
+        XCTAssertEqual(state.path(for: .builder), [], "Another stack's history is dropped")
+        state.push(.revisionHistory)
+        state.sync(selectedDraft: nil, title: "", hasUnsavedChanges: false)
+        XCTAssertEqual(state.path(for: .builder), [])
+    }
+
+    /// Build's history screen drives the same model the editor uses, so a
+    /// restore keeps the stack active and refuses while input is unsaved.
+    @MainActor
+    func testRestoringFromBuildKeepsTheStackAndItsGuards() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try DraftStore(url: folder.appendingPathComponent("drafts.sqlite"))
+        let library = DraftLibraryModel(store: store)
+        var state = PlannerNavigationState()
+
+        await library.create()
+        let id = try XCTUnwrap(library.selected?.id)
+        library.notes = "First plan"; await library.save()
+        library.notes = "Second plan"; await library.save()
+        state.sync(selectedDraft: library.selected?.id, title: library.title, hasUnsavedChanges: library.dirty)
+        XCTAssertTrue(state.push(.revisionHistory))
+
+        await library.loadHistory()
+        let earlier = try XCTUnwrap(library.revisions.first { $0.revision < (library.selected?.revision ?? 0) && $0.revision > 1 })
+
+        library.notes = "Unsaved"
+        await library.restore(earlier)
+        XCTAssertEqual(library.notes, "Unsaved", "No restore over unsaved input")
+        library.notes = "Second plan"
+        XCTAssertFalse(library.dirty)
+
+        let before = try XCTUnwrap(library.selected?.revision)
+        await library.restore(earlier)
+        XCTAssertEqual(library.selected?.id, id)
+        XCTAssertEqual(library.selected?.revision, before + 1)
+        XCTAssertEqual(library.notes, "First plan")
+        state.sync(selectedDraft: library.selected?.id, title: library.title, hasUnsavedChanges: library.dirty)
+        XCTAssertEqual(state.activeStack?.draftID, id)
+        XCTAssertEqual(state.path(for: .builder), [.revisionHistory], "The user stays on the history screen")
     }
 
     func testUnreadableOrNewerStoredStateFallsBackToDefault() {

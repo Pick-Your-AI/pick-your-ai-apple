@@ -58,6 +58,11 @@ public final class DraftLibraryModel: ObservableObject {
     private var savedNotes = ""
     private let store: any DraftLibraryStorage
     public var dirty: Bool { title != savedTitle || notes != savedNotes }
+    /// Shown wherever library actions are unavailable because the active
+    /// draft has unsaved changes (open, create, duplicate, delete and paging
+    /// all refuse while `dirty`).
+    public static let unsavedStackGuidance =
+        "Save or close the stack you are working on before opening, adding, duplicating or deleting drafts."
     public init(store: any DraftLibraryStorage) { self.store = store }
 
     public func refresh() async {
@@ -229,6 +234,8 @@ public final class DraftLibraryModel: ObservableObject {
     private func message(for error: Error) -> String {
         if error as? DraftStoreError == .conflict {
             return "A newer revision exists. Your edits are still here. Close without saving and reopen the draft to load its latest revision."
+        } else if error as? DraftStoreError == .missing {
+            return "This draft is no longer stored on this device. It may have been deleted in another window. Anything still on screen has not been saved."
         } else {
             return "The operation could not finish. Your edits are still here. Check available storage and try again."
         }

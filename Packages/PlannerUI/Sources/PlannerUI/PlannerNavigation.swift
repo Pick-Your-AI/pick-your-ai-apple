@@ -35,6 +35,8 @@ public enum PlannerSection: String, CaseIterable, Codable, Sendable, Identifiabl
 public enum PlannerRoute: String, Codable, Hashable, Sendable {
     /// Review what a share of the active stack would contain (Build).
     case shareReview
+    /// The active stack's saved revisions and explicit restoration (Build).
+    case revisionHistory
     /// Where a component's details attach in the journey (Catalog).
     case componentDetail
     /// Where a side-by-side result attaches in the journey (Compare).
@@ -42,9 +44,17 @@ public enum PlannerRoute: String, Codable, Hashable, Sendable {
 
     public var section: PlannerSection {
         switch self {
-        case .shareReview: .builder
+        case .shareReview, .revisionHistory: .builder
         case .componentDetail: .catalog
         case .comparisonDetail: .compare
+        }
+    }
+
+    /// Routes that describe the active stack make no sense without one.
+    public var needsActiveStack: Bool {
+        switch self {
+        case .shareReview, .revisionHistory: true
+        case .componentDetail, .comparisonDetail: false
         }
     }
 }
@@ -104,9 +114,9 @@ public struct PlannerNavigationState: Equatable, Sendable {
     }
 
     /// Accepts only routes owned by `section`; foreign routes are dropped.
-    /// Review before sharing needs an active stack to review.
+    /// Review before sharing and revision history need an active stack.
     public mutating func setPath(_ routes: [PlannerRoute], for section: PlannerSection) {
-        let owned = routes.filter { $0.section == section && ($0 != .shareReview || activeStack != nil) }
+        let owned = routes.filter { $0.section == section && (!$0.needsActiveStack || activeStack != nil) }
         switch section {
         case .builder: builderPath = owned
         case .catalog: catalogPath = owned
@@ -118,7 +128,7 @@ public struct PlannerNavigationState: Equatable, Sendable {
     /// Shows `route` in the section that owns it. Returns false when refused.
     @discardableResult
     public mutating func push(_ route: PlannerRoute) -> Bool {
-        if route == .shareReview && activeStack == nil { return false }
+        if route.needsActiveStack && activeStack == nil { return false }
         let owner = route.section
         setPath(path(for: owner) + [route], for: owner)
         section = owner
@@ -148,8 +158,9 @@ public struct PlannerNavigationState: Equatable, Sendable {
     /// - The same draft only updates its title and unsaved state; the user's
     ///   section is left alone (this is also how a restored stack is confirmed).
     /// - A different draft becomes the active stack and opens in Build, and a
-    ///   share review that belonged to the previous stack is discarded.
-    /// - No selection clears the stack and any share review.
+    ///   share review or revision history that belonged to the previous stack
+    ///   is discarded.
+    /// - No selection clears the stack and any of its screens.
     public mutating func sync(selectedDraft id: UUID?, title: String, hasUnsavedChanges: Bool) {
         guard let id else {
             if activeStack != nil { activeStack = nil; builderPath = [] }
@@ -170,17 +181,17 @@ public struct PlannerNavigationState: Equatable, Sendable {
         var formatVersion: Int
         var section: PlannerSection
         var draftID: UUID?
-        var title: String?
         var builderPath: [PlannerRoute]
         var catalogPath: [PlannerRoute]
         var comparePath: [PlannerRoute]
     }
 
-    /// A compact, versioned form for scene storage. Unsaved input is not part
-    /// of it: after a relaunch the stack reopens at its last saved revision.
+    /// A compact, versioned form for scene storage. Unsaved input, including
+    /// the live stack name, is not part of it: after a relaunch the stack
+    /// reopens at its last saved revision and takes its name from that record.
     public func encoded() -> String {
         let stored = Stored(formatVersion: Self.formatVersion, section: section,
-                            draftID: activeStack?.draftID, title: activeStack?.title,
+                            draftID: activeStack?.draftID,
                             builderPath: builderPath, catalogPath: catalogPath, comparePath: comparePath)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -197,7 +208,8 @@ public struct PlannerNavigationState: Equatable, Sendable {
               stored.formatVersion == Self.formatVersion else { return }
         section = stored.section
         if let id = stored.draftID {
-            activeStack = ActiveStackContext(draftID: id, title: stored.title ?? "", hasUnsavedChanges: false)
+            // The name is filled in from the saved record once it is reopened.
+            activeStack = ActiveStackContext(draftID: id, title: "", hasUnsavedChanges: false)
         }
         setPath(stored.builderPath, for: .builder)
         setPath(stored.catalogPath, for: .catalog)
