@@ -51,6 +51,23 @@ on a simulator. It does not check on-screen content, state restoration, cancella
 memory-pressure termination or physical devices. Without the flag the runner keeps
 the launch-only sequence above.
 
+With `--unusable-storage`, which the native workflow also passes, each destination
+then checks how Planner handles a local draft store it cannot use
+([Apple #26](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/26)). The runner
+terminates Planner, finds its data container with `simctl get_app_container`, moves
+the existing `Library/Application Support/LocalDrafts` folder aside and puts a small
+regular file at that path. Planner must launch and keep the same process three
+seconds later, and the file must still hold exactly the bytes the runner wrote, so
+the app did not crash, delete or rewrite what it found. The runner then terminates
+Planner, removes the file, puts the original folder back and launches again: that
+must be a new process that stays running and has a `drafts.sqlite` store in the
+folder. A failure records an `unusable-storage-failed` snapshot, collects the launch
+diagnostics and still removes the owned simulator. This does not read the screen, so
+it does not show that the storage-unavailable message appeared. It is the app's only
+runtime configuration today; preview, staging and production environments
+([#27](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/27)) and
+user cancellation in the editor are not covered.
+
 Only a successfully returned, parseable UUID absent from the original inventory is
 eligible for use or cleanup. Commands preserve that returned ID's original spelling.
 Each verified creation is protected by `finally`: shutdown and delete are separately
@@ -419,7 +436,7 @@ Run commands from a fresh repository checkout through the verifier:
 ```sh
 python3 App/scripts/toolchain.py -- swift test --package-path Packages/PlannerUI
 python3 App/scripts/toolchain.py -- xcodebuild -project App/Planner.xcodeproj -scheme Planner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/native -clonedSourcePackagesDirPath .build/native-source-packages CODE_SIGNING_ALLOWED=NO build
-python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py --lifecycle
+python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py --lifecycle --unusable-storage
 ```
 
 The verifier checks the selected directory and exact version/build before executing
