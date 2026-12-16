@@ -4,11 +4,13 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import uuid
 
 COMMAND_TIMEOUT_SECONDS = 60
+COMMAND_REAP_TIMEOUT_SECONDS = 5
 INSTALL_TIMEOUT_SECONDS = 3 * 60
 BOOT_TIMEOUT_SECONDS = 5 * 60
 CLEANUP_TIMEOUT_SECONDS = 60
@@ -132,14 +134,68 @@ def emit_output(stdout, stderr):
             report(value, end="" if value.endswith("\n") else "\n", file=stream, flush=True)
 
 
+def close_command_pipes(process):
+    for pipe in (process.stdout, process.stderr):
+        if pipe is not None:
+            try:
+                pipe.close()
+            except Exception as error:
+                report(f"Owned command pipe close failed: {type(error).__name__}",
+                       file=sys.stderr, flush=True)
+
+
+def stop_owned_command(process):
+    # A completed wait releases the PID. Never signal a numeric group identity
+    # after reaping, because it can then belong to an unrelated new process.
+    if process.returncode is not None:
+        return
+    # start_new_session gives this command its own process group. The group can
+    # still contain a child holding our capture pipes after its parent exits.
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except Exception as error:
+        report(f"Owned command group cleanup failed: {type(error).__name__}",
+               file=sys.stderr, flush=True)
+        try:
+            process.kill()
+        except ProcessLookupError:
+            pass
+        except Exception as error:
+            report(f"Owned command child cleanup failed: {type(error).__name__}",
+                   file=sys.stderr, flush=True)
+    # Do not drain pipes which another process might still hold. Reaping the
+    # direct child has a separate finite budget and cannot replace its failure.
+    close_command_pipes(process)
+    try:
+        process.wait(timeout=COMMAND_REAP_TIMEOUT_SECONDS)
+    except Exception as error:
+        report(f"Owned command reap did not complete: {type(error).__name__}",
+               file=sys.stderr, flush=True)
+
+
 def run(*args, timeout=COMMAND_TIMEOUT_SECONDS):
     command = shlex.join(args)
     report(f"Smoke command (deadline {timeout}s): {command}", flush=True)
     try:
         # Invalid diagnostic text must not erase the process result before
         # ownership and cleanup can use it. UUID/inventory parsers still apply.
-        result = subprocess.run(args, capture_output=True, text=True, errors="replace",
-                                check=False, timeout=timeout)
+        if os.name == "posix":
+            process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       text=True, errors="replace", start_new_session=True)
+            succeeded = False
+            try:
+                stdout, stderr = process.communicate(timeout=timeout)
+                result = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+                succeeded = result.returncode == 0
+            finally:
+                if not succeeded:
+                    stop_owned_command(process)
+                close_command_pipes(process)
+        else:
+            result = subprocess.run(args, capture_output=True, text=True, errors="replace",
+                                    check=False, timeout=timeout)
     except subprocess.TimeoutExpired as error:
         emit_output(error.stdout, error.stderr)
         report(f"Smoke command timed out after {timeout}s: {command}", file=sys.stderr, flush=True)
@@ -153,18 +209,27 @@ def run(*args, timeout=COMMAND_TIMEOUT_SECONDS):
 def cleanup_simulator(udid):
     """Only a verified new ID returned by this invocation is eligible."""
     deleted = False
+    interruption = None
     for action in ("shutdown", "delete"):
         try:
-            run("xcrun", "simctl", action, udid, timeout=CLEANUP_TIMEOUT_SECONDS)
-            if action == "delete":
-                deleted = True
-        except (OSError, subprocess.SubprocessError) as error:
             try:
-                print(f"Owned simulator {action} did not complete for {udid}: {error}", file=sys.stderr, flush=True)
-            except Exception:
-                # Warning output must not stop owned cleanup or replace the
-                # original operation failure.
-                pass
+                run("xcrun", "simctl", action, udid, timeout=CLEANUP_TIMEOUT_SECONDS)
+                if action == "delete":
+                    deleted = True
+            except (OSError, subprocess.SubprocessError) as error:
+                try:
+                    print(f"Owned simulator {action} did not complete for {udid}: {error}", file=sys.stderr, flush=True)
+                except Exception:
+                    # Warning output must not stop owned cleanup or replace the
+                    # original operation failure.
+                    pass
+        except (KeyboardInterrupt, SystemExit) as error:
+            # Defer the first interruption until the independent deletion
+            # attempt has run; a later one cannot replace it (#465).
+            if interruption is None:
+                interruption = error
+    if interruption is not None:
+        raise interruption
     # An already-shutdown simulator can reject shutdown. Successful deletion
     # remains the decisive receipt, matching the actual UI runner's convention.
     return deleted
@@ -208,6 +273,9 @@ def observe_runtime(udid, phase):
 def smoke_destination(device, runtime, family, existing_ids):
     udid = None
     cleanup_succeeded = False
+    # Track this operation's own failure explicitly; sys.exc_info() would also
+    # report an unrelated exception that a caller is handling.
+    primary = None
     try:
         name = f"Planner-{family}-CI"
         output = run("xcrun", "simctl", "create", name, device["identifier"], runtime["identifier"])
@@ -242,9 +310,22 @@ def smoke_destination(device, runtime, family, existing_ids):
             collect_launch_diagnostics(udid)
             raise
         run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
+    except BaseException as error:
+        primary = error
+        raise
     finally:
         if udid is not None:
-            cleanup_succeeded = cleanup_simulator(udid)
+            try:
+                cleanup_succeeded = cleanup_simulator(udid)
+            except (KeyboardInterrupt, SystemExit) as interruption:
+                if primary is None:
+                    raise
+                # The original operation failure stays the reported exception.
+                try:
+                    print(f"Owned simulator cleanup was interrupted for {udid}: "
+                          f"{type(interruption).__name__}", file=sys.stderr, flush=True)
+                except (Exception, KeyboardInterrupt, SystemExit):
+                    pass
     if not cleanup_succeeded:
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
 

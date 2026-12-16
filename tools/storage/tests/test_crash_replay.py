@@ -22,18 +22,26 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
+import time
 
 options = json.loads(os.environ["REPLAY_FIXTURE_OPTIONS"])
+time.sleep(options.get("startup_delay", 0))
 trace = Path(os.environ["REPLAY_FIXTURE_TRACE"])
 modes = json.loads(trace.read_text()) if trace.exists() else []
 mode, database = sys.argv[1], Path(sys.argv[2])
 modes.append(mode)
 trace.write_text(json.dumps(modes))
-if len(modes) - 1 == options.get("hang_index"):
+hanging = len(modes) - 1 == options.get("hang_index")
+if hanging:
     print("synthetic blocked probe stdout", flush=True)
     print("synthetic blocked probe stderr", file=sys.stderr, flush=True)
     Path(options["pid_file"]).write_text(str(os.getpid()))
-    import time
+ready_fd = int(os.environ["REPLAY_FIXTURE_READY_FD"])
+if options.get("omit_readiness"):
+    time.sleep(30)
+os.write(ready_fd, b"R")
+os.close(ready_fd)
+if hanging:
     time.sleep(30)
 if options.get("always_zero"):
     raise SystemExit(0)
@@ -60,15 +68,66 @@ if mode == options.get("tamper_at"):
 if mode.startswith("crash-"):
     os._exit(73)
 '''
+# Runs the unchanged driver as __main__ with its own CLI arguments. Each probe
+# child first reports readiness on a private pipe, under a separate finite
+# preparation guard; only then does the driver's real subprocess.run start its
+# phase deadline. Interpreter startup is never charged to that deadline (#463).
+LAUNCHER = r'''
+import os
+import runpy
+import select
+import subprocess
+import sys
+import time
+
+GUARD = float(os.environ.get("REPLAY_FIXTURE_READY_GUARD", "10"))
+RealPopen = subprocess.Popen
+
+
+class ReadyPopen(RealPopen):
+    def __init__(self, *args, **kwargs):
+        read_fd, write_fd = os.pipe()
+        try:
+            environment = dict(kwargs.get("env") or os.environ)
+            environment["REPLAY_FIXTURE_READY_FD"] = str(write_fd)
+            kwargs["env"] = environment
+            kwargs["pass_fds"] = (*kwargs.get("pass_fds", ()), write_fd)
+            super().__init__(*args, **kwargs)
+        finally:
+            os.close(write_fd)
+        try:
+            deadline = time.monotonic() + GUARD
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self.kill()
+                    self.wait()
+                    raise SystemExit("fixture preparation: probe not ready within "
+                                     f"{GUARD:g}-second guard")
+                if select.select([read_fd], [], [], remaining)[0]:
+                    # One readiness byte, or EOF from a probe that already exited.
+                    os.read(read_fd, 1)
+                    break
+        finally:
+            os.close(read_fd)
+
+
+subprocess.Popen = ReadyPopen
+driver = sys.argv[1]
+sys.argv = sys.argv[1:]
+runpy.run_path(driver, run_name="__main__")
+'''
 
 
 class CrashReplayChecks(unittest.TestCase):
-    def replay(self, optimized=False, timeout_seconds=None, **options):
+    def replay(self, optimized=False, timeout_seconds=None, ready_guard=None, **options):
         with tempfile.TemporaryDirectory(prefix="synthetic-replay-driver-") as directory:
             root = Path(directory)
             probe = root / "probe"
             probe.write_text(f"#!{sys.executable}\n" + PROBE, encoding="utf-8")
             probe.chmod(0o755)
+            launcher = root / "launcher.py"
+            launcher.write_text(LAUNCHER, encoding="utf-8")
             trace = root / "trace.json"
             pid_file = root / "probe.pid"
             options["pid_file"] = str(pid_file)
@@ -76,7 +135,11 @@ class CrashReplayChecks(unittest.TestCase):
             environment.pop("PYTHONOPTIMIZE", None)
             environment["REPLAY_FIXTURE_OPTIONS"] = json.dumps(options)
             environment["REPLAY_FIXTURE_TRACE"] = str(trace)
-            command = [sys.executable, *(["-O"] if optimized else []), str(DRIVER), str(probe),
+            environment.pop("REPLAY_FIXTURE_READY_GUARD", None)
+            if ready_guard is not None:
+                environment["REPLAY_FIXTURE_READY_GUARD"] = str(ready_guard)
+            command = [sys.executable, *(["-O"] if optimized else []), str(launcher),
+                       str(DRIVER), str(probe),
                        *(["--timeout-seconds", str(timeout_seconds)] if timeout_seconds is not None else [])]
             process = subprocess.Popen(
                 command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -132,6 +195,33 @@ class CrashReplayChecks(unittest.TestCase):
                     self.assertIn(f"{mode}: probe exceeded 1-second deadline", result.stderr)
                     self.assertIn("synthetic blocked probe stdout", result.stderr)
                     self.assertIn("synthetic blocked probe stderr", result.stderr)
+
+    def test_delayed_probe_startup_is_not_charged_to_the_phase_deadline(self):
+        for optimized in (False, True):
+            for index in (0, 2):
+                with self.subTest(optimized=optimized, index=index):
+                    result, modes = self.replay(optimized, timeout_seconds=1, hang_index=index,
+                                                startup_delay=1.25)
+                    self.require_failure(result)
+                    self.assertEqual(modes, MODES[:index + 1])
+                    self.assertIn(f"{MODES[index]}: probe exceeded 1-second deadline", result.stderr)
+                    self.assertIn("synthetic blocked probe stdout", result.stderr)
+                    self.assertIn("synthetic blocked probe stderr", result.stderr)
+            with self.subTest(optimized=optimized, index=None):
+                result, modes = self.replay(optimized, timeout_seconds=1, startup_delay=1.25)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(modes, MODES)
+
+    def test_missing_probe_readiness_fails_preparation_and_reaps_the_probe(self):
+        for optimized in (False, True):
+            with self.subTest(optimized=optimized):
+                result, modes = self.replay(optimized, timeout_seconds=1, ready_guard=1,
+                                            hang_index=0, omit_readiness=True)
+                self.require_failure(result)
+                self.assertEqual(modes, MODES[:1])
+                self.assertIn("fixture preparation: probe not ready within 1-second guard",
+                              result.stderr)
+                self.assertNotIn("probe exceeded", result.stderr)
 
     def test_fresh_replay_succeeds_after_a_timed_out_probe(self):
         for optimized in (False, True):

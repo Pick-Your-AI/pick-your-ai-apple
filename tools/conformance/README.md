@@ -251,6 +251,63 @@ combined stdout/stderr and replacement decoding of invalid output bytes. These
 two added methods extend the existing 25-method suite; they execute only bounded
 Python fixtures and do not establish new Swift, macOS or simulator results.
 
-Supported historical migration, rollback, approved executable policy, actual
-service parity, simulator execution, device results and receiving acceptance are
-still unverified. Rejection of unsupported versions is not successful migration.
+The original preparation results above do not establish historical migration,
+rollback, executable policy, actual service parity or device/receiving acceptance.
+Rejection of unsupported versions is not successful migration.
+
+## Shared wire consumers and Apple local migration receipts
+
+The [#37 bundle and criterion record](../../Packages/PlannerConformance/README.md)
+adds 223 identical golden wire payloads for actual Swift, canonical Python and
+the pinned website validator, plus six distinct Apple-local migration fixture
+descriptions. `cross_client.py --contract-root "$CONTRACT_ROOT" --check` verifies
+all derived bytes and canonical schema expectations, retaining all 98 placement
+and 37 original evidence inputs. The lock explicitly names this 37-case profile
+within the accepted complete 41-case Core/UI evidence source: it pins the full
+source file, all 41 IDs and their order, the exact selected 37 IDs, and the
+canonical original 37-case file hash. The four named explanation cases remain
+in the complete Core/UI resources and tests, outside this shared profile.
+Unknown, missing, duplicate, reordered or changed selected rows are rejected
+before adapter/reference consumption. The generated 223 case rows stay exact;
+only their containing bundle's evidence-source pin changes. The prior bundle
+and its actual executions remain separately identified in the linked record.
+This does not change the original frozen import or model
+boundaries. `web_consumer.mjs` executes a private verified copy of the original
+website/runtime closure; it does not modify or deploy the website.
+
+`consumer_receipts.py` requires all four wire methods/223 observations or all
+85 storage methods/20 observations (31 draft, 35 pending-write store, 15 dispatcher
+and four migration methods), with exact native module identity and complete
+failure-free XCTest scope. The explicitly selected Linux spelling remains
+labeled local evidence. The linked record specifies the neutral consumer
+interface, exact source/runtime pins, separate wire/local versions, actual local
+results and pending native/receiving gates. Its separate Android receiving
+section now records the actually executed and signed-main-delivered fixture
+consumer from Android #432, retaining the original `b0d2/c0143` execution and
+later `033ace/c4db` source preservation. Android's 34 private migration
+observations remain distinct from Apple's 20 SQLite observations; installed
+application and production evaluator behavior remain outside those receipts.
+
+## Other-client contract lock agreement
+
+Partial preparation for
+[#108](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/108).
+`client_locks.py` checks a read-only, committed checkout of
+[pick-your-ai-android](https://github.com/Pick-Your-AI/pick-your-ai-android).
+It reuses the frozen-import check from `run.py`. The Android
+`contracts/v1/IMPORT_MANIFEST.json` bytes must match the
+`import_manifest_sha256` value in `contract-lock.json`, and every listed file
+must match its hash. These files include the policy baselines. The checkout must
+be a git work tree with no uncommitted changes under `contracts/v1`. The report
+records the exact Android commit.
+
+```sh
+"$APPLE_CONFORMANCE_PYTHON" tools/conformance/client_locks.py \
+  --android-root /path/to/pick-your-ai-android
+```
+
+This compares imported bytes only. It does not run Android code. The `coverage`
+list in the report marks each #108 check that nothing executes as `unverified`:
+Android runtime replay, service round trips of builds, shares, revisions and
+decimal prices, and older clients against service migrations. A passing check
+does not show runtime agreement or completion of #108.
