@@ -1798,9 +1798,14 @@ class LifecycleSmokeTests(unittest.TestCase):
                                                    "resuming started process 102"):
             SMOKE.main(lifecycle=True)
         commands = [c.args[0] for c in mocked.call_args_list]
-        self.assertEqual(self.owned(commands, CREATED_PHONE)[-3:],
+        self.assertEqual(self.owned(commands, CREATED_PHONE)[-5:-2],
                          [("launch", CREATED_PHONE, SMOKE.APP_BUNDLE_ID),
-                          ("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+                          ("get_app_container", CREATED_PHONE, SMOKE.APP_BUNDLE_ID, "app"),
+                          ("spawn", CREATED_PHONE, "log", "show", "--style", "compact", "--last", "2m",
+                           "--info", "--predicate",
+                           f'process == "Planner" OR eventMessage CONTAINS "{SMOKE.APP_BUNDLE_ID}"')])
+        self.assertEqual(self.owned(commands, CREATED_PHONE)[-2:],
+                         [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
         self.assertNotIn("terminate", [args[2] for args in commands])
         self.assertEqual(observed[-1], (CREATED_PHONE, "lifecycle-failed"))
         self.assertEqual(self.owned(commands, CREATED_PAD), [])
@@ -1838,7 +1843,7 @@ class LifecycleSmokeTests(unittest.TestCase):
         self.assertEqual(caught.exception.returncode, 9)
         sleep.assert_not_called()
         actions = [c.args[0][2] for c in mocked.call_args_list]
-        self.assertEqual(actions[-3:], ["launch", "shutdown", "delete"])
+        self.assertEqual(actions[-5:], ["launch", "get_app_container", "spawn", "shutdown", "delete"])
         self.assertIn("background refused", self.stderr.getvalue())
 
     def test_command_line_opts_in_explicitly(self):
@@ -1846,6 +1851,175 @@ class LifecycleSmokeTests(unittest.TestCase):
         self.assertTrue(SMOKE.parse_arguments(["--lifecycle"]).lifecycle)
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             SMOKE.parse_arguments(["--unknown"])
+
+
+class SimulatedPlanner:
+    """Host-side stand-in for the installed app and its data container."""
+
+    def __init__(self, root, opens_store=True, keeps_blocking_item=True, survives_blocked=True):
+        self.root, self.opens_store = root, opens_store
+        self.keeps_blocking_item, self.survives_blocked = keeps_blocking_item, survives_blocked
+        self.running, self.next_pid, self.containers = {}, 100, {}
+
+    def container(self, udid):
+        return self.containers.setdefault(udid, tempfile.mkdtemp(dir=self.root))
+
+    def drafts(self, udid):
+        return os.path.join(self.container(udid), *SMOKE.DRAFTS_RELATIVE_PATH)
+
+    def start(self, udid):
+        self.next_pid += 1
+        drafts = self.drafts(udid)
+        if os.path.isfile(drafts):
+            if not self.keeps_blocking_item:
+                with open(drafts, "wb") as item:
+                    item.write(b"reset")
+            if not self.survives_blocked:
+                return self.next_pid  # Exits at once; the next launch is a new process.
+        elif self.opens_store:
+            os.makedirs(drafts, exist_ok=True)
+            store = os.path.join(drafts, SMOKE.DRAFTS_STORE_NAME)
+            if not os.path.exists(store):
+                with open(store, "wb") as item:
+                    item.write(f"store {udid}".encode())
+        self.running[udid] = self.next_pid
+        return self.next_pid
+
+    def effect(self, fallback):
+        def run(args, **kwargs):
+            action = args[2]
+            if action == "launch" and args[4] == SMOKE.APP_BUNDLE_ID:
+                pid = self.running.get(args[3]) or self.start(args[3])
+                return subprocess.CompletedProcess(args, 0, f"{SMOKE.APP_BUNDLE_ID}: {pid}\n", "")
+            if action == "launch":
+                return subprocess.CompletedProcess(args, 0, f"{args[4]}: 77\n", "")
+            if action == "terminate":
+                self.running.pop(args[3], None)
+            if action == "get_app_container" and args[5] == "data":
+                return subprocess.CompletedProcess(args, 0, self.container(args[3]) + "\n", "")
+            return fallback(args, **kwargs)
+        return run
+
+
+class UnusableStorageSmokeTests(unittest.TestCase):
+    """The opt-in unusable local storage journey (#26); other modes are unchanged."""
+    setUp = SimulatorSmokeTests.setUp
+    completed = SimulatorSmokeTests.completed
+    commands = SimulatorSmokeTests.commands
+    owned = LifecycleSmokeTests.owned
+
+    def app(self, **kwargs):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        return SimulatedPlanner(root.name, **kwargs)
+
+    def run_main(self, app, **modes):
+        with patch.object(SMOKE.time, "sleep") as sleep, \
+                self.commands(app.effect(self.completed)) as mocked:
+            SMOKE.main(**modes)
+        return sleep, [c.args[0] for c in mocked.call_args_list]
+
+    def test_blocked_storage_is_left_untouched_and_recovery_reopens_the_store(self):
+        app = self.app()
+        sleep, commands = self.run_main(app, unusable_storage=True)
+        for udid in (CREATED_PHONE, CREATED_PAD):
+            self.assertEqual(self.owned(commands, udid), [
+                ("boot", udid), ("bootstatus", udid, "-b"),
+                ("install", udid, ".build/native/Build/Products/Debug-iphonesimulator/Planner.app"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("get_app_container", udid, SMOKE.APP_BUNDLE_ID, "data"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("shutdown", udid), ("delete", udid)])
+            drafts = app.drafts(udid)
+            # The earlier folder and its store are put back exactly; nothing is left beside it.
+            with open(os.path.join(drafts, SMOKE.DRAFTS_STORE_NAME), "rb") as store:
+                self.assertEqual(store.read(), f"store {udid}".encode())
+            self.assertEqual(sorted(os.listdir(os.path.dirname(drafts))), ["LocalDrafts"])
+        self.assertEqual(sleep.call_args_list, [unittest.mock.call(3)] * 4)
+        output = self.stdout.getvalue()
+        self.assertIn(f"Unusable storage: process 102 kept running and left the blocking item "
+                      f"unchanged on {CREATED_PHONE}", output)
+        self.assertIn(f"Unusable storage: relaunch after recovery started process 103 "
+                      f"and opened its draft store on {CREATED_PHONE}", output)
+        self.assertIn(f"opened its draft store on {CREATED_PAD}", output)
+
+    def test_runs_after_the_lifecycle_journey_when_both_are_requested(self):
+        sleep, commands = self.run_main(self.app(), lifecycle=True, unusable_storage=True)
+        actions = self.owned(commands, CREATED_PHONE)
+        background = actions.index(("launch", CREATED_PHONE, SMOKE.BACKGROUND_BUNDLE_ID))
+        container = actions.index(("get_app_container", CREATED_PHONE, SMOKE.APP_BUNDLE_ID, "data"))
+        self.assertLess(background, container)
+        self.assertEqual(sleep.call_count, 2 * 3)
+        self.assertIn("Lifecycle: relaunch after termination", self.stdout.getvalue())
+        self.assertIn("Unusable storage: relaunch after recovery", self.stdout.getvalue())
+
+    def assert_fails_on_phone(self, app, message):
+        observed = []
+        with patch.object(SMOKE.time, "sleep"), \
+                self.commands(app.effect(self.completed),
+                              snapshot_effect=lambda udid, phase: observed.append((udid, phase))) as mocked, \
+                self.assertRaisesRegex(ValueError, message):
+            SMOKE.main(unusable_storage=True)
+        commands = [c.args[0] for c in mocked.call_args_list]
+        actions = [args[0] for args in self.owned(commands, CREATED_PHONE)]
+        self.assertEqual(actions[-4:], ["get_app_container", "spawn", "shutdown", "delete"])
+        self.assertEqual(observed[-1], (CREATED_PHONE, "unusable-storage-failed"))
+        self.assertEqual(self.owned(commands, CREATED_PAD), [])
+
+    def test_app_that_exits_with_unusable_storage_fails(self):
+        self.assert_fails_on_phone(self.app(survives_blocked=False),
+                                   "process 102 did not stay running with unusable local storage; "
+                                   "launching again started process 103")
+
+    def test_app_that_rewrites_the_blocking_item_fails(self):
+        self.assert_fails_on_phone(self.app(keeps_blocking_item=False),
+                                   "changed the unusable local storage item")
+
+    def test_app_that_does_not_reopen_its_store_after_recovery_fails(self):
+        app = self.app()
+
+        def stop_opening(original):
+            def run(args, **kwargs):
+                if args[2] == "get_app_container" and args[5] == "data":
+                    app.opens_store = False
+                    # Recovery restores the folder; remove the store it held.
+                    os.remove(os.path.join(app.drafts(args[3]), SMOKE.DRAFTS_STORE_NAME))
+                return original(args, **kwargs)
+            return run
+        observed = []
+        with patch.object(SMOKE.time, "sleep"), \
+                self.commands(stop_opening(app.effect(self.completed)),
+                              snapshot_effect=lambda udid, phase: observed.append((udid, phase))), \
+                self.assertRaisesRegex(ValueError, "did not open its local draft store after recovery"):
+            SMOKE.main(unusable_storage=True)
+        self.assertEqual(observed[-1], (CREATED_PHONE, "unusable-storage-failed"))
+
+    def test_unusable_data_container_reports_fail_before_any_file_change(self):
+        for container in ("", "relative/path", "/nonexistent/pick-your-ai-smoke", "/tmp\n/tmp"):
+            with self.subTest(container=container):
+                app = self.app()
+                base = app.effect(self.completed)
+
+                def run(args, **kwargs):
+                    if args[2] == "get_app_container" and args[5] == "data":
+                        return subprocess.CompletedProcess(args, 0, container, "")
+                    return base(args, **kwargs)
+                with patch.object(SMOKE.time, "sleep"), self.commands(run), \
+                        self.assertRaisesRegex(ValueError, "usable data container"):
+                    SMOKE.main(unusable_storage=True)
+                self.assertTrue(os.path.isdir(app.drafts(CREATED_PHONE)))
+
+    def test_command_line_opts_in_explicitly(self):
+        self.assertFalse(SMOKE.parse_arguments([]).unusable_storage)
+        self.assertTrue(SMOKE.parse_arguments(["--unusable-storage"]).unusable_storage)
+        both = SMOKE.parse_arguments(["--lifecycle", "--unusable-storage"])
+        self.assertTrue(both.lifecycle and both.unusable_storage)
 
 
 if __name__ == "__main__":

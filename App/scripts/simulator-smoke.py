@@ -23,6 +23,11 @@ APP_BUNDLE_ID = "invalid.pickyourai.localpreview"
 BACKGROUND_BUNDLE_ID = "com.apple.Preferences"
 # Time for the scene phase change and its draft save to run before resuming.
 LIFECYCLE_SETTLE_SECONDS = 3
+# Where PlannerApp keeps its local draft store inside the app's data container.
+DRAFTS_RELATIVE_PATH = ("Library", "Application Support", "LocalDrafts")
+DRAFTS_STORE_NAME = "drafts.sqlite"
+# Bytes left in place of the drafts folder. The app must not delete or rewrite them.
+UNUSABLE_STORAGE_MARKER = b"Pick Your AI simulator smoke: unusable local storage\n"
 
 
 SNAPSHOT_TIMEOUT_SECONDS = 3
@@ -311,7 +316,67 @@ def exercise_lifecycle(udid, cold_pid):
            flush=True)
 
 
-def smoke_destination(device, runtime, family, existing_ids, lifecycle=False):
+def app_data_container(udid):
+    """The owned app's data container on this host, as simctl reports it."""
+    path = run("xcrun", "simctl", "get_app_container", udid, APP_BUNDLE_ID, "data")
+    if not os.path.isabs(path) or "\n" in path or not os.path.isdir(path):
+        raise ValueError("Simulator did not report a usable data container for the app")
+    return path
+
+
+def require_running(udid, pid, phase):
+    """Launching a running app reports its existing process; a new one means it exited."""
+    time.sleep(LIFECYCLE_SETTLE_SECONDS)
+    again = launched_pid(run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID))
+    if again != pid:
+        raise ValueError(f"App process {pid} did not stay running {phase}; "
+                         f"launching again started process {again}")
+
+
+def exercise_unusable_storage(udid):
+    """Launch with the local drafts folder replaced by a file, then recover.
+
+    PlannerApp must keep running (it shows its storage-unavailable state) and must
+    leave the blocking file exactly as it was, so nothing the user had is reset.
+    After the file is removed and the earlier folder put back, a relaunch must
+    open a usable store again. On-screen content is not checked.
+    """
+    run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
+    drafts = os.path.join(app_data_container(udid), *DRAFTS_RELATIVE_PATH)
+    kept = drafts + ".smoke-kept"
+    had_folder = os.path.lexists(drafts)
+    if had_folder:
+        os.replace(drafts, kept)
+    os.makedirs(os.path.dirname(drafts), exist_ok=True)
+    with open(drafts, "xb") as blocking:
+        blocking.write(UNUSABLE_STORAGE_MARKER)
+    blocked = launched_pid(run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID))
+    require_running(udid, blocked, "with unusable local storage")
+    if not os.path.isfile(drafts) or os.path.islink(drafts):
+        raise ValueError("The app replaced the unusable local storage item")
+    with open(drafts, "rb") as blocking:
+        if blocking.read() != UNUSABLE_STORAGE_MARKER:
+            raise ValueError("The app changed the unusable local storage item")
+    report(f"Unusable storage: process {blocked} kept running and left the blocking item "
+           f"unchanged on {udid}", flush=True)
+    run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
+    os.remove(drafts)
+    if had_folder:
+        os.replace(kept, drafts)
+    recovered = launched_pid(run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID))
+    if recovered == blocked:
+        raise ValueError(f"Relaunch after recovery reported the terminated process {blocked}")
+    require_running(udid, recovered, "after storage recovery")
+    store = os.path.join(drafts, DRAFTS_STORE_NAME)
+    if not os.path.isdir(drafts) or os.path.islink(drafts) \
+            or not os.path.isfile(store) or os.path.islink(store):
+        raise ValueError("The app did not open its local draft store after recovery")
+    report(f"Unusable storage: relaunch after recovery started process {recovered} "
+           f"and opened its draft store on {udid}", flush=True)
+
+
+def smoke_destination(device, runtime, family, existing_ids, lifecycle=False,
+                      unusable_storage=False):
     udid = None
     cleanup_succeeded = False
     # Track this operation's own failure explicitly; sys.exc_info() would also
@@ -355,6 +420,14 @@ def smoke_destination(device, runtime, family, existing_ids, lifecycle=False):
                 exercise_lifecycle(udid, launched_pid(launch_output))
             except (OSError, ValueError, subprocess.SubprocessError):
                 observe_runtime(udid, "lifecycle-failed")
+                collect_launch_diagnostics(udid)
+                raise
+        if unusable_storage:
+            try:
+                exercise_unusable_storage(udid)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                observe_runtime(udid, "unusable-storage-failed")
+                collect_launch_diagnostics(udid)
                 raise
         run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
     except BaseException as error:
@@ -377,7 +450,7 @@ def smoke_destination(device, runtime, family, existing_ids, lifecycle=False):
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
 
 
-def main(lifecycle=False):
+def main(lifecycle=False, unusable_storage=False):
     inventory = json.loads(run("xcrun", "simctl", "list", "--json"))
     existing_ids = {uuid.UUID(d["udid"]) for devices in inventory["devices"].values() for d in devices}
     runtimes = [r for r in inventory["runtimes"] if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
@@ -391,20 +464,23 @@ def main(lifecycle=False):
             raise ValueError(f"No available {family} for {runtime['name']}")
         compatible = available[0]
         device = next(d for d in inventory["devicetypes"] if d["name"] == compatible["name"])
-        smoke_destination(device, runtime, family, existing_ids, lifecycle=lifecycle)
+        smoke_destination(device, runtime, family, existing_ids, lifecycle=lifecycle,
+                          unusable_storage=unusable_storage)
 
 
 def parse_arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lifecycle", action="store_true",
                         help="after each cold launch, background, resume and relaunch the app")
+    parser.add_argument("--unusable-storage", action="store_true",
+                        help="launch with the local drafts folder replaced by a file, then recover")
     return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
     arguments = parse_arguments()
     try:
-        main(lifecycle=arguments.lifecycle)
+        main(lifecycle=arguments.lifecycle, unusable_storage=arguments.unusable_storage)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         report(f"Simulator smoke could not complete: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1) from error
