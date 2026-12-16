@@ -9,6 +9,13 @@ final class PlannerPresentationTests: XCTestCase {
         PlannerPresentationLocale(Locale(identifier: identifier))
     }
 
+    /// Foundation may wrap a `%@` argument in FSI/PDI isolates in right-to-left
+    /// formats. Those keep the digits' direction and are expected; strip them
+    /// only to compare the visible words.
+    private func visible(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{2068}", with: "").replacingOccurrences(of: "\u{2069}", with: "")
+    }
+
     // MARK: Themes
 
     func testAppearanceKeepsCanonicalStoredValuesAndFollowsTheDeviceByDefault() {
@@ -129,7 +136,7 @@ final class PlannerPresentationTests: XCTestCase {
 
     func testArabicUsesAllSixPluralCategories() {
         let arabic = presentation("ar_EG")
-        func drafts(_ count: Int) -> String { arabic.text(.unreadableDraftsPreserved, count: count) }
+        func drafts(_ count: Int) -> String { visible(arabic.text(.unreadableDraftsPreserved, count: count)) }
         XCTAssertTrue(drafts(1).hasPrefix("مسودة واحدة"), drafts(1))
         XCTAssertTrue(drafts(2).hasPrefix("مسودتان"), drafts(2))
         for few in [3, 10] {
@@ -140,17 +147,17 @@ final class PlannerPresentationTests: XCTestCase {
             XCTAssertFalse(drafts(manyOrOther).contains("مسودات"), drafts(manyOrOther))
             XCTAssertTrue(drafts(manyOrOther).hasPrefix(arabic.count(manyOrOther)), drafts(manyOrOther))
         }
-        XCTAssertTrue(arabic.text(.unreadableRevisionsPreserved, count: 2).hasPrefix("مراجعتان"))
+        XCTAssertTrue(visible(arabic.text(.unreadableRevisionsPreserved, count: 2)).hasPrefix("مراجعتان"))
     }
 
     func testCountsUseTheLocaleDigitsAndUnsupportedLanguagesFallBackToEnglishForms() {
         let arabicDigits = presentation("ar_EG@numbers=arab")
         XCTAssertEqual(arabicDigits.count(12), "١٢")
-        XCTAssertTrue(arabicDigits.text(.unreadableDraftsPreserved, count: 12).hasPrefix("١٢"))
+        XCTAssertTrue(visible(arabicDigits.text(.unreadableDraftsPreserved, count: 12)).hasPrefix("١٢"))
 
         let french = presentation("fr_FR")
         XCTAssertEqual(french.copyLanguage, "en")
-        let text = french.text(.unreadableDraftsPreserved, count: 2)
+        let text = visible(french.text(.unreadableDraftsPreserved, count: 2))
         XCTAssertTrue(text.hasSuffix("unreadable drafts were preserved in storage. They have not been deleted."), text)
     }
 
