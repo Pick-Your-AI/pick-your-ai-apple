@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Install/launch on an available iPhone and iPad simulator; no device claim."""
+import argparse
 import json
 import os
 import re
@@ -7,6 +8,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import time
 import uuid
 
 COMMAND_TIMEOUT_SECONDS = 60
@@ -16,6 +18,11 @@ BOOT_TIMEOUT_SECONDS = 5 * 60
 CLEANUP_TIMEOUT_SECONDS = 60
 DIAGNOSTIC_TIMEOUT_SECONDS = 15
 APP_BUNDLE_ID = "invalid.pickyourai.localpreview"
+# A system app present in every iOS simulator runtime. Launching it moves the
+# owned app out of the foreground without any app-specific automation.
+BACKGROUND_BUNDLE_ID = "com.apple.Preferences"
+# Time for the scene phase change and its draft save to run before resuming.
+LIFECYCLE_SETTLE_SECONDS = 3
 
 
 SNAPSHOT_TIMEOUT_SECONDS = 3
@@ -270,7 +277,41 @@ def observe_runtime(udid, phase):
             pass
 
 
-def smoke_destination(device, runtime, family, existing_ids):
+def launched_pid(output):
+    """Read the process ID that `simctl launch` reports for the owned app."""
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
+    match = re.fullmatch(re.escape(APP_BUNDLE_ID) + r": ([1-9][0-9]{0,9})", (output or "").strip())
+    if match is None:
+        raise ValueError("Launch did not report a process ID for the app; "
+                         "its lifecycle cannot be checked")
+    return int(match.group(1))
+
+
+def exercise_lifecycle(udid, cold_pid):
+    """Background, resume and cold-relaunch the owned app on one simulator.
+
+    Resuming must report the same process as the cold start, so the app survived
+    leaving the foreground (including its scene-phase draft save). Relaunching
+    after termination must report a new process. No device, OS-wide state
+    restoration or journey-content claim is made.
+    """
+    run("xcrun", "simctl", "launch", udid, BACKGROUND_BUNDLE_ID)
+    time.sleep(LIFECYCLE_SETTLE_SECONDS)
+    resumed = launched_pid(run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID))
+    if resumed != cold_pid:
+        raise ValueError(f"App process {cold_pid} did not survive backgrounding; "
+                         f"resuming started process {resumed}")
+    report(f"Lifecycle: process {cold_pid} resumed from the background on {udid}", flush=True)
+    run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
+    relaunched = launched_pid(run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID))
+    if relaunched == cold_pid:
+        raise ValueError(f"Relaunch after termination reported the terminated process {cold_pid}")
+    report(f"Lifecycle: relaunch after termination started process {relaunched} on {udid}",
+           flush=True)
+
+
+def smoke_destination(device, runtime, family, existing_ids, lifecycle=False):
     udid = None
     cleanup_succeeded = False
     # Track this operation's own failure explicitly; sys.exc_info() would also
@@ -304,11 +345,17 @@ def smoke_destination(device, runtime, family, existing_ids):
         try:
             # This simulator was just created and the app just installed. There
             # is no earlier runner-owned app process to terminate before launch.
-            run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID)
+            launch_output = run("xcrun", "simctl", "launch", udid, APP_BUNDLE_ID)
         except (OSError, subprocess.SubprocessError):
             observe_runtime(udid, "launch-failed")
             collect_launch_diagnostics(udid)
             raise
+        if lifecycle:
+            try:
+                exercise_lifecycle(udid, launched_pid(launch_output))
+            except (OSError, ValueError, subprocess.SubprocessError):
+                observe_runtime(udid, "lifecycle-failed")
+                raise
         run("xcrun", "simctl", "terminate", udid, APP_BUNDLE_ID)
     except BaseException as error:
         primary = error
@@ -330,7 +377,7 @@ def smoke_destination(device, runtime, family, existing_ids):
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
 
 
-def main():
+def main(lifecycle=False):
     inventory = json.loads(run("xcrun", "simctl", "list", "--json"))
     existing_ids = {uuid.UUID(d["udid"]) for devices in inventory["devices"].values() for d in devices}
     runtimes = [r for r in inventory["runtimes"] if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
@@ -344,12 +391,20 @@ def main():
             raise ValueError(f"No available {family} for {runtime['name']}")
         compatible = available[0]
         device = next(d for d in inventory["devicetypes"] if d["name"] == compatible["name"])
-        smoke_destination(device, runtime, family, existing_ids)
+        smoke_destination(device, runtime, family, existing_ids, lifecycle=lifecycle)
+
+
+def parse_arguments(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lifecycle", action="store_true",
+                        help="after each cold launch, background, resume and relaunch the app")
+    return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
+    arguments = parse_arguments()
     try:
-        main()
+        main(lifecycle=arguments.lifecycle)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         report(f"Simulator smoke could not complete: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1) from error

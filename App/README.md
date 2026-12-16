@@ -36,6 +36,21 @@ explicit `simctl terminate` command before owned shutdown and deletion. This
 removes an unnecessary pre-launch request; it does not retry a failed launch,
 change its 60-second deadline or establish a simulator failure's root cause.
 
+With `--lifecycle`, which the native workflow passes, each destination also runs a
+short app lifecycle journey after the cold launch
+([Apple #26](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/26)). The runner
+opens the simulator's Settings app to move Planner out of the foreground, waits three
+seconds for the scene-phase draft save, then launches Planner again. That launch must
+report the same process ID as the cold start, so the app was resumed rather than
+restarted after leaving the foreground. The runner then terminates Planner and launches
+it once more; that relaunch must report a new process ID. Any other result, or a
+launch output without a readable process ID, fails the smoke gate, records a
+`lifecycle-failed` snapshot and still removes the owned simulator. This shows that
+the process survives a background and resume cycle and relaunches after termination
+on a simulator. It does not check on-screen content, state restoration, cancellation,
+memory-pressure termination or physical devices. Without the flag the runner keeps
+the launch-only sequence above.
+
 Only a successfully returned, parseable UUID absent from the original inventory is
 eligible for use or cleanup. Commands preserve that returned ID's original spelling.
 Each verified creation is protected by `finally`: shutdown and delete are separately
@@ -404,7 +419,7 @@ Run commands from a fresh repository checkout through the verifier:
 ```sh
 python3 App/scripts/toolchain.py -- swift test --package-path Packages/PlannerUI
 python3 App/scripts/toolchain.py -- xcodebuild -project App/Planner.xcodeproj -scheme Planner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/native -clonedSourcePackagesDirPath .build/native-source-packages CODE_SIGNING_ALLOWED=NO build
-python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py
+python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py --lifecycle
 ```
 
 The verifier checks the selected directory and exact version/build before executing
