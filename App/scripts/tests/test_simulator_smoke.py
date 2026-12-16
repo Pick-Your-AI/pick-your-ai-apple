@@ -1726,5 +1726,127 @@ class SimulatorCommandOwnershipTests(unittest.TestCase):
                 popen.assert_not_called()
 
 
+
+class LifecycleSmokeTests(unittest.TestCase):
+    """The opt-in background/resume/relaunch journey (#26); launch-only is unchanged."""
+    setUp = SimulatorSmokeTests.setUp
+    completed = SimulatorSmokeTests.completed
+    commands = SimulatorSmokeTests.commands
+
+    def lifecycle_effect(self, pids, background_exit=0):
+        launches = {}
+
+        def effect(args, **kwargs):
+            if args[2] == "launch" and args[4] == SMOKE.BACKGROUND_BUNDLE_ID:
+                return subprocess.CompletedProcess(args, background_exit, "com.apple.Preferences: 77\n",
+                                                   "" if background_exit == 0 else "background refused")
+            if args[2] == "launch":
+                index = launches.setdefault(args[3], 0)
+                launches[args[3]] = index + 1
+                return subprocess.CompletedProcess(args, 0, pids[args[3]][index], "")
+            return self.completed(args, **kwargs)
+        return effect
+
+    def run_main(self, effect, lifecycle=True):
+        with patch.object(SMOKE.time, "sleep") as sleep, self.commands(effect) as mocked:
+            SMOKE.main(lifecycle=lifecycle)
+        return sleep, [c.args[0] for c in mocked.call_args_list]
+
+    def owned(self, commands, udid):
+        return [args[2:] for args in commands if len(args) > 3 and args[3] == udid]
+
+    def test_background_resume_and_cold_relaunch_on_each_owned_destination(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101\n",
+                                "invalid.pickyourai.localpreview: 101\n",
+                                "invalid.pickyourai.localpreview: 205\n"],
+                CREATED_PAD: ["invalid.pickyourai.localpreview: 301", "invalid.pickyourai.localpreview: 301",
+                              "invalid.pickyourai.localpreview: 302"]}
+        sleep, commands = self.run_main(self.lifecycle_effect(pids))
+        for udid in (CREATED_PHONE, CREATED_PAD):
+            self.assertEqual(self.owned(commands, udid), [
+                ("boot", udid), ("bootstatus", udid, "-b"),
+                ("install", udid, ".build/native/Build/Products/Debug-iphonesimulator/Planner.app"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, "com.apple.Preferences"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("shutdown", udid), ("delete", udid)])
+        self.assertEqual(sleep.call_args_list, [unittest.mock.call(3), unittest.mock.call(3)])
+        output = self.stdout.getvalue()
+        self.assertIn(f"Lifecycle: process 101 resumed from the background on {CREATED_PHONE}", output)
+        self.assertIn(f"Lifecycle: relaunch after termination started process 205 on {CREATED_PHONE}", output)
+        self.assertIn(f"Lifecycle: process 301 resumed from the background on {CREATED_PAD}", output)
+        self.assertIn(f"Lifecycle: relaunch after termination started process 302 on {CREATED_PAD}", output)
+
+    def test_default_launch_smoke_issues_no_lifecycle_commands(self):
+        sleep, commands = self.run_main(self.completed, lifecycle=False)
+        sleep.assert_not_called()
+        self.assertNotIn("com.apple.Preferences", [args[-1] for args in commands])
+        self.assertEqual(sum(args[2] == "launch" for args in commands), 2)
+        self.assertEqual(sum(args[2] == "terminate" for args in commands), 2)
+        self.assertNotIn("Lifecycle:", self.stdout.getvalue())
+
+    def test_new_process_after_background_fails_and_still_cleans_only_its_owned_simulator(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101", "invalid.pickyourai.localpreview: 102"]}
+        observed = []
+        with patch.object(SMOKE.time, "sleep"), \
+                self.commands(self.lifecycle_effect(pids),
+                              snapshot_effect=lambda udid, phase: observed.append((udid, phase))) as mocked, \
+                self.assertRaisesRegex(ValueError, "process 101 did not survive backgrounding; "
+                                                   "resuming started process 102"):
+            SMOKE.main(lifecycle=True)
+        commands = [c.args[0] for c in mocked.call_args_list]
+        self.assertEqual(self.owned(commands, CREATED_PHONE)[-3:],
+                         [("launch", CREATED_PHONE, SMOKE.APP_BUNDLE_ID),
+                          ("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+        self.assertNotIn("terminate", [args[2] for args in commands])
+        self.assertEqual(observed[-1], (CREATED_PHONE, "lifecycle-failed"))
+        self.assertEqual(self.owned(commands, CREATED_PAD), [])
+        self.assertNotIn(("xcrun", "simctl", "create", "Planner-iPad-CI", "type.ipad", RUNTIME), commands)
+
+    def test_relaunch_reporting_the_terminated_process_fails(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101"] * 3}
+        with self.assertRaisesRegex(ValueError, "reported the terminated process 101"):
+            self.run_main(self.lifecycle_effect(pids))
+
+    def test_unreadable_launch_process_fails_only_when_lifecycle_is_requested(self):
+        for output in ("", "launched", "invalid.pickyourai.localpreview: 0",
+                       "invalid.pickyourai.localpreview: -4", "invalid.pickyourai.localpreview: 12 extra",
+                       "com.apple.Preferences: 12", "invalid.pickyourai.localpreviewX: 12",
+                       "invalid.pickyourai.localpreview: 12345678901"):
+            with self.subTest(output=output):
+                pids = {CREATED_PHONE: [output] * 3, CREATED_PAD: [output] * 3}
+                with self.assertRaisesRegex(ValueError, "did not report a process ID"):
+                    self.run_main(self.lifecycle_effect(pids))
+                self.run_main(self.lifecycle_effect(pids), lifecycle=False)
+
+    def test_launch_process_reader_accepts_only_the_owned_bundle(self):
+        self.assertEqual(SMOKE.launched_pid("invalid.pickyourai.localpreview: 4242\n"), 4242)
+        self.assertEqual(SMOKE.launched_pid(b"  invalid.pickyourai.localpreview: 7  "), 7)
+        for output in (None, b"", "invalid.pickyourai.localpreview 7", "invalid.pickyourai.localpreview: 07"):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                SMOKE.launched_pid(output)
+
+    def test_failed_background_launch_propagates_and_cleans_up(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101"]}
+        with patch.object(SMOKE.time, "sleep") as sleep, \
+                self.commands(self.lifecycle_effect(pids, background_exit=9)) as mocked, \
+                self.assertRaises(subprocess.CalledProcessError) as caught:
+            SMOKE.main(lifecycle=True)
+        self.assertEqual(caught.exception.returncode, 9)
+        sleep.assert_not_called()
+        actions = [c.args[0][2] for c in mocked.call_args_list]
+        self.assertEqual(actions[-3:], ["launch", "shutdown", "delete"])
+        self.assertIn("background refused", self.stderr.getvalue())
+
+    def test_command_line_opts_in_explicitly(self):
+        self.assertFalse(SMOKE.parse_arguments([]).lifecycle)
+        self.assertTrue(SMOKE.parse_arguments(["--lifecycle"]).lifecycle)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            SMOKE.parse_arguments(["--unknown"])
+
+
 if __name__ == "__main__":
     unittest.main()

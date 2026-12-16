@@ -92,7 +92,7 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -135,10 +135,10 @@ jobs:
           python3 App/scripts/submission_sdk.py inspect --sdk iphonesimulator --app .build/native/Build/Products/Debug-iphonesimulator/Planner.app --output .build/native-evidence/simulator-product.json
           cp .build/native/Build/Products/Debug-iphonesimulator/Planner.app/Info.plist .build/native-evidence/app-Info.plist
           plutil -p .build/native-evidence/app-Info.plist | tee .build/native-evidence/app-Info.txt
-      - name: Launch on iPhone and iPad simulators
+      - name: Launch, background, resume and relaunch on iPhone and iPad simulators
         run: |
           set -o pipefail
-          python3 App/scripts/simulator-smoke.py 2>&1 | tee .build/native-evidence/launch.txt
+          python3 App/scripts/simulator-smoke.py --lifecycle 2>&1 | tee .build/native-evidence/launch.txt
       - name: Retain native evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
