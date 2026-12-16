@@ -79,7 +79,10 @@ final class PlannerPresentationTests: XCTestCase {
 
     func testRateKeepsExactAmountCurrencyAndCanonicalMeterAcrossLocales() throws {
         let price = try ContractMoney(amount: ContractDecimal("0.250000"), currency: "USD")
-        let bytes = try JSONEncoder().encode(price)
+        // Sorted keys keep the comparison about values, not dictionary order.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let bytes = try encoder.encode(price)
 
         let english = try presentation("en_US").rate(price, per: .inputTokens1M)
         XCTAssertEqual(english.amount, "0.250000")
@@ -103,7 +106,7 @@ final class PlannerPresentationTests: XCTestCase {
         XCTAssertEqual(english.meter, german.meter)
         XCTAssertEqual(german.meter, arabic.meter)
         XCTAssertEqual(english.meter.id.rawValue, "input_tokens_1m")
-        XCTAssertEqual(try JSONEncoder().encode(price), bytes)
+        XCTAssertEqual(try encoder.encode(price), bytes)
         XCTAssertEqual((price.amount + price.amount).rawValue, "0.5")
     }
 
