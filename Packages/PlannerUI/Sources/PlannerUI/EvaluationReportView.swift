@@ -8,7 +8,6 @@ public struct EvaluationReportView: View {
     private let report: EvaluationReport
     private let explanations: FindingExplanationSet
     private let openSetting: (@MainActor (FindingSettingTarget) -> Void)?
-    @Namespace private var findingRotor
 
     public init(report: EvaluationReport) { self.init(report: report, settings: nil, openSetting: nil) }
 
@@ -46,7 +45,9 @@ public struct EvaluationReportView: View {
                     EvaluationFindingView(finding: report.findings[index], explanation: explanations.explanations[index],
                                           index: index, openSetting: openSetting)
                         .accessibilityIdentifier("evaluation-finding-\(index)")
-                        .accessibilityRotorEntry(id: index, in: findingRotor)
+                        // Rotor entries find the finding by this scroll identity, so
+                        // the lazy stack lays the row out as before.
+                        .id(index)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,7 +58,7 @@ public struct EvaluationReportView: View {
         .accessibilityRotor("Findings needing attention") {
             ForEach(explanations.actionable, id: \.position) { explanation in
                 AccessibilityRotorEntry(Text(verbatim: explanation.accessibilitySummary),
-                                        id: explanation.position - 1, in: findingRotor)
+                                        id: explanation.position - 1)
             }
         }
     }
