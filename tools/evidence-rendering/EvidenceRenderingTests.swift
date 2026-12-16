@@ -336,7 +336,9 @@ final class EvidenceRenderingTests: XCTestCase {
         var settled = false
         // Read the real application's static-text elements. Scroll to materialize
         // lazy/offscreen report content; no expected text is sent to the host.
-        for _ in 0..<16 {
+        // The pass bound covers the full report at the 375-point iPhone width,
+        // which also lists each finding's attention line and link availability.
+        for _ in 0..<24 {
             let currentLabels = Set(try content.descendants(matching: .staticText).allElementsBoundByIndex.flatMap {
                 try renderedStaticText($0, file: file, line: line)
             })
