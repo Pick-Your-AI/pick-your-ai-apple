@@ -199,7 +199,7 @@ final class UsageScenarioCostTests: XCTestCase {
         XCTAssertEqual(try value("9.995").rounded(toScale: 2, mode: .halfEven).fixedText, "10.00")
         XCTAssertEqual(try value("0.005").rounded(toScale: 2, mode: .halfEven).fixedText, "0.00")
         XCTAssertEqual(try value("0.015").rounded(toScale: 2, mode: .halfEven).fixedText, "0.02")
-        XCTAssertEqual(try value("0.0050000000001").rounded(toScale: 2, mode: .halfEven).fixedText, "0.01")
+        XCTAssertEqual(try value("0.005000000001").rounded(toScale: 2, mode: .halfEven).fixedText, "0.01")
         XCTAssertEqual(try value("0.000000000001").rounded(toScale: 0, mode: .up).fixedText, "1")
         XCTAssertEqual(try value("0.999999999999").rounded(toScale: 0, mode: .down).fixedText, "0")
         XCTAssertEqual(try value("7").rounded(toScale: 3, mode: .down).fixedText, "7.000")
