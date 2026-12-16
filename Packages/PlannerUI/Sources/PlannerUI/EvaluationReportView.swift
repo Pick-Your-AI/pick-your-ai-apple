@@ -6,8 +6,20 @@ import SwiftUI
 /// Callers remain responsible for selecting the report for the exact current build.
 public struct EvaluationReportView: View {
     private let report: EvaluationReport
+    private let explanations: FindingExplanationSet
+    private let openSetting: (@MainActor (FindingSettingTarget) -> Void)?
+    @Namespace private var findingRotor
 
-    public init(report: EvaluationReport) { self.report = report }
+    public init(report: EvaluationReport) { self.init(report: report, settings: nil, openSetting: nil) }
+
+    /// Offer participant links only for settings of the report's exact build
+    /// revision. `openSetting` moves to a setting; it must not change it.
+    public init(report: EvaluationReport, settings: FindingSettingsContext?,
+                openSetting: (@MainActor (FindingSettingTarget) -> Void)?) {
+        self.report = report
+        explanations = FindingExplanationSet(report: report, settings: settings)
+        self.openSetting = openSetting
+    }
 
     public var body: some View {
         ScrollView {
@@ -25,34 +37,71 @@ public struct EvaluationReportView: View {
                 Text(verbatim: "Reported counts — pass: \(report.summary.passed), fail: \(report.summary.failed), unknown: \(report.summary.unknown), skipped: \(report.summary.skipped)")
                 if report.findings.isEmpty {
                     Text("No findings were supplied. This does not establish a pass.")
+                } else {
+                    Text(verbatim: "Findings that need a corrective step or missing input: \(explanations.actionable.count) of \(report.findings.count)")
+                        .accessibilityIdentifier("evaluation-actionable-count")
                 }
+                FindingSettingsAvailabilityView(availability: explanations.availability)
                 ForEach(report.findings.indices, id: \.self) { index in
-                    EvaluationFindingView(finding: report.findings[index])
+                    EvaluationFindingView(finding: report.findings[index], explanation: explanations.explanations[index],
+                                          index: index, openSetting: openSetting)
                         .accessibilityIdentifier("evaluation-finding-\(index)")
+                        .accessibilityRotorEntry(id: index, in: findingRotor)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
         .accessibilityIdentifier("evaluation-report")
+        // VoiceOver users can move straight between findings that ask for action.
+        .accessibilityRotor("Findings needing attention") {
+            ForEach(explanations.actionable, id: \.position) { explanation in
+                AccessibilityRotorEntry(Text(verbatim: explanation.accessibilitySummary),
+                                        id: explanation.position - 1, in: findingRotor)
+            }
+        }
+    }
+}
+
+private struct FindingSettingsAvailabilityView: View {
+    let availability: FindingSettingsAvailability
+
+    var body: some View {
+        Group {
+            switch availability {
+            case .notSupplied:
+                Text("Setting links are unavailable because no current build settings were supplied.")
+            case .current:
+                Text("Setting links open the current build's settings. Opening a setting does not change it.")
+            case let .withheld(reportBuildID, reportRevision, currentBuildID, currentRevision):
+                Text(verbatim: "Setting links are withheld: this report is for build \(reportBuildID) revision \(reportRevision), but the current build is \(currentBuildID) revision \(currentRevision). Run a new check before changing a setting.")
+            }
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityIdentifier("evaluation-setting-links")
     }
 }
 
 struct EvaluationFindingView: View {
     let finding: EvaluationFinding
+    let explanation: FindingExplanation
+    let index: Int
+    let openSetting: (@MainActor (FindingSettingTarget) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: finding.ruleID).font(.headline).accessibilityAddTraits(.isHeader)
             Text(verbatim: "Reported rule outcome: \(finding.outcome.rawValue)")
             Text(verbatim: "Severity: \(finding.severity.rawValue)")
+            FindingAttentionView(attention: explanation.attention)
             Text(verbatim: "Code: \(finding.code)")
             Text(verbatim: finding.message)
             if finding.selectionIDs.isEmpty {
                 Text("Reported participant selections: none supplied.")
             } else {
-                ForEach(finding.selectionIDs.indices, id: \.self) { index in
-                    Text(verbatim: "Reported participant selection \(index + 1): \(finding.selectionIDs[index])")
+                ForEach(explanation.participants, id: \.position) { participant in
+                    Text(verbatim: "Reported participant selection \(participant.position): \(participant.selectionID)")
+                    FindingParticipantLinkView(participant: participant, findingIndex: index, openSetting: openSetting)
                 }
             }
             if let remediation = finding.remediation,
@@ -88,6 +137,50 @@ struct EvaluationFindingView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
+    }
+}
+
+private struct FindingAttentionView: View {
+    let attention: FindingAttention
+
+    var body: some View {
+        switch attention {
+        case .correctionNeeded:
+            Text("Needs attention: a corrective step is needed before relying on this build.")
+        case .inputNeeded:
+            Text("Needs attention: missing input or evidence must be supplied before a result exists.")
+        case .nothingToCorrect:
+            Text("No corrective step is asked by this reported outcome.")
+        case .notEvaluated:
+            Text("This rule was not evaluated. No result is established.")
+        }
+    }
+}
+
+private struct FindingParticipantLinkView: View {
+    let participant: FindingParticipant
+    let findingIndex: Int
+    let openSetting: (@MainActor (FindingSettingTarget) -> Void)?
+
+    var body: some View {
+        switch participant.resolution {
+        case .setting(let target):
+            if let openSetting {
+                Button {
+                    openSetting(target)
+                } label: {
+                    Text(verbatim: "Open setting: \(target.settingLabel)")
+                }
+                .accessibilityHint(Text(verbatim: "Moves to the \(target.settingLabel) setting of build revision \(target.buildRevision). Nothing is changed."))
+                .accessibilityIdentifier("finding-\(findingIndex)-participant-\(participant.position)-open")
+            } else {
+                Text(verbatim: "Reported participant selection \(participant.position) is the current setting \(target.settingLabel).")
+            }
+        case .notInCurrentBuild:
+            Text(verbatim: "Reported participant selection \(participant.position) is not a setting in the current build. No setting link is offered.")
+        case .unavailable:
+            EmptyView()
+        }
     }
 }
 

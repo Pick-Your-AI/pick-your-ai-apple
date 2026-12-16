@@ -8,7 +8,8 @@ Planner editor, open a `DraftStore`, contact a service or implement another
 evidence projection. The application and UI-test target use local packages only.
 
 `EvidenceRenderingTests` runs in the separate `PlannerEvidenceUITests` process.
-Its six methods preserve the original checks and add date and explanatory-copy presentation:
+Its seven methods preserve the original checks and add date, explanatory-copy and
+finding-to-setting navigation presentation:
 
 - All 32 valid shared payloads render their existing outcome, severity, presence
   and conflict text; other outcome/severity labels remain absent.
@@ -26,11 +27,16 @@ Its six methods preserve the original checks and add date and explanatory-copy p
   Arabic right-to-left layout, exercise English fallback and return to English
   with recheck still required. Raw values that resemble copy keys, Markdown or
   format placeholders remain verbatim at an accessibility text size.
+- Two finding-navigation scenarios (#72) show the failed synthetic finding next to
+  a synthetic settings pane. For the exact report revision, the first participant
+  offers one "Open setting" link that moves to that setting without changing it,
+  and the participant that is not a current setting says so and offers none. For
+  a newer revision, every link is withheld and the report says why.
 
 Both native targets copy the same existing
 [41-case resource](../../Packages/PlannerUI/Tests/PlannerUITests/Fixtures/evidence-vectors.json).
 The app decodes only IDs, payloads and validity; it does not read `visibleText`.
-Tests send only one of six scenario-group IDs in launch arguments. Expected
+Tests send only one of seven scenario-group IDs in launch arguments. Expected
 strings stay in the test process and are never installed in app accessibility
 labels. The original Core tests still execute all 41 decoder cases, including
 the nine rejections and recovery of the prior report.

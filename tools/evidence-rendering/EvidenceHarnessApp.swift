@@ -62,6 +62,11 @@ private struct ScenarioHost: View {
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("evidence-harness-content")
+                case .navigation(let report, let settings):
+                    FindingNavigationHost(report: report, settings: settings)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("evidence-harness-content")
                 case .claim(let presentation):
                     ScrollView {
                         ClaimEvidenceView(presentation: presentation)
@@ -92,9 +97,51 @@ private struct ScenarioHost: View {
     }
 }
 
+/// A synthetic settings pane that receives the report's participant links.
+/// It moves accessibility focus to the named setting and never edits it.
+private struct FindingNavigationHost: View {
+    let report: EvaluationReport
+    let settings: FindingSettingsContext
+    @State private var opened: FindingSettingTarget?
+    @AccessibilityFocusState private var focusedSetting: String?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            EvaluationReportView(report: report, settings: settings) { target in
+                // Accept a link only for the exact revision this pane shows.
+                guard target.buildID.utf8.elementsEqual(settings.buildID.utf8),
+                      target.buildRevision == settings.buildRevision else { return }
+                opened = target
+                focusedSetting = target.selectionID
+            }
+            .frame(maxWidth: .infinity)
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Current build settings").font(.headline).accessibilityAddTraits(.isHeader)
+                Text(verbatim: "Build \(settings.buildID) revision \(settings.buildRevision)")
+                ForEach(settings.settings, id: \.selectionID) { setting in
+                    Text(verbatim: "\(setting.label) (\(setting.selectionID))")
+                        .accessibilityFocused($focusedSetting, equals: setting.selectionID)
+                        .accessibilityIdentifier("evidence-harness-setting-\(setting.selectionID)")
+                }
+                if let opened {
+                    Text(verbatim: "Opened setting: \(opened.settingLabel) (\(opened.selectionID)), build \(opened.buildID) revision \(opened.buildRevision)")
+                        .accessibilityIdentifier("evidence-harness-opened-setting")
+                } else {
+                    Text("No setting has been opened.")
+                        .accessibilityIdentifier("evidence-harness-opened-setting")
+                }
+            }
+            .frame(width: 300, alignment: .leading)
+            .padding()
+        }
+    }
+}
+
 private struct Scenario {
     enum Content {
         case report(EvaluationReport, width: CGFloat?, largeText: Bool)
+        case navigation(EvaluationReport, FindingSettingsContext)
         case claim(EvidencePresentation)
     }
     let id: String
@@ -136,7 +183,7 @@ private struct Scenario {
         }
         let group = arguments[offset + 1]
         switch group {
-        case "shared", "report-size":
+        case "shared", "report-size", "finding-navigation":
             guard let url = Bundle.main.url(forResource: "evidence-vectors", withExtension: "json") else {
                 throw InputError.invalidFixture
             }
@@ -149,6 +196,21 @@ private struct Scenario {
                 return try accepted.map {
                     Scenario(id: $0.id, content: .report(try EvaluationReport.decode(Data($0.payloadJSON.utf8)),
                                                         width: nil, largeText: false))
+                }
+            }
+            if group == "finding-navigation" {
+                // The failed synthetic finding names sel_z_limit, then sel_a_model.
+                // Only sel_z_limit is a current setting; a newer revision withholds both links.
+                guard let vector = bundle.cases.first(where: { $0.id == "evidence/explanation/reported-action" && $0.valid }) else {
+                    throw InputError.invalidFixture
+                }
+                let report = try EvaluationReport.decode(Data(vector.payloadJSON.utf8))
+                let settings: [(selectionID: String, label: String)] = [("sel_z_limit", "Context limit"),
+                                                                       ("sel_spare_model", "Spare model")]
+                return try [("navigation-current", report.buildRevision),
+                            ("navigation-newer-revision", report.buildRevision + 1)].map { id, revision in
+                    Scenario(id: id, content: .navigation(report, try FindingSettingsContext(
+                        buildID: report.buildID, buildRevision: revision, settings: settings)))
                 }
             }
             guard let vector = bundle.cases.first(where: { $0.id == "evidence/reported-pass-without-support" && $0.valid }) else {
