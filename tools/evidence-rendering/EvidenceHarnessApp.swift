@@ -106,16 +106,9 @@ private struct FindingNavigationHost: View {
     @AccessibilityFocusState private var focusedSetting: String?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            EvaluationReportView(report: report, settings: settings) { target in
-                // Accept a link only for the exact revision this pane shows.
-                guard target.buildID.utf8.elementsEqual(settings.buildID.utf8),
-                      target.buildRevision == settings.buildRevision else { return }
-                opened = target
-                focusedSetting = target.selectionID
-            }
-            .frame(maxWidth: .infinity)
-            Divider()
+        // The pane sits above the report so a compact iPhone width keeps the
+        // full width for the report and the opened setting stays in view.
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Current build settings").font(.headline).accessibilityAddTraits(.isHeader)
                 Text(verbatim: "Build \(settings.buildID) revision \(settings.buildRevision)")
@@ -132,8 +125,17 @@ private struct FindingNavigationHost: View {
                         .accessibilityIdentifier("evidence-harness-opened-setting")
                 }
             }
-            .frame(width: 300, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
+            Divider()
+            EvaluationReportView(report: report, settings: settings) { target in
+                // Accept a link only for the exact revision this pane shows.
+                guard target.buildID.utf8.elementsEqual(settings.buildID.utf8),
+                      target.buildRevision == settings.buildRevision else { return }
+                opened = target
+                focusedSetting = target.selectionID
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
