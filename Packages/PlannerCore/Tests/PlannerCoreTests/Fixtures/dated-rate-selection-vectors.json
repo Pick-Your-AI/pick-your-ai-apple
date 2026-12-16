@@ -1,0 +1,1242 @@
+{
+ "description": "Synthetic dated rate selection vectors for Pick-Your-AI/pick-your-ai-apple#76. Fictional items, regions and prices; never live quotes or researched rates.",
+ "pricebook": {
+  "schema_version": "1.0.0",
+  "id": "prices.rate-selection.synthetic",
+  "revision": 3,
+  "captured_at": "2026-12-01T00:00:00Z",
+  "rates": [
+   {
+    "id": "rate.gpu.us.2026q3",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "1.20",
+     "currency": "USD"
+    },
+    "valid_from": "2026-07-01T00:00:00Z",
+    "valid_until": "2026-10-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-07-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/gpu/2026q3"
+    },
+    "conditions": [
+     "on-demand"
+    ],
+    "price_type": "list"
+   },
+   {
+    "id": "rate.gpu.us.2026q4",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "1.10",
+     "currency": "USD"
+    },
+    "valid_from": "2026-10-01T00:00:00Z",
+    "valid_until": "2027-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/gpu/2026q4"
+    },
+    "conditions": [
+     "on-demand",
+     "per-second billing"
+    ],
+    "price_type": "list"
+   },
+   {
+    "id": "rate.gpu.eu.2026q4",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "eu-west",
+    "unit_price": {
+     "amount": "1.05",
+     "currency": "EUR"
+    },
+    "valid_from": "2026-10-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "estimated",
+     "notes": "Synthetic estimate, not a quote."
+    },
+    "price_type": "estimate"
+   },
+   {
+    "id": "rate.gpu.any",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "unit_price": {
+     "amount": "1.50",
+     "currency": "USD"
+    },
+    "valid_from": "2026-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-01-01T00:00:00Z",
+     "verification_status": "unverified"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.gpu.v2.us",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v2",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "0.90",
+     "currency": "USD"
+    },
+    "valid_from": "2026-10-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.gpu.us.cpu",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "cpu_hour",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "0.30",
+     "currency": "USD"
+    },
+    "valid_from": "2026-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.gpu.us.2027",
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "1.00",
+     "currency": "USD"
+    },
+    "valid_from": "2027-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.storage.included",
+    "catalog_item_id": "cat.storage.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "storage_gb_month",
+    "unit_price": {
+     "amount": "0",
+     "currency": "USD"
+    },
+    "valid_from": "2026-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/storage"
+    },
+    "conditions": [
+     "first 5 GB-month included"
+    ],
+    "price_type": "list"
+   },
+   {
+    "id": "rate.api.included",
+    "catalog_item_id": "cat.api.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "request",
+    "unit_price": {
+     "amount": "0.00",
+     "currency": "USD"
+    },
+    "valid_from": "2026-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "estimated",
+     "notes": "Reported as included in a plan."
+    },
+    "price_type": "estimate"
+   },
+   {
+    "id": "rate.vector.us.list",
+    "catalog_item_id": "cat.vector.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "vector_gb_month",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "0.25",
+     "currency": "USD"
+    },
+    "valid_from": "2026-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.vector.us.contract",
+    "catalog_item_id": "cat.vector.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "vector_gb_month",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "0.20",
+     "currency": "USD"
+    },
+    "valid_from": "2026-06-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "conditions": [
+     "annual commitment"
+    ],
+    "price_type": "contract"
+   },
+   {
+    "id": "rate.inverted",
+    "catalog_item_id": "cat.inverted.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "agent_run",
+    "unit_price": {
+     "amount": "2",
+     "currency": "USD"
+    },
+    "valid_from": "2026-12-01T00:00:00Z",
+    "valid_until": "2026-11-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.model.seat",
+    "catalog_item_id": "cat.model.synthetic",
+    "catalog_item_version": "café",
+    "meter": "seat_month",
+    "unit_price": {
+     "amount": "3",
+     "currency": "USD"
+    },
+    "valid_from": "2026-01-01T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.offset.license",
+    "catalog_item_id": "cat.offset.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "license_month",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "4",
+     "currency": "USD"
+    },
+    "valid_from": "2026-11-30T19:00:00-05:00",
+    "valid_until": "2026-12-31T23:59:59.5Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   },
+   {
+    "id": "rate.legacy.setup",
+    "catalog_item_id": "cat.legacy.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "one_time",
+    "region": "us-east",
+    "unit_price": {
+     "amount": "9",
+     "currency": "USD"
+    },
+    "valid_from": "2025-01-01T00:00:00Z",
+    "valid_until": "2025-12-31T00:00:00Z",
+    "provenance": {
+     "checked_at": "2026-10-01T00:00:00Z",
+     "verification_status": "verified",
+     "source_uri": "https://prices.example.com/synthetic"
+    },
+    "price_type": "list"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "regional-current-rate",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "expired"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q4",
+    "position": 1,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "regional-rate-earlier-quarter",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-08-15T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "not_yet_valid"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q3",
+    "position": 0,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "valid-until-is-exclusive-valid-from-inclusive",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-10-01T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "expired"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q4",
+    "position": 1,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "boundary-with-offset",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-09-30T20:00:00-04:00"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "expired"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q4",
+    "position": 1,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "one-millisecond-before-boundary",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-09-30T23:59:59.999Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "not_yet_valid"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q3",
+    "position": 0,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "regional-rate-in-other-currency",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "eu-west",
+    "currency": "EUR",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "other_currency"
+     ],
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "other_currency"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "other_currency"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.eu.2026q4",
+    "position": 2,
+    "region_match": "exact",
+    "observations": [
+     "provenance_not_verified",
+     "source_uri_absent"
+    ],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "region-independent-fallback",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "ap-south",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "other_region"
+     ],
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "other_region"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "other_region"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.any",
+    "position": 3,
+    "region_match": "region_independent",
+    "observations": [
+     "provenance_not_verified",
+     "source_uri_absent"
+    ],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "no-region-requested",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "region_not_requested"
+     ],
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "region_not_requested"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "region_not_requested"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.any",
+    "position": 3,
+    "region_match": "region_independent",
+    "observations": [
+     "provenance_not_verified",
+     "source_uri_absent"
+    ],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "mixed-currency-not-converted",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "JPY",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "other_currency"
+     ],
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "other_currency"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "other_currency"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "other_currency"
+     ]
+    ],
+    "outcome": "missing",
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "future-regional-rate-takes-over",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2027-01-01T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "expired"
+     ],
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "expired"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2027",
+    "position": 6,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "exact-item-version-v2",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v2",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "other_item_version"
+     ],
+     [
+      1,
+      "rate.gpu.us.2026q4",
+      "other_item_version"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_item_version"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_item_version"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "other_item_version"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.v2.us",
+    "position": 4,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "stale-evidence-before-cutoff",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z",
+    "evidence_checked_on_or_after": "2026-11-01T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "expired"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q4",
+    "position": 1,
+    "region_match": "exact",
+    "observations": [
+     "stale_evidence"
+    ],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "evidence-checked-at-cutoff-is-fresh",
+   "request": {
+    "catalog_item_id": "cat.gpu.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z",
+    "evidence_checked_on_or_after": "2026-10-01T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      0,
+      "rate.gpu.us.2026q3",
+      "expired"
+     ],
+     [
+      2,
+      "rate.gpu.eu.2026q4",
+      "other_currency"
+     ],
+     [
+      3,
+      "rate.gpu.any",
+      "superseded_by_regional_rate"
+     ],
+     [
+      4,
+      "rate.gpu.v2.us",
+      "other_item_version"
+     ],
+     [
+      5,
+      "rate.gpu.us.cpu",
+      "other_meter"
+     ],
+     [
+      6,
+      "rate.gpu.us.2027",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.gpu.us.2026q4",
+    "position": 1,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "only-expired-rates",
+   "request": {
+    "catalog_item_id": "cat.legacy.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "one_time",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      14,
+      "rate.legacy.setup",
+      "expired"
+     ]
+    ],
+    "outcome": "missing",
+    "missing_because_expired": true
+   }
+  },
+  {
+   "id": "verified-sourced-free-rate",
+   "request": {
+    "catalog_item_id": "cat.storage.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "storage_gb_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "selected",
+    "rate_id": "rate.storage.included",
+    "position": 7,
+    "region_match": "region_independent",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "unevidenced-included-claim",
+   "request": {
+    "catalog_item_id": "cat.api.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "request",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "unsupported_free_claim",
+    "rate_id": "rate.api.included",
+    "position": 8,
+    "region_match": "region_independent",
+    "observations": [
+     "provenance_not_verified",
+     "source_uri_absent"
+    ],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "overlapping-rates-are-ambiguous",
+   "request": {
+    "catalog_item_id": "cat.vector.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "vector_gb_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "ambiguous",
+    "rate_ids": [
+     "rate.vector.us.list",
+     "rate.vector.us.contract"
+    ],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "overlap-resolved-by-date",
+   "request": {
+    "catalog_item_id": "cat.vector.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "vector_gb_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-03-01T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      10,
+      "rate.vector.us.contract",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "selected",
+    "rate_id": "rate.vector.us.list",
+    "position": 9,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "inverted-window-never-applies",
+   "request": {
+    "catalog_item_id": "cat.inverted.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "agent_run",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      11,
+      "rate.inverted",
+      "inverted_validity_window"
+     ]
+    ],
+    "outcome": "missing",
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "decomposed-version-is-another-version",
+   "request": {
+    "catalog_item_id": "cat.model.synthetic",
+    "catalog_item_version": "café",
+    "meter": "seat_month",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      12,
+      "rate.model.seat",
+      "other_item_version"
+     ]
+    ],
+    "outcome": "missing",
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "precomposed-version-exact",
+   "request": {
+    "catalog_item_id": "cat.model.synthetic",
+    "catalog_item_version": "café",
+    "meter": "seat_month",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "selected",
+    "rate_id": "rate.model.seat",
+    "position": 12,
+    "region_match": "region_independent",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "offset-valid-from-inclusive",
+   "request": {
+    "catalog_item_id": "cat.offset.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "license_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-01T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "selected",
+    "rate_id": "rate.offset.license",
+    "position": 13,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "before-offset-valid-from",
+   "request": {
+    "catalog_item_id": "cat.offset.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "license_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-11-30T23:59:59.999999Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      13,
+      "rate.offset.license",
+      "not_yet_valid"
+     ]
+    ],
+    "outcome": "missing",
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "fractional-valid-until-inside",
+   "request": {
+    "catalog_item_id": "cat.offset.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "license_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-31T23:59:59.4999Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "selected",
+    "rate_id": "rate.offset.license",
+    "position": 13,
+    "region_match": "exact",
+    "observations": [],
+    "missing_because_expired": false
+   }
+  },
+  {
+   "id": "fractional-valid-until-reached",
+   "request": {
+    "catalog_item_id": "cat.offset.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "license_month",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-31T23:59:59.50Z"
+   },
+   "expected": {
+    "excluded": [
+     [
+      13,
+      "rate.offset.license",
+      "expired"
+     ]
+    ],
+    "outcome": "missing",
+    "missing_because_expired": true
+   }
+  },
+  {
+   "id": "item-without-rates",
+   "request": {
+    "catalog_item_id": "cat.absent.synthetic",
+    "catalog_item_version": "v1",
+    "meter": "gpu_hour",
+    "region": "us-east",
+    "currency": "USD",
+    "evaluated_at": "2026-12-16T00:00:00Z"
+   },
+   "expected": {
+    "excluded": [],
+    "outcome": "missing",
+    "missing_because_expired": false
+   }
+  }
+ ]
+}
