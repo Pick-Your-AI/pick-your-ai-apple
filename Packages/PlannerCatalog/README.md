@@ -134,8 +134,8 @@ physical-device acceptance is claimed.
 order. Callers can instead request `.kind`, which orders by exact kind, folded
 title, ID and version. Both are ascending display orders with deterministic
 identity/version ties; neither sorts by compatibility, evidence, price or a
-semantic interpretation of version strings. Missing specification values are
-not evaluated by this display projection.
+semantic interpretation of version strings. Value ordering with unknown values
+is described in [Unknown-aware value sort](#unknown-aware-value-sort).
 
 Sort is part of each opaque page token. Reusing a token after changing sort throws
 `mismatchedPage`; restarting without a token produces the requested order from
@@ -151,6 +151,38 @@ execution remains required on the exact candidate. This advances the local sorti
 [Apple #59](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/59). It does not
 provide the catalog screen, saved filters, unknown-spec sorting policy, network
 page failure/retry, accessibility journey or whole-issue receiving acceptance.
+
+### Unknown-aware value sort
+
+An adapter may attach `sortValues`, numeric facts it has already validated, to each
+`CatalogSearchEntry`, keyed by a field name it chooses (for example a memory size).
+A missing key means the value is **unknown** for that entry. The index never reads
+it as zero, a default or the worst value.
+
+`CatalogSearchSort.value(key:order:)` orders matching rows by that one value,
+ascending or descending. Unknown rows always follow every known row in both
+directions, so reversing the order never moves an unknown row ahead of a known one.
+Equal known values, and unknown rows among themselves, keep the ordinary folded
+title, kind, ID and version order, so the result does not depend on input order.
+Each page reports `unknownValueCount` beside `totalCount`; unknown rows are counted
+and paged, never dropped. `.title` and `.kind` always report zero.
+
+The key and direction are part of the page token: changing either throws
+`mismatchedPage`. A failed page request leaves the token valid, so a caller can
+retry the same page with the same filters and receive the same rows and counts.
+A value changing, or turning unknown, under the same installed identity throws
+`immutableIdentityConflict`. Each entry carries at most 32 values; keys are 1 to
+64 UTF-8 bytes and values must not be NaN.
+
+This is a display order only. It does not decide compatibility, evidence quality
+or price, and it does not say which value a kind should publish. Six regressions in
+`CatalogSearchUnknownValueTests` cover both directions, deterministic ties, combined
+query and kind filters paged across unknown rows, a failed request followed by a
+retry, token binding, a key no entry has, immutable value changes and input bounds.
+This advances the local unknown-value sorting part of
+[Apple #59](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/59). The
+catalog screen, saved filters, network retry and UI journeys remain with their own
+work, and native execution is still required on the exact candidate.
 
 ### Exact version pins and immutable display text
 
