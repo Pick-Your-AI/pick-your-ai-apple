@@ -218,12 +218,32 @@ final class SessionCredentialStoreTests: XCTestCase, @unchecked Sendable {
         #endif
     }
 
-    /// Round trip through the real Keychain on the iOS Simulator. On macOS the data protection
-    /// Keychain needs a signed host with an entitlement, so the body does nothing there.
-    func testTheRealKeychainStoresReadsAndRevokesOnIOS() async throws {
+    /// Calls the real Keychain on the iOS Simulator. CI runs this package's tests in an unsigned
+    /// bundle with no app host, where the Keychain answers errSecMissingEntitlement (-34018).
+    /// The store must then fail closed: no secret, only the status code, and a revocation that
+    /// stays pending. A signed, entitled app host must do the full round trip instead.
+    /// On macOS the data protection Keychain needs the same entitlement, so the body does nothing there.
+    func testTheRealKeychainRoundTripsOrFailsClosedWithoutAnEntitlement() async throws {
         #if os(iOS)
+        let missingEntitlement: Int32 = -34018
         let store = SessionCredentialStore(service: "test.session." + UUID().uuidString)
-        try await store.store(secret, for: primary)
+        do {
+            try await store.store(secret, for: primary)
+        } catch let error as SessionCredentialError {
+            XCTAssertEqual(error, .storageUnavailable(status: missingEntitlement))
+            XCTAssertFalse(String(reflecting: error).contains(token))
+            do {
+                _ = try await store.state(for: primary)
+                XCTFail("An unentitled read must not report a session")
+            } catch {
+                XCTAssertEqual(error as? SessionCredentialError, .storageUnavailable(status: missingEntitlement))
+            }
+            let outcome = await store.revoke(primary)
+            XCTAssertEqual(outcome, .pendingRetry)
+            let afterRevocation = try await store.state(for: primary)
+            XCTAssertEqual(afterRevocation, .absent)
+            return
+        }
         let state = try await store.state(for: primary)
         XCTAssertEqual(state, .present(secret))
         let outcome = await store.revoke(primary)

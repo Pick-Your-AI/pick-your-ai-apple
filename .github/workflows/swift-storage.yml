@@ -163,8 +163,9 @@ jobs:
             # All eight LocalDraftLocation methods. The simulator reports no protection class; device read-back is separate evidence.
             grep -E 'Test Case .*LocalDraftLocationTests.*testTheRealProtectionStepRunsAndLeavesNoOtherClass.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
             grep -E 'Executed 8 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
-            # All ten SessionCredentialStore methods, including the real Keychain round trip on the simulator.
-            grep -E 'Test Case .*SessionCredentialStoreTests.*testTheRealKeychainStoresReadsAndRevokesOnIOS.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
+            # All ten SessionCredentialStore methods, including the real Keychain call on the simulator
+            # (an unsigned host-less bundle gets errSecMissingEntitlement and must fail closed).
+            grep -E 'Test Case .*SessionCredentialStoreTests.*testTheRealKeychainRoundTripsOrFailsClosedWithoutAnEntitlement.* passed' "$GITHUB_WORKSPACE/storage-$label-tests.log"
             grep -E 'Executed 10 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
             grep -E 'Executed 103 tests, with 0 failures' "$GITHUB_WORKSPACE/storage-$label-tests.log"
           done < "$GITHUB_WORKSPACE/storage-simulator-selection.tsv"

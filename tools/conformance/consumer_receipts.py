@@ -81,7 +81,7 @@ SESSION_CREDENTIAL_TESTS = {
         'testKeychainFailuresCarryOnlyTheStatusAndInvalidItemsAreRefused',
         'testSecretsAndAccountLabelsAreBounded',
         'testSystemKeychainItemsAreDeviceOnlyUnlockedOnlyAndNeverSynchronized',
-        'testTheRealKeychainStoresReadsAndRevokesOnIOS',
+        'testTheRealKeychainRoundTripsOrFailsClosedWithoutAnEntitlement',
     )
 }
 
