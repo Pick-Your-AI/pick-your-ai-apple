@@ -60,8 +60,9 @@ findings. All earlier text is unchanged.
 ## Limits
 
 UI automation reads the accessibility tree; it does not run VoiceOver. The rotor
-and the focus move in the synthetic pane have no automated VoiceOver check, and no
-simulator or device VoiceOver session is recorded here. The production app has no
+has no automated VoiceOver check, and no simulator or device VoiceOver session is
+recorded here. The synthetic pane records which setting a link opened; moving
+VoiceOver focus there is left to the production settings screen. The production app has no
 build-settings editor on main yet, so no production screen passes
 `openSetting`; the synthetic pane stands in for it. Prerequisites
 [#56](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/56) and

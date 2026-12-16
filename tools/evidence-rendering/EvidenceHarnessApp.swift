@@ -98,12 +98,11 @@ private struct ScenarioHost: View {
 }
 
 /// A synthetic settings pane that receives the report's participant links.
-/// It moves accessibility focus to the named setting and never edits it.
+/// It records which setting a link opened and never edits it.
 private struct FindingNavigationHost: View {
     let report: EvaluationReport
     let settings: FindingSettingsContext
     @State private var opened: FindingSettingTarget?
-    @AccessibilityFocusState private var focusedSetting: String?
 
     var body: some View {
         // The pane sits above the report so a compact iPhone width keeps the
@@ -114,7 +113,6 @@ private struct FindingNavigationHost: View {
                 Text(verbatim: "Build \(settings.buildID) revision \(settings.buildRevision)")
                 ForEach(settings.settings, id: \.selectionID) { setting in
                     Text(verbatim: "\(setting.label) (\(setting.selectionID))")
-                        .accessibilityFocused($focusedSetting, equals: setting.selectionID)
                         .accessibilityIdentifier("evidence-harness-setting-\(setting.selectionID)")
                 }
                 if let opened {
@@ -133,7 +131,6 @@ private struct FindingNavigationHost: View {
                 guard target.buildID.utf8.elementsEqual(settings.buildID.utf8),
                       target.buildRevision == settings.buildRevision else { return }
                 opened = target
-                focusedSetting = target.selectionID
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
