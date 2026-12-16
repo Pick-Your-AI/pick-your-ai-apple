@@ -1,0 +1,14 @@
+/* English source copy for unit labels. Keys are canonical meter identifiers; values are display text only. */
+"meter.input_tokens_1m" = "per million input tokens";
+"meter.output_tokens_1m" = "per million output tokens";
+"meter.cached_input_tokens_1m" = "per million cached input tokens";
+"meter.embedding_tokens_1m" = "per million embedding tokens";
+"meter.request" = "per request";
+"meter.gpu_hour" = "per GPU hour";
+"meter.cpu_hour" = "per CPU hour";
+"meter.storage_gb_month" = "per GB of storage per month";
+"meter.vector_gb_month" = "per GB of vector storage per month";
+"meter.agent_run" = "per agent run";
+"meter.seat_month" = "per seat per month";
+"meter.license_month" = "per license per month";
+"meter.one_time" = "one-time";

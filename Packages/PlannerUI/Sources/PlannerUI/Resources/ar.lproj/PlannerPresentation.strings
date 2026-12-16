@@ -1,0 +1,14 @@
+/* Arabic presentation copy (needs native-speaker review) for unit labels. Keys are canonical meter identifiers; values are display text only. */
+"meter.input_tokens_1m" = "لكل مليون رمز إدخال";
+"meter.output_tokens_1m" = "لكل مليون رمز إخراج";
+"meter.cached_input_tokens_1m" = "لكل مليون رمز إدخال مخزَّن مؤقتًا";
+"meter.embedding_tokens_1m" = "لكل مليون رمز تضمين";
+"meter.request" = "لكل طلب";
+"meter.gpu_hour" = "لكل ساعة GPU";
+"meter.cpu_hour" = "لكل ساعة CPU";
+"meter.storage_gb_month" = "لكل غيغابايت تخزين شهريًا";
+"meter.vector_gb_month" = "لكل غيغابايت تخزين متجهات شهريًا";
+"meter.agent_run" = "لكل تشغيل وكيل";
+"meter.seat_month" = "لكل مقعد شهريًا";
+"meter.license_month" = "لكل ترخيص شهريًا";
+"meter.one_time" = "لمرة واحدة";
