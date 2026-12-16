@@ -128,3 +128,39 @@ New work on this branch (the earlier unsigned history is not rewritten):
 - Lifecycle admission in `BuildSettingsEdit.swift`: typed `lifecycleNotEditable` for `deployed` and `archived`; `draft`, `validated` and `ready` are demoted to `draft`; `lifecycleBefore`, `lifecycleAfter`, `lifecycleChanges` added; `"lifecycle"` appended to `changedFieldNames` when it changes. Previously a setting edit silently reset any lifecycle to `draft` and the change was absent from `changedFieldNames`.
 - One new test method, `testDeployedAndArchivedBuildsAreRefusedAndEditableLifecyclesAreDemotedVisibly`, covers all five schema lifecycle values; the existing `ready` preservation test is updated for the extra `"lifecycle"` name. The settings suite therefore declares 25 methods after this change.
 - No other semantic Swift change. The proposal bypass, the synthetic payload and the force unwraps are unchanged and open. The CI result for these commits is reported in the PR comment, not here.
+
+## Save gate and analysis retirement (December 2026)
+
+This update brings the branch up to date with `main`, retargets the PR to
+`main`, and adds the two package pieces the earlier record listed as missing.
+
+- **Save gate.** The reviewed session amendment from the
+  [2026-11-18 PR comment](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/430#issuecomment-6969604947)
+  is applied unchanged (patch SHA-256
+  `492b2618694378c106cee034787ae9f0302ca5557b012b06dca7916afba8880a`).
+  `BuildSettingsEdit.proposed` is internal; an ordinary caller gets the edited
+  snapshot only from `BuildSettingsEditSession.confirm`, which checks the local
+  owner, proposal generation, complete Build and graph, target and both
+  environments, once per presentation. Details: `Packages/PlannerTransfer/BUILD_SETTINGS_SESSION.md`.
+- **Analysis retirement.** `BuildSettingsAnalysisRetirement.identity(of:)` binds
+  analysis to the Build ID, revision and every pinned lock.
+  `BuildSettingsAnalysisRetirement.retire` is called after the durable
+  expected-revision save with the payload that save returned. It moves an
+  `AnalysisStore` to the saved revision's identity, so current and pending
+  results for the earlier revision stop being current and late responses are
+  refused. It throws `unacknowledgedSave` and changes nothing for an unsaved
+  confirmation, a lost compare-and-save, the same revision, another Build or an
+  unreadable payload.
+
+`BuildSettingsAnalysisRetirementTests` covers, against a temporary `DraftStore`:
+lock and revision identity; a settings edit and an objective edit each saved
+then retiring current, pending and late old analysis; out-of-range and raw
+credential values rejected with the last valid revision and its analysis kept;
+an unsaved confirmation refused; a lost compare-and-save unable to retire while
+the winner's save can; and refusal for same revision, another Build and
+unreadable payloads. Results on this tree come from the PR's CI run, not from
+a local Swift toolchain.
+
+Still not in this change: SwiftUI editor screens, app wiring of the session and
+retirement into the draft editor, interrupted-persistence recovery and the
+mounted empty-draft-to-restoration journey.

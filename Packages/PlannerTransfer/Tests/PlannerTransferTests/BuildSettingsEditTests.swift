@@ -411,4 +411,200 @@ final class BuildSettingsEditTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(final, winner); XCTAssertEqual(history.records.count, 2)
         XCTAssertEqual(try BuildTransfer.snapshot(fromDraftJSON: final.payload), other.proposed)
     }
+    private func owner(storeID: UUID = UUID(), draftID: UUID = UUID(), revision: Int = 1,
+                       sessionID: UUID = UUID()) throws -> AlternativeSelectionOwner {
+        try .init(storeID: storeID, draftID: draftID, draftRevision: revision, selectionSessionID: sessionID)
+    }
+    private func confirm(_ session: BuildSettingsEditSession, _ review: BuildSettingsReview,
+                         _ e: BuildSettingsEdit, _ owner: AlternativeSelectionOwner) async throws -> BuildSnapshot {
+        try await session.confirm(review, currentOwner: owner, currentEdit: e, currentBuild: e.original,
+            currentGraph: e.graph, currentTarget: e.target,
+            currentBefore: e.beforeEnvironment, currentAfter: e.afterEnvironment)
+    }
+    private func stale(_ session: BuildSettingsEditSession, _ review: BuildSettingsReview,
+                       _ e: BuildSettingsEdit, _ owner: AlternativeSelectionOwner,
+                       build: BuildSnapshot? = nil, graph: DependencyGraph? = nil,
+                       target: BuildSettingsTarget? = nil, before: BuildEditEnvironment? = nil,
+                       after: BuildEditEnvironment? = nil,
+                       file: StaticString = #filePath, line: UInt = #line) async {
+        do {
+            _ = try await session.confirm(review, currentOwner: owner, currentEdit: e,
+                currentBuild: build ?? e.original, currentGraph: graph ?? e.graph,
+                currentTarget: target ?? e.target, currentBefore: before ?? e.beforeEnvironment,
+                currentAfter: after ?? e.afterEnvironment)
+            XCTFail("Stale confirmation released a snapshot", file: file, line: line)
+        } catch {
+            XCTAssertEqual(error as? BuildSettingsEditError, .staleConfirmation, file: file, line: line)
+        }
+    }
+
+    func testReviewMetadataAndOneShotConfirmationForSettingsAndObjectives() async throws {
+        for e in [try edit([set("temperature", "1")], original: build(["lifecycle": .string("ready")])),
+                  try edit([set("currency", "\"EUR\"", nil)], kind: nil)] {
+            let session = BuildSettingsEditSession(), local = try owner()
+            let review = await session.present(e, owner: local)
+            XCTAssertEqual(review.owner, local); XCTAssertEqual(review.target, e.target)
+            XCTAssertEqual(review.changedFieldNames, e.changedFieldNames)
+            XCTAssertEqual(review.lifecycleBefore, e.lifecycleBefore)
+            XCTAssertEqual(review.lifecycleAfter, e.lifecycleAfter)
+            XCTAssertEqual(review.lifecycleChanges, e.lifecycleChanges)
+            XCTAssertEqual(review.beforeEnvironment, e.beforeEnvironment)
+            XCTAssertEqual(review.afterEnvironment, e.afterEnvironment)
+            switch (review.impact, e.impact) {
+            case (.selection(let a), .selection(let b)): XCTAssertEqual(a, b)
+            case (.objectivesRequireFullRecheck, .objectivesRequireFullRecheck): break
+            default: XCTFail("Review changed impact")
+            }
+            let confirmed = try await confirm(session, review, e, local)
+            XCTAssertEqual(confirmed, e.proposed)
+            await stale(session, review, e, local)
+        }
+    }
+
+    func testStrangerActorCannotConfirmOrConsumeEitherSessionsPendingReview() async throws {
+        let e = try edit([set("temperature", "1")]), local = try owner()
+        let first = BuildSettingsEditSession(), stranger = BuildSettingsEditSession()
+        let a = await first.present(e, owner: local), b = await stranger.present(e, owner: local)
+        await stale(stranger, a, e, local)
+        await stale(first, b, e, local)
+        let actualA = try await confirm(first, a, e, local)
+        let actualB = try await confirm(stranger, b, e, local)
+        XCTAssertEqual(actualA, e.proposed); XCTAssertEqual(actualB, e.proposed)
+    }
+
+    func testDismissalAndOldCallbacksCannotConsumeReopenedReview() async throws {
+        let e = try edit([set("temperature", "1")]), local = try owner()
+        let session = BuildSettingsEditSession(), dismissed = await session.present(e, owner: local)
+        await session.invalidate()
+        await stale(session, dismissed, e, local)
+        let reopenedOwner = try owner(storeID: local.storeID, draftID: local.draftID,
+                                      revision: local.draftRevision)
+        let reopened = await session.present(e, owner: reopenedOwner)
+        await stale(session, dismissed, e, local)
+        let actual = try await confirm(session, reopened, e, reopenedOwner)
+        XCTAssertEqual(actual, e.proposed)
+    }
+
+    func testSupersededAndABACallbacksDoNotConsumeLatestIdenticalPresentation() async throws {
+        let a = try edit([set("temperature", "1")]), b = try edit([set("temperature", "2")])
+        let local = try owner(), session = BuildSettingsEditSession()
+        let firstA = await session.present(a, owner: local)
+        let middleB = await session.present(b, owner: local)
+        let finalA = await session.present(a, owner: local)
+        await stale(session, firstA, a, local)
+        await stale(session, middleB, b, local)
+        let actual = try await confirm(session, finalA, a, local)
+        XCTAssertEqual(actual, a.proposed)
+    }
+
+    func testRepreparedIdenticalProposalIsDifferentGenerationAndFailureConsumesReview() async throws {
+        let a = try edit([set("temperature", "1")]), repeated = try edit([set("temperature", "1")])
+        XCTAssertEqual(a.proposed, repeated.proposed)
+        let local = try owner(), session = BuildSettingsEditSession()
+        let review = await session.present(a, owner: local)
+        await stale(session, review, repeated, local)
+        await stale(session, review, a, local)
+        let fresh = await session.present(repeated, owner: local)
+        let actual = try await confirm(session, fresh, repeated, local)
+        XCTAssertEqual(actual, repeated.proposed)
+    }
+
+    func testEveryLocalOwnerCoordinateMustStillMatchAndFailedMatchConsumesReview() async throws {
+        let e = try edit([set("temperature", "1")]), local = try owner()
+        let changed = [
+            try owner(draftID: local.draftID, revision: local.draftRevision, sessionID: local.selectionSessionID),
+            try owner(storeID: local.storeID, revision: local.draftRevision, sessionID: local.selectionSessionID),
+            try owner(storeID: local.storeID, draftID: local.draftID, revision: 2, sessionID: local.selectionSessionID),
+            try owner(storeID: local.storeID, draftID: local.draftID, revision: local.draftRevision)]
+        for other in changed {
+            let session = BuildSettingsEditSession(), review = await session.present(e, owner: local)
+            await stale(session, review, e, other)
+            await stale(session, review, e, local)
+        }
+    }
+
+    func testFreshnessChecksCompleteBuildAndGraphContentBeyondClaimedPins() async throws {
+        let e = try edit([set("temperature", "1")]), local = try owner()
+        let alteredBuild = try build(["name": .string("Changed local name")])
+        XCTAssertEqual(alteredBuild.id, e.original.id)
+        XCTAssertEqual(alteredBuild.value.object?["revision"], e.original.value.object?["revision"])
+        var graphObject = e.graph.value.object!
+        var edges = graphObject["edges"]!.array!
+        edges.removeLast(); graphObject["edges"] = .array(edges)
+        let alteredGraph = try DependencyGraph.decode(encoded(.object(graphObject)))
+        XCTAssertEqual(alteredGraph.id, e.graph.id); XCTAssertEqual(alteredGraph.revision, e.graph.revision)
+        for useAlteredBuild in [true, false] {
+            let session = BuildSettingsEditSession(), review = await session.present(e, owner: local)
+            await stale(session, review, e, local, build: useAlteredBuild ? alteredBuild : e.original,
+                        graph: useAlteredBuild ? e.graph : alteredGraph)
+            await stale(session, review, e, local)
+        }
+    }
+
+    func testFullJSONFreshnessRetainsExactUnicodeDespiteSameWireIdentity() async throws {
+        let original = try build(["name": .string("Local e\u{301}")])
+        let e = try edit([set("temperature", "1")], original: original)
+        let changed = try build(["name": .string("Local é")])
+        XCTAssertEqual(original.name, changed.name) // Swift normalizes these strings.
+        XCTAssertNotEqual(original.value, changed.value)
+        let local = try owner(), session = BuildSettingsEditSession()
+        let review = await session.present(e, owner: local)
+        await stale(session, review, e, local, build: changed)
+        await stale(session, review, e, local)
+    }
+
+    func testTargetAndEveryBeforeAfterEnvironmentCoordinateMustStillMatch() async throws {
+        let e = try edit([set("temperature", "1")], before: .init(mode: .api, production: false),
+                         after: .init(mode: .selfHosted, production: true))
+        let local = try owner()
+        let cases: [(BuildSettingsTarget, BuildEditEnvironment, BuildEditEnvironment)] = [
+            (.objectives, e.beforeEnvironment, e.afterEnvironment),
+            (.selectionSettings(selectionID: "sel_tool"), e.beforeEnvironment, e.afterEnvironment),
+            (e.target, .init(mode: nil, production: false), e.afterEnvironment),
+            (e.target, .init(mode: .api, production: nil), e.afterEnvironment),
+            (e.target, e.beforeEnvironment, .init(mode: .api, production: true)),
+            (e.target, e.beforeEnvironment, .init(mode: .selfHosted, production: false))]
+        for (target, before, after) in cases {
+            let session = BuildSettingsEditSession(), review = await session.present(e, owner: local)
+            await stale(session, review, e, local, target: target, before: before, after: after)
+            await stale(session, review, e, local)
+        }
+        let currentSession = BuildSettingsEditSession()
+        let currentReview = await currentSession.present(e, owner: local)
+        let actual = try await confirm(currentSession, currentReview, e, local)
+        XCTAssertEqual(actual, e.proposed)
+        // Swift's ordinary String equality normalizes these; wire identity must not.
+        XCTAssertNotEqual(BuildSettingsTarget.selectionSettings(selectionID: "sel_é"),
+                          .selectionSettings(selectionID: "sel_e\u{301}"))
+    }
+
+    func testConfirmedSnapshotStillRequiresCASAndConflictPreservesWinnerWithoutRetry() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("confirmation.sqlite"), id = UUID()
+        let store = try DraftStore(url: url), e = try edit([set("temperature", "1")])
+        let old = try await store.save(id: id, expectedRevision: nil, title: e.original.name, payload: e.original.encoded())
+        let local = try owner(draftID: id, revision: old.revision), session = BuildSettingsEditSession()
+        let review = await session.present(e, owner: local)
+        let confirmed = try await confirm(session, review, e, local)
+        let beforeSave = try await store.read(id: id), beforeHistory = try await store.history(id: id)
+        XCTAssertEqual(beforeSave, old); XCTAssertEqual(beforeHistory.records, [old])
+        let other = try edit([set("precision", "\"int4\"")])
+        let otherSession = BuildSettingsEditSession(), otherReview = await otherSession.present(other, owner: local)
+        let winningSnapshot = try await confirm(otherSession, otherReview, other, local)
+        let winner = try await DraftStore(url: url).save(id: id, expectedRevision: old.revision,
+            title: winningSnapshot.name, payload: winningSnapshot.encoded())
+        do {
+            _ = try await store.save(id: id, expectedRevision: old.revision,
+                                     title: confirmed.name, payload: confirmed.encoded())
+            XCTFail("Confirmation bypassed durable revision conflict")
+        } catch { XCTAssertEqual(error as? DraftStoreError, .conflict) }
+        await stale(session, review, e, local)
+        let reopened = try await DraftStore(url: url).read(id: id), history = try await store.history(id: id)
+        XCTAssertEqual(reopened, winner); XCTAssertEqual(history.records.map(\.revision), [2, 1])
+        XCTAssertEqual(history.records.last, old)
+        XCTAssertEqual(try BuildTransfer.snapshot(fromDraftJSON: reopened.payload), winningSnapshot)
+    }
+
 }
