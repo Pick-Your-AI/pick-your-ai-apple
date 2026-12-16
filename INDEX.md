@@ -61,6 +61,7 @@ Source inventory for [#471](https://github.com/Pick-Your-AI/pick-your-ai-apple/i
 | [Packages/PlannerCatalog/Sources/PlannerCatalog/OfflineReleaseStore.swift](Packages/PlannerCatalog/Sources/PlannerCatalog/OfflineReleaseStore.swift) | `OfflineReleaseSelection` and `CachedOfflineRelease` |
 | [Packages/PlannerCatalog/Sources/PlannerCatalog/RulesetCache.swift](Packages/PlannerCatalog/Sources/PlannerCatalog/RulesetCache.swift) | `RulesetPin` and `RulesetIdentity` |
 | [Packages/PlannerData/Sources/PlannerData/DraftStore.swift](Packages/PlannerData/Sources/PlannerData/DraftStore.swift) | Durable SQLite draft storage |
+| [Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift](Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift) | Pending build write queue (`queue_session` and `queue_writes` SQLite tables) |
 | [Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift](Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift) | `DraftLibraryStorage` and `DraftLibraryModel` |
 
 ## Decisions, acceptance, proposals, and security

@@ -18,6 +18,7 @@ REQUIRED_INDEXED_PATHS = (
     "Packages/PlannerCore/Sources/PlannerCore/EvaluationReport.swift",
     "Packages/PlannerCore/Sources/PlannerCore/EvidencePresentation.swift",
     "Packages/PlannerCore/Sources/PlannerCore/SourceUsePolicy.swift",
+    "Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift",
 )
 
 
