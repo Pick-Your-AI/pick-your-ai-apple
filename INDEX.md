@@ -1,6 +1,6 @@
 # Apple client vocabulary index
 
-Source inventory for [#471](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/471), grounded in `origin/main` and cross-checked against the [organization dictionary](https://github.com/Pick-Your-AI/Knowledge-Base/tree/main/dictionary). This file points to where terms are defined; it never defines terms itself. The cross-repository hand-back lives in `Knowledge-Base/vocab/pick-your-ai-apple.yaml`.
+Source inventory for [#471](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/471), grounded in `origin/main` and cross-checked against the [organization dictionary](https://github.com/Pick-Your-AI/Knowledge-Base/tree/main/dictionary). This file points to where terms are defined; it never defines terms itself. The cross-repository hand-back target is `Knowledge-Base/vocab/pick-your-ai-apple.yaml`.
 
 ## Governance, scope, and intake
 
@@ -47,7 +47,7 @@ Source inventory for [#471](https://github.com/Pick-Your-AI/pick-your-ai-apple/i
 | [Packages/PlannerTransfer/Sources/PlannerTransfer/ResourceEstimate.swift](Packages/PlannerTransfer/Sources/PlannerTransfer/ResourceEstimate.swift) | `ResourceEstimate` throughput, VRAM, and compute metrics |
 | [Packages/PlannerTransfer/Sources/PlannerTransfer/BuildTransfer.swift](Packages/PlannerTransfer/Sources/PlannerTransfer/BuildTransfer.swift) | `BuildSnapshot` (`build_id`, `build_revision`) transfer model |
 | [Packages/PlannerTransfer/Sources/PlannerTransfer/BuildComparison.swift](Packages/PlannerTransfer/Sources/PlannerTransfer/BuildComparison.swift) | `BuildComparison` diff model |
-| [Packages/PlannerTransfer/Sources/PlannerTransfer/BuildConflictPreparation.swift](Packages/PlannerTransfer/Sources/PlannerTransfer/BuildConflictPreparation.swift) | `BuildConflictPreparation` conflict-resolution session model |
+| [Packages/PlannerTransfer/Sources/PlannerTransfer/BuildConflictPreparation.swift](Packages/PlannerTransfer/Sources/PlannerTransfer/BuildConflictPreparation.swift) | `BuildConflictSession` actor and conflict-resolution types (`BuildConflictReview`, `BuildConflictProposal`, `BuildConflictPair`, `BuildConflictDifference`, `BuildConflictChoice`, `BuildConflictError`) |
 | [Packages/PlannerCore/Sources/PlannerCore/DependencyInvalidation.swift](Packages/PlannerCore/Sources/PlannerCore/DependencyInvalidation.swift) | `DependencyInvalidation` staleness propagation types |
 | [Packages/PlannerCore/Sources/PlannerCore/AnalysisStore.swift](Packages/PlannerCore/Sources/PlannerCore/AnalysisStore.swift) | `AnalysisStore`, `AnalysisState`, and `AnalysisUnavailableReason` |
 | [Packages/PlannerCore/Sources/PlannerCore/EvaluationReport.swift](Packages/PlannerCore/Sources/PlannerCore/EvaluationReport.swift) | `EvaluationResult`, `EvaluationReadiness`, `EvaluationOutcome`, `EvaluationSeverity`, `EvaluationReport`, `EvaluationFinding`, and `EvaluationEvidence` |
@@ -61,7 +61,7 @@ Source inventory for [#471](https://github.com/Pick-Your-AI/pick-your-ai-apple/i
 | [Packages/PlannerCatalog/Sources/PlannerCatalog/OfflineReleaseStore.swift](Packages/PlannerCatalog/Sources/PlannerCatalog/OfflineReleaseStore.swift) | `OfflineReleaseSelection` and `CachedOfflineRelease` |
 | [Packages/PlannerCatalog/Sources/PlannerCatalog/RulesetCache.swift](Packages/PlannerCatalog/Sources/PlannerCatalog/RulesetCache.swift) | `RulesetPin` and `RulesetIdentity` |
 | [Packages/PlannerData/Sources/PlannerData/DraftStore.swift](Packages/PlannerData/Sources/PlannerData/DraftStore.swift) | Durable SQLite draft storage |
-| [Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift](Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift) | Pending build write queue (`queue_session` and `queue_writes` SQLite tables) |
+| [Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift](Packages/PlannerData/Sources/PlannerData/PendingBuildWriteStore.swift) | Pending build write queue (`queue_session` and `queue_writes` SQLite tables; `PendingWriteState`, `PendingWriteOutcome`, `PendingBuildWriteMethod`, `PendingWriteError`) |
 | [Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift](Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift) | `DraftLibraryStorage` and `DraftLibraryModel` |
 
 ## Decisions, acceptance, proposals, and security
