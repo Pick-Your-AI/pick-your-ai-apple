@@ -356,8 +356,11 @@ class AuditedPackageScopeTests(unittest.TestCase):
                      "packages/PlannerCore/Source.swift", "docs/new-input.md", ".gitattributes"):
             with self.subTest(path=path):
                 self.command("reset", "--hard", self.initial)
-                self.write(path, "Unknown input\n")
-                self.commit()
+                # Preserve exact Git spelling on case-insensitive filesystems.
+                blob = self.command("hash-object", "-w", "--stdin", input=b"Unknown input\n")
+                self.command("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+                self.command("commit", "--quiet", "-m", "Synthetic exact-path scope input")
+                self.assertEqual(self.command("diff", "--name-only", self.initial, "HEAD"), path)
                 self.assert_all_native()
 
     def test_prior_external_input_drift_cannot_hide_in_package_only_diff(self):
