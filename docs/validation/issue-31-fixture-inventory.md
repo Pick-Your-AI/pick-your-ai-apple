@@ -140,3 +140,25 @@ changes neither owned path and supplies no screenshot, app cold-start,
 backgrounding, physical-device or export-observation result. Those issue-specific
 checks remain unverified here, so this PR must use a partial reference and cannot
 close #31 by itself.
+
+## Demo pricebook promotion gate - 2026-12-16
+
+The subtask "Prevent demo assets from being promoted as researched data" left
+the frozen demo pricebook uncovered: the source-use policy's exact known-fixture
+gate listed only catalog identities, so a production request naming
+`prices.fixture.1`, `rate.compute_profile.fixture` or `rate.storage.fixture`
+with apparently accepted receipts was authorized. Those three exact identities
+now deny as `syntheticIdentity` in production, alongside the catalog set. No
+wildcard is added and no fixture bytes change.
+
+`SourceUsePolicyTests.testFrozenDemoPricebookCannotBePromotedAsResearchedPrices`
+reads the identities from the pinned Core pricebook bytes (SHA-256
+`716a848822fc2b182d226c597f7e50f4b00a0fe01ba5c03879e858ca6f0c9b46`), checks
+that each rate still points at a known demo catalog item and version with its
+estimate label, rejects each rate and the demo snapshot as production claims,
+keeps the same request usable only as `syntheticOnly` preview, and confirms a
+similar non-fixture ID remains authorizable with its own receipts.
+
+Run with `swift test --package-path Packages/PlannerCore --filter SourceUsePolicyTests`.
+This is a policy-level negative case. It adds no screen, export, screenshot or
+lifecycle evidence, so the criteria above stay open and #31 stays open.
