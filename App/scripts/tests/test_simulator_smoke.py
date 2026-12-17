@@ -706,6 +706,101 @@ class SimulatorSmokeTests(unittest.TestCase):
         self.assertIn("primary installation timeout", self.stderr.getvalue())
 
 
+    def interrupted_cleanup(self, interruptions, primary=None, warning_interruption=None):
+        """Run main() with cleanup commands that raise the given interruptions (#465)."""
+        def effect(args, **kwargs):
+            if primary is not None and args[2] == "launch":
+                raise primary
+            if args[2] in interruptions:
+                error = interruptions[args[2]]
+                if isinstance(error, BaseException):
+                    raise error
+                raise subprocess.TimeoutExpired(args, 60)
+            return self.completed(args, **kwargs)
+
+        def warning(*args, **kwargs):
+            if warning_interruption is not None and "did not complete" in str(args[0]):
+                raise warning_interruption
+            print(*args, **kwargs)
+
+        with self.commands(effect) as mocked, patch.object(SMOKE, "print", side_effect=warning, create=True):
+            with self.assertRaises(BaseException) as caught:
+                SMOKE.main()
+        actions = [c.args[0][2:4] for c in mocked.call_args_list if c.args[0][2] in ("shutdown", "delete")]
+        return caught.exception, actions
+
+    def test_cleanup_interruption_still_attempts_deletion_and_then_propagates(self):
+        for kind in (KeyboardInterrupt, SystemExit):
+            for failing in ("shutdown", "delete"):
+                with self.subTest(kind=kind.__name__, failing=failing):
+                    self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                    interruption = kind(f"synthetic {failing} interruption")
+                    error, actions = self.interrupted_cleanup({failing: interruption})
+                    self.assertIs(error, interruption)
+                    self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_first_cleanup_interruption_wins_when_both_commands_are_interrupted(self):
+        first, second = KeyboardInterrupt("first"), SystemExit("second")
+        error, actions = self.interrupted_cleanup({"shutdown": first, "delete": second})
+        self.assertIs(error, first)
+        self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_interrupted_cleanup_warning_still_attempts_deletion(self):
+        for kind in (KeyboardInterrupt, SystemExit):
+            with self.subTest(kind=kind.__name__):
+                self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                interruption = kind("synthetic warning interruption")
+                error, actions = self.interrupted_cleanup({"shutdown": "timeout"},
+                                                          warning_interruption=interruption)
+                self.assertIs(error, interruption)
+                self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_cleanup_interruption_preserves_the_original_operation_failure(self):
+        for primary in (subprocess.TimeoutExpired("launch", 60), KeyboardInterrupt("operation interrupted")):
+            for failing in ("shutdown", "delete"):
+                with self.subTest(primary=type(primary).__name__, failing=failing):
+                    self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                    error, actions = self.interrupted_cleanup({failing: KeyboardInterrupt("cleanup")},
+                                                              primary=primary)
+                    self.assertIs(error, primary)
+                    self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+                    self.assertIn("cleanup was interrupted", self.stderr.getvalue())
+
+    def test_interrupted_cleanup_warning_preserves_the_original_operation_failure(self):
+        for kind in (KeyboardInterrupt, SystemExit, BrokenPipeError):
+            with self.subTest(kind=kind.__name__):
+                self.stdout, self.stderr = io.StringIO(), io.StringIO()
+                primary = subprocess.TimeoutExpired("launch", 60)
+
+                def effect(args, **kwargs):
+                    if args[2] == "launch":
+                        raise primary
+                    if args[2] == "shutdown":
+                        raise KeyboardInterrupt("cleanup")
+                    return self.completed(args, **kwargs)
+
+                def interrupt_warning(*args, **kwargs):
+                    if "cleanup was interrupted" in str(args[0]):
+                        raise kind("warning print interrupted")
+                    print(*args, **kwargs)
+
+                with self.commands(effect) as mocked, \
+                        patch.object(SMOKE, "print", side_effect=interrupt_warning, create=True), \
+                        self.assertRaises(subprocess.TimeoutExpired) as caught:
+                    SMOKE.main()
+                self.assertIs(caught.exception, primary)
+                actions = [c.args[0][2:4] for c in mocked.call_args_list if c.args[0][2] in ("shutdown", "delete")]
+                self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
+    def test_cleanup_interruption_propagates_while_caller_handles_an_unrelated_exception(self):
+        interruption = KeyboardInterrupt("cleanup")
+        try:
+            raise RuntimeError("unrelated caller exception")
+        except RuntimeError:
+            error, actions = self.interrupted_cleanup({"shutdown": interruption})
+        self.assertIs(error, interruption)
+        self.assertEqual(actions, [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+
     def test_failed_delete_fails_an_otherwise_successful_smoke(self):
         def effect(args, **kwargs):
             if args[2] == "delete":
@@ -1629,6 +1724,302 @@ class SimulatorCommandOwnershipTests(unittest.TestCase):
                 runner.assert_called_once_with(command, capture_output=True, text=True, errors="replace",
                                                check=False, timeout=7)
                 popen.assert_not_called()
+
+
+
+class LifecycleSmokeTests(unittest.TestCase):
+    """The opt-in background/resume/relaunch journey (#26); launch-only is unchanged."""
+    setUp = SimulatorSmokeTests.setUp
+    completed = SimulatorSmokeTests.completed
+    commands = SimulatorSmokeTests.commands
+
+    def lifecycle_effect(self, pids, background_exit=0):
+        launches = {}
+
+        def effect(args, **kwargs):
+            if args[2] == "launch" and args[4] == SMOKE.BACKGROUND_BUNDLE_ID:
+                return subprocess.CompletedProcess(args, background_exit, "com.apple.Preferences: 77\n",
+                                                   "" if background_exit == 0 else "background refused")
+            if args[2] == "launch":
+                index = launches.setdefault(args[3], 0)
+                launches[args[3]] = index + 1
+                return subprocess.CompletedProcess(args, 0, pids[args[3]][index], "")
+            return self.completed(args, **kwargs)
+        return effect
+
+    def run_main(self, effect, lifecycle=True):
+        with patch.object(SMOKE.time, "sleep") as sleep, self.commands(effect) as mocked:
+            SMOKE.main(lifecycle=lifecycle)
+        return sleep, [c.args[0] for c in mocked.call_args_list]
+
+    def owned(self, commands, udid):
+        return [args[2:] for args in commands if len(args) > 3 and args[3] == udid]
+
+    def test_background_resume_and_cold_relaunch_on_each_owned_destination(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101\n",
+                                "invalid.pickyourai.localpreview: 101\n",
+                                "invalid.pickyourai.localpreview: 205\n"],
+                CREATED_PAD: ["invalid.pickyourai.localpreview: 301", "invalid.pickyourai.localpreview: 301",
+                              "invalid.pickyourai.localpreview: 302"]}
+        sleep, commands = self.run_main(self.lifecycle_effect(pids))
+        for udid in (CREATED_PHONE, CREATED_PAD):
+            self.assertEqual(self.owned(commands, udid), [
+                ("boot", udid), ("bootstatus", udid, "-b"),
+                ("install", udid, ".build/native/Build/Products/Debug-iphonesimulator/Planner.app"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, "com.apple.Preferences"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("shutdown", udid), ("delete", udid)])
+        self.assertEqual(sleep.call_args_list, [unittest.mock.call(3), unittest.mock.call(3)])
+        output = self.stdout.getvalue()
+        self.assertIn(f"Lifecycle: process 101 resumed from the background on {CREATED_PHONE}", output)
+        self.assertIn(f"Lifecycle: relaunch after termination started process 205 on {CREATED_PHONE}", output)
+        self.assertIn(f"Lifecycle: process 301 resumed from the background on {CREATED_PAD}", output)
+        self.assertIn(f"Lifecycle: relaunch after termination started process 302 on {CREATED_PAD}", output)
+
+    def test_default_launch_smoke_issues_no_lifecycle_commands(self):
+        sleep, commands = self.run_main(self.completed, lifecycle=False)
+        sleep.assert_not_called()
+        self.assertNotIn("com.apple.Preferences", [args[-1] for args in commands])
+        self.assertEqual(sum(args[2] == "launch" for args in commands), 2)
+        self.assertEqual(sum(args[2] == "terminate" for args in commands), 2)
+        self.assertNotIn("Lifecycle:", self.stdout.getvalue())
+
+    def test_new_process_after_background_fails_and_still_cleans_only_its_owned_simulator(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101", "invalid.pickyourai.localpreview: 102"]}
+        observed = []
+        with patch.object(SMOKE.time, "sleep"), \
+                self.commands(self.lifecycle_effect(pids),
+                              snapshot_effect=lambda udid, phase: observed.append((udid, phase))) as mocked, \
+                self.assertRaisesRegex(ValueError, "process 101 did not survive backgrounding; "
+                                                   "resuming started process 102"):
+            SMOKE.main(lifecycle=True)
+        commands = [c.args[0] for c in mocked.call_args_list]
+        self.assertEqual(self.owned(commands, CREATED_PHONE)[-5:-2],
+                         [("launch", CREATED_PHONE, SMOKE.APP_BUNDLE_ID),
+                          ("get_app_container", CREATED_PHONE, SMOKE.APP_BUNDLE_ID, "app"),
+                          ("spawn", CREATED_PHONE, "log", "show", "--style", "compact", "--last", "2m",
+                           "--info", "--predicate",
+                           f'process == "Planner" OR eventMessage CONTAINS "{SMOKE.APP_BUNDLE_ID}"')])
+        self.assertEqual(self.owned(commands, CREATED_PHONE)[-2:],
+                         [("shutdown", CREATED_PHONE), ("delete", CREATED_PHONE)])
+        self.assertNotIn("terminate", [args[2] for args in commands])
+        self.assertEqual(observed[-1], (CREATED_PHONE, "lifecycle-failed"))
+        self.assertEqual(self.owned(commands, CREATED_PAD), [])
+        self.assertNotIn(("xcrun", "simctl", "create", "Planner-iPad-CI", "type.ipad", RUNTIME), commands)
+
+    def test_relaunch_reporting_the_terminated_process_fails(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101"] * 3}
+        with self.assertRaisesRegex(ValueError, "reported the terminated process 101"):
+            self.run_main(self.lifecycle_effect(pids))
+
+    def test_unreadable_launch_process_fails_only_when_lifecycle_is_requested(self):
+        for output in ("", "launched", "invalid.pickyourai.localpreview: 0",
+                       "invalid.pickyourai.localpreview: -4", "invalid.pickyourai.localpreview: 12 extra",
+                       "com.apple.Preferences: 12", "invalid.pickyourai.localpreviewX: 12",
+                       "invalid.pickyourai.localpreview: 12345678901"):
+            with self.subTest(output=output):
+                pids = {CREATED_PHONE: [output] * 3, CREATED_PAD: [output] * 3}
+                with self.assertRaisesRegex(ValueError, "did not report a process ID"):
+                    self.run_main(self.lifecycle_effect(pids))
+                self.run_main(self.lifecycle_effect(pids), lifecycle=False)
+
+    def test_launch_process_reader_accepts_only_the_owned_bundle(self):
+        self.assertEqual(SMOKE.launched_pid("invalid.pickyourai.localpreview: 4242\n"), 4242)
+        self.assertEqual(SMOKE.launched_pid(b"  invalid.pickyourai.localpreview: 7  "), 7)
+        for output in (None, b"", "invalid.pickyourai.localpreview 7", "invalid.pickyourai.localpreview: 07"):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                SMOKE.launched_pid(output)
+
+    def test_failed_background_launch_propagates_and_cleans_up(self):
+        pids = {CREATED_PHONE: ["invalid.pickyourai.localpreview: 101"]}
+        with patch.object(SMOKE.time, "sleep") as sleep, \
+                self.commands(self.lifecycle_effect(pids, background_exit=9)) as mocked, \
+                self.assertRaises(subprocess.CalledProcessError) as caught:
+            SMOKE.main(lifecycle=True)
+        self.assertEqual(caught.exception.returncode, 9)
+        sleep.assert_not_called()
+        actions = [c.args[0][2] for c in mocked.call_args_list]
+        self.assertEqual(actions[-5:], ["launch", "get_app_container", "spawn", "shutdown", "delete"])
+        self.assertIn("background refused", self.stderr.getvalue())
+
+    def test_command_line_opts_in_explicitly(self):
+        self.assertFalse(SMOKE.parse_arguments([]).lifecycle)
+        self.assertTrue(SMOKE.parse_arguments(["--lifecycle"]).lifecycle)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            SMOKE.parse_arguments(["--unknown"])
+
+
+class SimulatedPlanner:
+    """Host-side stand-in for the installed app and its data container."""
+
+    def __init__(self, root, opens_store=True, keeps_blocking_item=True, survives_blocked=True):
+        self.root, self.opens_store = root, opens_store
+        self.keeps_blocking_item, self.survives_blocked = keeps_blocking_item, survives_blocked
+        self.running, self.next_pid, self.containers = {}, 100, {}
+
+    def container(self, udid):
+        return self.containers.setdefault(udid, tempfile.mkdtemp(dir=self.root))
+
+    def drafts(self, udid):
+        return os.path.join(self.container(udid), *SMOKE.DRAFTS_RELATIVE_PATH)
+
+    def start(self, udid):
+        self.next_pid += 1
+        drafts = self.drafts(udid)
+        if os.path.isfile(drafts):
+            if not self.keeps_blocking_item:
+                with open(drafts, "wb") as item:
+                    item.write(b"reset")
+            if not self.survives_blocked:
+                return self.next_pid  # Exits at once; the next launch is a new process.
+        elif self.opens_store:
+            os.makedirs(drafts, exist_ok=True)
+            store = os.path.join(drafts, SMOKE.DRAFTS_STORE_NAME)
+            if not os.path.exists(store):
+                with open(store, "wb") as item:
+                    item.write(f"store {udid}".encode())
+        self.running[udid] = self.next_pid
+        return self.next_pid
+
+    def effect(self, fallback):
+        def run(args, **kwargs):
+            action = args[2]
+            if action == "launch" and args[4] == SMOKE.APP_BUNDLE_ID:
+                pid = self.running.get(args[3]) or self.start(args[3])
+                return subprocess.CompletedProcess(args, 0, f"{SMOKE.APP_BUNDLE_ID}: {pid}\n", "")
+            if action == "launch":
+                return subprocess.CompletedProcess(args, 0, f"{args[4]}: 77\n", "")
+            if action == "terminate":
+                self.running.pop(args[3], None)
+            if action == "get_app_container" and args[5] == "data":
+                return subprocess.CompletedProcess(args, 0, self.container(args[3]) + "\n", "")
+            return fallback(args, **kwargs)
+        return run
+
+
+class UnusableStorageSmokeTests(unittest.TestCase):
+    """The opt-in unusable local storage journey (#26); other modes are unchanged."""
+    setUp = SimulatorSmokeTests.setUp
+    completed = SimulatorSmokeTests.completed
+    commands = SimulatorSmokeTests.commands
+    owned = LifecycleSmokeTests.owned
+
+    def app(self, **kwargs):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        return SimulatedPlanner(root.name, **kwargs)
+
+    def run_main(self, app, **modes):
+        with patch.object(SMOKE.time, "sleep") as sleep, \
+                self.commands(app.effect(self.completed)) as mocked:
+            SMOKE.main(**modes)
+        return sleep, [c.args[0] for c in mocked.call_args_list]
+
+    def test_blocked_storage_is_left_untouched_and_recovery_reopens_the_store(self):
+        app = self.app()
+        sleep, commands = self.run_main(app, unusable_storage=True)
+        for udid in (CREATED_PHONE, CREATED_PAD):
+            self.assertEqual(self.owned(commands, udid), [
+                ("boot", udid), ("bootstatus", udid, "-b"),
+                ("install", udid, ".build/native/Build/Products/Debug-iphonesimulator/Planner.app"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("get_app_container", udid, SMOKE.APP_BUNDLE_ID, "data"),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("launch", udid, SMOKE.APP_BUNDLE_ID),
+                ("terminate", udid, SMOKE.APP_BUNDLE_ID),
+                ("shutdown", udid), ("delete", udid)])
+            drafts = app.drafts(udid)
+            # The earlier folder and its store are put back exactly; nothing is left beside it.
+            with open(os.path.join(drafts, SMOKE.DRAFTS_STORE_NAME), "rb") as store:
+                self.assertEqual(store.read(), f"store {udid}".encode())
+            self.assertEqual(sorted(os.listdir(os.path.dirname(drafts))), ["LocalDrafts"])
+        self.assertEqual(sleep.call_args_list, [unittest.mock.call(3)] * 4)
+        output = self.stdout.getvalue()
+        self.assertIn(f"Unusable storage: process 102 kept running and left the blocking item "
+                      f"unchanged on {CREATED_PHONE}", output)
+        self.assertIn(f"Unusable storage: relaunch after recovery started process 103 "
+                      f"and opened its draft store on {CREATED_PHONE}", output)
+        self.assertIn(f"opened its draft store on {CREATED_PAD}", output)
+
+    def test_runs_after_the_lifecycle_journey_when_both_are_requested(self):
+        sleep, commands = self.run_main(self.app(), lifecycle=True, unusable_storage=True)
+        actions = self.owned(commands, CREATED_PHONE)
+        background = actions.index(("launch", CREATED_PHONE, SMOKE.BACKGROUND_BUNDLE_ID))
+        container = actions.index(("get_app_container", CREATED_PHONE, SMOKE.APP_BUNDLE_ID, "data"))
+        self.assertLess(background, container)
+        self.assertEqual(sleep.call_count, 2 * 3)
+        self.assertIn("Lifecycle: relaunch after termination", self.stdout.getvalue())
+        self.assertIn("Unusable storage: relaunch after recovery", self.stdout.getvalue())
+
+    def assert_fails_on_phone(self, app, message):
+        observed = []
+        with patch.object(SMOKE.time, "sleep"), \
+                self.commands(app.effect(self.completed),
+                              snapshot_effect=lambda udid, phase: observed.append((udid, phase))) as mocked, \
+                self.assertRaisesRegex(ValueError, message):
+            SMOKE.main(unusable_storage=True)
+        commands = [c.args[0] for c in mocked.call_args_list]
+        actions = [args[0] for args in self.owned(commands, CREATED_PHONE)]
+        self.assertEqual(actions[-4:], ["get_app_container", "spawn", "shutdown", "delete"])
+        self.assertEqual(observed[-1], (CREATED_PHONE, "unusable-storage-failed"))
+        self.assertEqual(self.owned(commands, CREATED_PAD), [])
+
+    def test_app_that_exits_with_unusable_storage_fails(self):
+        self.assert_fails_on_phone(self.app(survives_blocked=False),
+                                   "process 102 did not stay running with unusable local storage; "
+                                   "launching again started process 103")
+
+    def test_app_that_rewrites_the_blocking_item_fails(self):
+        self.assert_fails_on_phone(self.app(keeps_blocking_item=False),
+                                   "changed the unusable local storage item")
+
+    def test_app_that_does_not_reopen_its_store_after_recovery_fails(self):
+        app = self.app()
+
+        def stop_opening(original):
+            def run(args, **kwargs):
+                if args[2] == "get_app_container" and args[5] == "data":
+                    app.opens_store = False
+                    # Recovery restores the folder; remove the store it held.
+                    os.remove(os.path.join(app.drafts(args[3]), SMOKE.DRAFTS_STORE_NAME))
+                return original(args, **kwargs)
+            return run
+        observed = []
+        with patch.object(SMOKE.time, "sleep"), \
+                self.commands(stop_opening(app.effect(self.completed)),
+                              snapshot_effect=lambda udid, phase: observed.append((udid, phase))), \
+                self.assertRaisesRegex(ValueError, "did not open its local draft store after recovery"):
+            SMOKE.main(unusable_storage=True)
+        self.assertEqual(observed[-1], (CREATED_PHONE, "unusable-storage-failed"))
+
+    def test_unusable_data_container_reports_fail_before_any_file_change(self):
+        for container in ("", "relative/path", "/nonexistent/pick-your-ai-smoke", "/tmp\n/tmp"):
+            with self.subTest(container=container):
+                app = self.app()
+                base = app.effect(self.completed)
+
+                def run(args, **kwargs):
+                    if args[2] == "get_app_container" and args[5] == "data":
+                        return subprocess.CompletedProcess(args, 0, container, "")
+                    return base(args, **kwargs)
+                with patch.object(SMOKE.time, "sleep"), self.commands(run), \
+                        self.assertRaisesRegex(ValueError, "usable data container"):
+                    SMOKE.main(unusable_storage=True)
+                self.assertTrue(os.path.isdir(app.drafts(CREATED_PHONE)))
+
+    def test_command_line_opts_in_explicitly(self):
+        self.assertFalse(SMOKE.parse_arguments([]).unusable_storage)
+        self.assertTrue(SMOKE.parse_arguments(["--unusable-storage"]).unusable_storage)
+        both = SMOKE.parse_arguments(["--lifecycle", "--unusable-storage"])
+        self.assertTrue(both.lifecycle and both.unusable_storage)
 
 
 if __name__ == "__main__":

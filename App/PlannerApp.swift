@@ -29,7 +29,7 @@ struct PlannerApp: App {
         WindowGroup {
             Group {
                 if let store {
-                    DraftLibraryView(store: store)
+                    PlannerRootView(store: store)
                 } else {
                     ContentUnavailableView {
                         Label("Local Storage Unavailable", systemImage: "externaldrive.badge.exclamationmark")
