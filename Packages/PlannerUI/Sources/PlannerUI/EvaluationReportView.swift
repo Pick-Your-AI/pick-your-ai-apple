@@ -22,7 +22,10 @@ public struct EvaluationReportView: View {
 
     public var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 20) {
+            // A plain stack lays out every finding, so VoiceOver, the findings
+            // rotor and UI automation reach each one at any width. A lazy stack
+            // left the first finding unreachable at a 375-point iPhone width.
+            VStack(alignment: .leading, spacing: 20) {
                 Text("Evaluation report").font(.title2).accessibilityAddTraits(.isHeader)
                 Text(verbatim: "Reported compatibility: \(report.result.rawValue)")
                 Text(verbatim: "Reported readiness: \(report.deploymentReadiness.rawValue)")
@@ -45,8 +48,7 @@ public struct EvaluationReportView: View {
                     EvaluationFindingView(finding: report.findings[index], explanation: explanations.explanations[index],
                                           index: index, openSetting: openSetting)
                         .accessibilityIdentifier("evaluation-finding-\(index)")
-                        // Rotor entries find the finding by this scroll identity, so
-                        // the lazy stack lays the row out as before.
+                        // Rotor entries find the finding by this scroll identity.
                         .id(index)
                 }
             }
