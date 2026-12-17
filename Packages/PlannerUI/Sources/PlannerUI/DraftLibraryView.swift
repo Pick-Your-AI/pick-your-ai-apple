@@ -429,8 +429,8 @@ public struct DraftLibraryView: View {
 
     private var saveStatusTone: PlannerStatusTone {
         if model.dirty { return .incomplete }
-        if model.status.hasPrefix("Not ") { return .critical }
-        return .verified
+        if model.lastSaveFailed { return .critical }
+        return .checked
     }
 
     private func requestDiscard(for action: PendingDiscardAction) {
