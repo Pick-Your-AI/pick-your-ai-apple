@@ -3,6 +3,7 @@ import PlannerData
 
 public struct DraftLibraryView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
     @StateObject private var model: DraftLibraryModel
     @SceneStorage("localDraftSelection") private var restoredID = ""
     @State private var pendingDelete: DraftRecord?
@@ -18,7 +19,7 @@ public struct DraftLibraryView: View {
                 }
                 if let notice = model.notice { Text(notice).foregroundStyle(.red).accessibilityIdentifier("operationNotice") }
                 if model.unreadableCount > 0 {
-                    Text("\(model.unreadableCount) unreadable drafts were preserved in storage. They have not been deleted.")
+                    Text(verbatim: PlannerPresentationLocale(locale).text(.unreadableDraftsPreserved, count: model.unreadableCount))
                         .accessibilityIdentifier("corruptionNotice")
                 }
                 Section("Drafts") {
@@ -88,7 +89,7 @@ public struct DraftLibraryView: View {
                         Button("Older revisions") { Task { await model.loadHistory(offset: model.historyOffset + DraftLibraryModel.pageSize) } }
                     }
                     if model.unreadableRevisions > 0 {
-                        Text("\(model.unreadableRevisions) unreadable revisions were preserved.")
+                        Text(verbatim: PlannerPresentationLocale(locale).text(.unreadableRevisionsPreserved, count: model.unreadableRevisions))
                     }
                     ForEach(model.revisions, id: \.revision) { revision in
                         VStack(alignment: .leading) {
