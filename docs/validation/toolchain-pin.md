@@ -117,7 +117,19 @@ app's preview/staging/production configuration. The two passing native model tes
 lifecycle-save calls; they do not reproduce an operating-system background event.
 
 Actual app background/foreground, cancellation and invalid app-environment
-journeys are not evidenced by this receipt. Existing #27/#28/#29 and cumulative
+journeys are not evidenced by this receipt. The native simulator job now runs the
+[smoke runner](../../App/scripts/simulator-smoke.py) with `--lifecycle`: on each
+owned iPhone and iPad simulator it backgrounds the app, requires the resumed launch
+to report the cold-start process, then requires a new process after termination and
+relaunch. That covers process survival through a background/foreground cycle once a
+native run of it passes; it is not evidence until that run's log is reviewed, and
+it does not cover cancellation or invalid app-environment configuration. The same job
+also passes `--unusable-storage`: it replaces the app's local drafts folder with a
+file, requires the app to keep running and leave that file byte-for-byte unchanged,
+then restores the folder and requires a new process that opens its draft store. That
+covers the app's only current runtime configuration, local storage, once a reviewed
+native run passes. It does not read the screen, and it does not cover preview,
+staging or production environment configuration or user cancellation. Existing #27/#28/#29 and cumulative
 editor work can supply the corresponding artifacts once executed and accepted, but
 their presence is not an acceptance waiver for #26. Keep #26 open until these
 named checks have evidence or a recorded applicable receiving scope disposition.

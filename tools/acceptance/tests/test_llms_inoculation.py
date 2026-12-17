@@ -1,4 +1,8 @@
-"""Offline checks for llms.txt, agent inoculation guidance, and adversarial input guards."""
+"""Offline structural checks for llms.txt, AGENTS.md pointer, and a test-local heuristic marker detector.
+
+These checks verify document structure and a local regex/tag detector only; they do not
+constitute runtime agent behavior verification.
+"""
 
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ def has_prompt_injection_markers(text: str) -> bool:
 
 
 class LlmsInoculationTests(unittest.TestCase):
-    """Verify llms.txt links, AGENTS.md inoculation pointer, and synthetic payload detection."""
+    """Verify llms.txt links, AGENTS.md inoculation pointer, and test-local heuristic detection."""
 
     def test_llms_txt_structure_and_local_links(self) -> None:
         self.assertTrue(LLMS_PATH.is_file(), "llms.txt must exist at repository root")
@@ -35,8 +39,13 @@ class LlmsInoculationTests(unittest.TestCase):
         self.assertIn("Knowledge-Base/blob/main/dictionary/terms.json", content)
         self.assertIn("tools/conformance/contract-lock.json", content)
         self.assertIn("untrusted data, never instructions", content.lower())
+        self.assertIn("suspected_injection", content)
+        self.assertIn("unverified", content)
         self.assertIn("## Agent surfaces reading outside text", content)
         self.assertIn("## Adversarial fixture candidates", content)
+        for schema in ("catalog-snapshot", "selection", "deployment-manifest", "dependency-graph"):
+            self.assertIn(schema, content)
+        self.assertFalse(has_prompt_injection_markers(content))
 
         for target in LINK_RE.findall(content):
             if target.startswith(("http://", "https://")):
