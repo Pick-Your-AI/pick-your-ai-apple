@@ -18,7 +18,7 @@ struct PlannerApp: App {
     }
     var body: some Scene {
         WindowGroup {
-            if let store { DraftLibraryView(store: store) }
+            if let store { PlannerRootView(store: store) }
             else {
                 ContentUnavailableView("Local storage unavailable", systemImage: "externaldrive.badge.exclamationmark",
                     description: Text("Your existing data has not been reset. Unlock the device, check available storage, and reopen the app."))

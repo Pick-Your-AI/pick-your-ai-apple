@@ -2,7 +2,12 @@
 
 This unsigned iPhone/iPad app composes `PlannerUI` and `PlannerData`. It is a local
 editor, with no catalog, evaluation, snapshot export, account, remote sync or release
-configuration. The reserved `invalid.pickyourai.localpreview` bundle ID is for simulator
+configuration. It opens the [#53 interaction prototype](../docs/proposals/issue-53-information-architecture.md):
+Build, Catalog, Compare and Library sections (tabs on compact widths, a sidebar on
+regular widths) that keep the active stack and offer a one-tap return to it. Catalog
+and Compare are labelled placeholders with no data. The stack editor and its revision
+history live in Build (Build → Revision history); Library actions are disabled, with a
+one-line explanation, while the active stack has unsaved changes. The reserved `invalid.pickyourai.localpreview` bundle ID is for simulator
 use only; it does not allocate a production application identifier or signing team.
 
 The delegated engineering mandate selects SwiftUI/iOS 17 and the local SQLite actor
