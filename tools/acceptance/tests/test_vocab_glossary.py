@@ -78,6 +78,36 @@ class VocabGlossaryTests(unittest.TestCase):
         for label in REQUIRED_AMBIGUOUS_LABELS:
             self.assertIn(f"`{label}`", text)
 
+    def test_core_term_swift_line_anchors_contain_declared_label(self) -> None:
+        text = GLOSSARY_PATH.read_text(encoding="utf-8")
+        core_section = text.split("## Core domain terms", 1)[1].split("## ", 1)[0]
+        checked = 0
+        for line in core_section.splitlines():
+            if not line.startswith("| `term."):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            label = cells[1].strip("`")
+            if not label or not label[0].isupper():
+                continue
+            for target, line_str in LINK_RE.findall(cells[4]):
+                if not target.endswith(".swift") or not line_str:
+                    continue
+                target_lines = (REPO_ROOT / target).read_text(encoding="utf-8").splitlines()
+                anchored_line = target_lines[int(line_str) - 1]
+                self.assertIn(
+                    label,
+                    anchored_line,
+                    f"{target}#L{line_str} must declare `{label}` (got: {anchored_line.strip()})",
+                )
+                checked += 1
+        self.assertGreater(checked, 15)
+
+        source_row = next(
+            row for row in text.splitlines() if row.startswith("| `source` |")
+        )
+        self.assertIn("CatalogItem.swift#L16", source_row)
+        self.assertIn("dataSource", CATALOG_ITEM_PATH.read_text(encoding="utf-8").splitlines()[15])
+
 
 if __name__ == "__main__":
     unittest.main()
