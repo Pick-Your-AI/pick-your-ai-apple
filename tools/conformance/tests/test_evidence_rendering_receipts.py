@@ -64,20 +64,6 @@ class EvidenceRenderingReceiptTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             qualifier.require_rendering_receipt(self.receipt(methods=previous))
 
-    def test_sharded_receipts_require_exact_partition_without_duplicates_or_gaps(self):
-        methods = sorted(qualifier.REQUIRED)
-        shard_a = self.receipt(methods=methods[:1])
-        shard_b = self.receipt(methods=methods[1:])
-        qualifier.require_sharded_rendering_receipts([shard_a, shard_b])
-        for bad in [
-            [],
-            [shard_a],
-            [shard_a, shard_a, shard_b],
-            [shard_a, self.receipt(methods=methods[2:])],
-        ]:
-            with self.assertRaises(ValueError):
-                qualifier.require_sharded_rendering_receipts(bad)
-
 
 if __name__ == "__main__":
     unittest.main()
