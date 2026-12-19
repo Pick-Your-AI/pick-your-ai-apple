@@ -104,7 +104,10 @@ in both normal and optimized Python. These guards use temporary synthetic probe
 processes; the real Swift replay and configured native runs remain separate checks.
 
 Tests cover incomplete drafts, exact-byte locks, stale writes, restoration, scoped
-CRUD, corrupt records in a 503-entry library, migrations, actual `SQLITE_FULL`
+CRUD, corrupt records in a 503-entry library, rename/duplicate/delete beside three
+kinds of corrupt record in a 2,007-entry library across restart with exact-byte
+preservation of unrelated rows ([#80 record](../../docs/acceptance/issue-80-local-build-library.md)),
+migrations, actual `SQLITE_FULL`
 using a page-count limit, failure rollback, and identity retirement. The crash
 probe calls `_exit(73)` after an uncommitted history write, before commit, and during
 migration. A fresh process checks the original durable revision and integrity.

@@ -70,6 +70,16 @@ LOCAL_DRAFT_LOCATION_TESTS = {
     )
 }
 
+DRAFT_LIBRARY_RECOVERY_TESTS = {
+    'DraftLibraryRecoveryTests.' + name for name in (
+        'testRenameDuplicateAndDeleteBesideCorruptRecordsPreserveUnrelatedRowsAcrossRestart',
+        'testOperationsOnCorruptRecordsAreRefusedWithoutChangingStorage',
+        'testFailedOperationsBesideCorruptRecordsRollBackThenRetryAfterRestart',
+        'testPagingAcrossRestartVisitsEveryReadableDraftOnceAndCountsEachCorruptOne',
+        'testCorruptHistoryRevisionDoesNotBlockRenameDuplicateOrDeleteOfItsDraft',
+    )
+}
+
 PENDING_WRITE_TESTS = {
     'PendingBuildWriteStoreTests.' + name for name in (
         'testIntentSurvivesReopenWithExactBodyAndPrecondition',
@@ -221,7 +231,7 @@ def qualify(kind, returncode, output, *, allow_bare_linux=False):
     module = 'PlannerConformanceTests' if wire else 'PlannerDataTests'
     required = set(WIRE_TESTS.values()) if wire else (
         EXISTING_STORAGE_TESTS | PENDING_WRITE_TESTS | PENDING_WRITE_DISPATCH_TESTS
-        | LOCAL_DRAFT_LOCATION_TESTS | set(MIGRATION_TESTS.values()))
+        | LOCAL_DRAFT_LOCATION_TESTS | DRAFT_LIBRARY_RECOVERY_TESTS | set(MIGRATION_TESTS.values()))
     result = suite_results(output, 'All tests', 'passed', module=module, require_module=not allow_bare_linux)
     if returncode != 0 or result is None:
         raise ValueError('A successful complete XCTest session with explicit module identity is required')
