@@ -223,13 +223,23 @@ public enum SourceUsePolicy {
     }
 }
 
-/// Exact frozen synthetic catalog identifiers, not a reserved-prefix heuristic.
-/// Source: research contracts/v1/examples/catalog.json at
+/// Exact frozen synthetic catalog and pricebook identifiers, not a
+/// reserved-prefix heuristic. Catalog source: research
+/// contracts/v1/examples/catalog.json at
 /// 92111483b8d52b1b05152391b2d73e9f59ca2fba, preserved by the frozen import.
+/// Pricebook source: contracts/v1/examples/pricebook.json at
+/// 7acbefbf4e4e700231e88be272bc89e3a73dde15 (SHA-256 716a8488...0c9b46),
+/// pinned by the Core test fixture. Its illustrative rates are not researched
+/// prices, so their snapshot and rate claims cannot be promoted either.
 /// This defense recognizes known fixtures; authentic intake must still prevent
 /// arbitrary synthetic data from being relabeled or assigned new identifiers.
 enum FrozenV1SyntheticSourceIdentities {
-    static let identifiers: Set<String> = [
+    static let pricebookIdentifiers: Set<String> = [
+        "prices.fixture.1",
+        "rate.compute_profile.fixture",
+        "rate.storage.fixture",
+    ]
+    static let catalogIdentifiers: Set<String> = [
         "catalog.fixture.1",
         "cat.workload.fixture",
         "cat.deployment_mode.fixture",
@@ -261,6 +271,7 @@ enum FrozenV1SyntheticSourceIdentities {
         "cat.monitoring_stack.fixture",
         "cat.cost_policy.fixture",
     ]
+    static let identifiers = catalogIdentifiers.union(pricebookIdentifiers)
     static let componentVersions: Set<String> = ["2026.10-demo"]
     static func contains(_ request: SourceUseRequest) -> Bool {
         identifiers.contains(request.sourceID) || identifiers.contains(request.claimID)
