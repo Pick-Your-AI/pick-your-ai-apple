@@ -42,31 +42,43 @@ jobs:
           printf 'APPLE_CONFORMANCE_PYTHON=%s\n' "$conformance_env/bin/python" >> "$GITHUB_ENV"
       - name: Test acceptance-map source preservation and duplicate rejection
         run: |
-          "$APPLE_CONFORMANCE_PYTHON" -m unittest discover -s tools/acceptance/tests -v
-          "$APPLE_CONFORMANCE_PYTHON" -O -m unittest discover -s tools/acceptance/tests -v
+          set -euo pipefail
+          "$APPLE_CONFORMANCE_PYTHON" -m unittest discover -s tools/acceptance/tests -v &
+          pid_std=$!
+          "$APPLE_CONFORMANCE_PYTHON" -O -m unittest discover -s tools/acceptance/tests -v &
+          pid_opt=$!
+          wait "$pid_std"
+          wait "$pid_opt"
       - name: Run frozen reference, vectors and mutation checks
         run: >-
           "$APPLE_CONFORMANCE_PYTHON" tools/conformance/run.py
           --contract-root .canonical-research/contracts/v1
           --output contract-preparation.json
-      - name: Replay shared Swift pricebook vectors against the pinned schema
-        run: '"$APPLE_CONFORMANCE_PYTHON" tools/conformance/pricebook_vectors.py --contract-root .canonical-research/contracts/v1'
-      - name: Replay raw JSON without collapsing repeated keys
-        run: '"$APPLE_CONFORMANCE_PYTHON" tools/conformance/raw_core_vectors.py --contract-root .canonical-research/contracts/v1'
-      - name: Verify identical decoder and rendered evidence inputs
-        run: '"$APPLE_CONFORMANCE_PYTHON" tools/conformance/evidence_vectors.py --contract-root .canonical-research/contracts/v1 --check'
-      - name: Verify the shared wire corpus against the pinned canonical consumer
-        run: '"$APPLE_CONFORMANCE_PYTHON" tools/conformance/cross_client.py --contract-root .canonical-research/contracts/v1 --check'
+      - name: Verify shared vectors and wire corpus in parallel
+        run: |
+          set -euo pipefail
+          "$APPLE_CONFORMANCE_PYTHON" tools/conformance/pricebook_vectors.py --contract-root .canonical-research/contracts/v1 &
+          p1=$!
+          "$APPLE_CONFORMANCE_PYTHON" tools/conformance/raw_core_vectors.py --contract-root .canonical-research/contracts/v1 &
+          p2=$!
+          "$APPLE_CONFORMANCE_PYTHON" tools/conformance/evidence_vectors.py --contract-root .canonical-research/contracts/v1 --check &
+          p3=$!
+          "$APPLE_CONFORMANCE_PYTHON" tools/conformance/cross_client.py --contract-root .canonical-research/contracts/v1 --check &
+          p4=$!
+          "$APPLE_CONFORMANCE_PYTHON" tools/conformance/export_swift_vectors.py \
+            --contract-root .canonical-research/contracts/v1 \
+            --output Packages/PlannerCore/Tests/PlannerCoreTests/Fixtures/evaluation-vectors.json \
+            --check &
+          p5=$!
+          wait "$p1"
+          wait "$p2"
+          wait "$p3"
+          wait "$p4"
+          wait "$p5"
       - name: Test preparation harness failure and recovery
         env:
           CONTRACT_ROOT: .canonical-research/contracts/v1
         run: '"$APPLE_CONFORMANCE_PYTHON" -m unittest discover -s tools/conformance/tests -v'
-      - name: Verify identical Swift vectors and source fixture provenance
-        run: >-
-          "$APPLE_CONFORMANCE_PYTHON" tools/conformance/export_swift_vectors.py
-          --contract-root .canonical-research/contracts/v1
-          --output Packages/PlannerCore/Tests/PlannerCoreTests/Fixtures/evaluation-vectors.json
-          --check
       - name: Retain synthetic preparation evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

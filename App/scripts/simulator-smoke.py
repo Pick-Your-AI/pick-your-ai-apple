@@ -450,14 +450,15 @@ def smoke_destination(device, runtime, family, existing_ids, lifecycle=False,
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
 
 
-def main(lifecycle=False, unusable_storage=False):
+def main(lifecycle=False, unusable_storage=False, families=None):
     inventory = json.loads(run("xcrun", "simctl", "list", "--json"))
     existing_ids = {uuid.UUID(d["udid"]) for devices in inventory["devices"].values() for d in devices}
     runtimes = [r for r in inventory["runtimes"] if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
     if not runtimes:
         raise ValueError("No available iOS simulator runtime")
     runtime = max(runtimes, key=lambda r: tuple(int(v) for v in r["version"].split(".")))
-    for family in ("iPhone", "iPad"):
+    selected_families = tuple(families) if families else ("iPhone", "iPad")
+    for family in selected_families:
         available = [d for d in inventory["devices"].get(runtime["identifier"], [])
                      if d.get("isAvailable") and d["name"].startswith(family)]
         if not available:
@@ -474,13 +475,16 @@ def parse_arguments(argv=None):
                         help="after each cold launch, background, resume and relaunch the app")
     parser.add_argument("--unusable-storage", action="store_true",
                         help="launch with the local drafts folder replaced by a file, then recover")
+    parser.add_argument("--family", action="append", dest="families", choices=("iPhone", "iPad"),
+                        help="restrict smoke checks to the named simulator family (repeatable)")
     return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
     arguments = parse_arguments()
     try:
-        main(lifecycle=arguments.lifecycle, unusable_storage=arguments.unusable_storage)
+        main(lifecycle=arguments.lifecycle, unusable_storage=arguments.unusable_storage,
+             families=arguments.families)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         report(f"Simulator smoke could not complete: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1) from error

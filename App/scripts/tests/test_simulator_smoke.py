@@ -2020,6 +2020,17 @@ class UnusableStorageSmokeTests(unittest.TestCase):
         self.assertTrue(SMOKE.parse_arguments(["--unusable-storage"]).unusable_storage)
         both = SMOKE.parse_arguments(["--lifecycle", "--unusable-storage"])
         self.assertTrue(both.lifecycle and both.unusable_storage)
+        self.assertIsNone(SMOKE.parse_arguments([]).families)
+        self.assertEqual(SMOKE.parse_arguments(["--family", "iPhone"]).families, ["iPhone"])
+        self.assertEqual(SMOKE.parse_arguments(["--family", "iPad"]).families, ["iPad"])
+
+    def test_family_filter_runs_only_selected_simulator_family(self):
+        seen_families = []
+        with patch.object(SMOKE, "smoke_destination",
+                          side_effect=lambda device, runtime, family, existing_ids, **kwargs: seen_families.append(family)), \
+                self.commands(self.completed):
+            SMOKE.main(families=["iPad"])
+        self.assertEqual(seen_families, ["iPad"])
 
 
 if __name__ == "__main__":
