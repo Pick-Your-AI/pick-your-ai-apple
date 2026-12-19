@@ -75,13 +75,10 @@ jobs:
           wait "$p3"
           wait "$p4"
           wait "$p5"
-      - name: Test preparation harness failure and recovery in parallel
+      - name: Test preparation harness failure and recovery
         env:
           CONTRACT_ROOT: .canonical-research/contracts/v1
-        run: |
-          set -euo pipefail
-          find tools/conformance/tests -maxdepth 1 -name 'test_*.py' | sort | \
-            xargs -P "$(nproc)" -n 1 "$APPLE_CONFORMANCE_PYTHON" -m unittest -v
+        run: '"$APPLE_CONFORMANCE_PYTHON" -m unittest discover -s tools/conformance/tests -v'
       - name: Retain synthetic preparation evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
