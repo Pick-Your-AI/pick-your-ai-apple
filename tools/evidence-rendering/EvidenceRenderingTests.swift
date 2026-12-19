@@ -242,6 +242,63 @@ final class EvidenceRenderingTests: XCTestCase {
         }
     }
 
+    func testFindingParticipantOpensItsExactCurrentSettingAndStaleResultsOfferNoLink() throws {
+        let common = ["Reported ruleset: rules.explanation.reported-action", "Reported ruleset version: 2.3.4-draft.1",
+            "rule.explanation.reported-action", "Reported rule outcome: fail", "Severity: warning",
+            "Needs attention: a corrective step is needed before relying on this build.",
+            "Synthetic finding: inspect the recorded inputs for reported-action.",
+            "Reported participant selection 1: sel_z_limit", "Reported participant selection 2: sel_a_model",
+            "Findings that need a corrective step or missing input: 1 of 1", "No setting has been opened."]
+        let unresolved = "Reported participant selection 2 is not a setting in the current build. No setting link is offered."
+        let withheld = "Setting links are withheld: this report is for build build.explanation.fixture revision 7, but the current build is build.explanation.fixture revision 8. Run a new check before changing a setting."
+        let app = launch("finding-navigation")
+        defer { app.terminate() }
+
+        let current = try assertRendered(app, id: "navigation-current", index: 0, total: 2, contains: common + [
+            "Setting links open the current build's settings. Opening a setting does not change it.", unresolved])
+        XCTAssertFalse(current.contains("Setting links are withheld"))
+        XCTAssertFalse(current.contains("Reported rule outcome: pass"))
+        let open = app.buttons["finding-0-participant-1-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "The current participant must offer a setting link.")
+        XCTAssertTrue([open.label, open.title].contains("Open setting: Context limit"),
+                      "label: \(open.label); title: \(open.title)")
+        XCTAssertFalse(app.buttons["finding-0-participant-2-open"].exists,
+                       "A participant that is not a current setting must not offer a link.")
+        reveal(open, in: app)
+        #if os(macOS)
+        open.click()
+        #else
+        open.tap()
+        #endif
+        let opened = app.staticTexts["evidence-harness-opened-setting"]
+        let expected = "Opened setting: Context limit (sel_z_limit), build build.explanation.fixture revision 7"
+        #if os(macOS)
+        let moved = expectation(for: NSPredicate(format: "value == %@", expected), evaluatedWith: opened)
+        #else
+        let moved = expectation(for: NSPredicate(format: "label == %@", expected), evaluatedWith: opened)
+        #endif
+        wait(for: [moved], timeout: 10)
+
+        next(app)
+        let stale = try assertRendered(app, id: "navigation-newer-revision", index: 1, total: 2, contains: common + [withheld])
+        XCTAssertFalse(stale.contains(unresolved))
+        XCTAssertFalse(stale.contains("Setting links open the current build's settings."))
+        XCTAssertFalse(app.buttons["finding-0-participant-1-open"].exists, "A result for another revision must not offer links.")
+        XCTAssertFalse(app.buttons["finding-0-participant-2-open"].exists, "A result for another revision must not offer links.")
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        let report = app.scrollViews.matching(identifier: "evaluation-report").firstMatch
+        for _ in 0..<8 where !element.isHittable {
+            #if os(macOS)
+            report.scroll(byDeltaX: 0, deltaY: 300)
+            #else
+            report.swipeDown(velocity: .slow)
+            #endif
+        }
+        XCTAssertTrue(element.isHittable, "The setting link must be reachable.")
+    }
+
     private func next(_ app: XCUIApplication) {
         let button = app.buttons["evidence-harness-next"]
         XCTAssertTrue(button.isEnabled)
@@ -279,10 +336,14 @@ final class EvidenceRenderingTests: XCTestCase {
         var settled = false
         // Read the real application's static-text elements. Scroll to materialize
         // lazy/offscreen report content; no expected text is sent to the host.
-        for _ in 0..<16 {
+        // The pass bound covers the full report at the 375-point iPhone width,
+        // which also lists each finding's attention line and link availability.
+        for pass in 0..<24 {
             let currentLabels = Set(try content.descendants(matching: .staticText).allElementsBoundByIndex.flatMap {
                 try renderedStaticText($0, file: file, line: line)
             })
+            // Record what each pass saw so a scan that does not settle shows why.
+            print("evidence-scan \(id) pass \(pass): \(currentLabels.sorted())")
             labels.formUnion(currentLabels)
             unchanged = currentLabels == previous ? unchanged + 1 : 0
             previous = currentLabels
