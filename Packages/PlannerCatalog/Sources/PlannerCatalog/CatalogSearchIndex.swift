@@ -7,14 +7,21 @@ public struct CatalogSearchEntry: Equatable, Sendable {
     public let version: String
     public let kind: String
     public let title: String
-    public init(id: String, version: String, kind: String, title: String) {
+    /// Numeric facts the receiver already validated for local value ordering, keyed
+    /// by a caller-chosen field name. A missing key means the value is unknown for
+    /// this entry. It is never read as zero, a default or the worst value.
+    public let sortValues: [String: Decimal]
+    public init(id: String, version: String, kind: String, title: String,
+                sortValues: [String: Decimal] = [:]) {
         self.id = id; self.version = version; self.kind = kind; self.title = title
+        self.sortValues = sortValues
     }
     public static func == (lhs: CatalogSearchEntry, rhs: CatalogSearchEntry) -> Bool {
         lhs.id.utf8.elementsEqual(rhs.id.utf8) &&
         lhs.version.utf8.elementsEqual(rhs.version.utf8) &&
         lhs.kind.utf8.elementsEqual(rhs.kind.utf8) &&
-        lhs.title.utf8.elementsEqual(rhs.title.utf8)
+        lhs.title.utf8.elementsEqual(rhs.title.utf8) &&
+        lhs.sortValues == rhs.sortValues
     }
 }
 
@@ -23,9 +30,17 @@ public enum CatalogSearchError: Error, Equatable, Sendable {
     case immutableIdentityConflict
 }
 
-/// Local display order only. Neither case ranks compatibility, evidence, or price.
+/// Direction for a value sort. Unknown values follow known values in both directions.
+public enum CatalogSortOrder: Equatable, Sendable {
+    case ascending, descending
+}
+
+/// Local display order only. No case ranks compatibility, evidence or suitability.
+/// `.value` orders by one supplied numeric fact; rows without that fact are kept
+/// after every known value and counted in `CatalogSearchPage.unknownValueCount`.
 public enum CatalogSearchSort: Equatable, Sendable {
     case title, kind
+    case value(key: String, order: CatalogSortOrder)
 }
 
 /// Opaque in-process pagination state. It is neither persisted nor accepted from a
@@ -43,6 +58,9 @@ public struct CatalogSearchPage: Sendable {
     public let identity: ArtifactIdentity
     public let entries: [CatalogSearchEntry]
     public let totalCount: Int
+    /// Matching rows whose requested sort value is unknown. Always 0 for `.title`
+    /// and `.kind`. Unknown rows are included in `totalCount`, never dropped.
+    public let unknownValueCount: Int
     public let next: CatalogPageToken?
 }
 
@@ -76,19 +94,16 @@ public actor CatalogSearchIndex {
                   !entry.id.isEmpty && entry.id.utf8.count <= 256 &&
                   !entry.version.isEmpty && entry.version.utf8.count <= 128 &&
                   !entry.kind.isEmpty && entry.kind.utf8.count <= 64 &&
-                  !entry.title.isEmpty && entry.title.utf8.count <= 1_024
+                  !entry.title.isEmpty && entry.title.utf8.count <= 1_024 &&
+                  entry.sortValues.count <= 32 &&
+                  entry.sortValues.allSatisfy { key, value in Self.isValidSortKey(key) && !value.isNaN }
               }), Set(entries.map(EntryKey.init)).count == entries.count else {
             throw CatalogSearchError.invalidSnapshot
         }
         let indexed = entries.map { entry in
             IndexedEntry(entry: entry, search: Self.normalize(entry.title + " " + entry.id + " " + entry.kind),
                          title: Self.normalize(entry.title))
-        }.sorted { a, b in
-            if a.title != b.title { return a.title < b.title }
-            if !a.entry.kind.utf8.elementsEqual(b.entry.kind.utf8) { return Self.textPrecedes(a.entry.kind, b.entry.kind) }
-            if !a.entry.id.utf8.elementsEqual(b.entry.id.utf8) { return Self.textPrecedes(a.entry.id, b.entry.id) }
-            return Self.textPrecedes(a.entry.version, b.entry.version)
-        }
+        }.sorted(by: Self.titleOrderPrecedes)
         if let current = self.identity, current.id == identity.id, current.revision == identity.revision {
             guard current == identity, self.entries.map(\.entry) == indexed.map(\.entry) else {
                 throw CatalogSearchError.immutableIdentityConflict
@@ -111,6 +126,7 @@ public actor CatalogSearchIndex {
               kinds.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 64 }) else {
             throw CatalogSearchError.invalidQuery
         }
+        if case .value(let key, _) = sort, !Self.isValidSortKey(key) { throw CatalogSearchError.invalidQuery }
         guard let identity else { throw CatalogSearchError.snapshotUnavailable }
         let query = Self.normalize(query.trimmingCharacters(in: .whitespacesAndNewlines))
         if let token {
@@ -133,13 +149,40 @@ public actor CatalogSearchIndex {
                 if !a.entry.id.utf8.elementsEqual(b.entry.id.utf8) { return Self.textPrecedes(a.entry.id, b.entry.id) }
                 return Self.textPrecedes(a.entry.version, b.entry.version)
             }
+        case .value(let key, let order):
+            matching = filtered.sorted { a, b in
+                switch (a.entry.sortValues[key], b.entry.sortValues[key]) {
+                case let (lhs?, rhs?) where lhs != rhs:
+                    return order == .ascending ? lhs < rhs : lhs > rhs
+                case (.some, nil): return true  // Known values precede unknown ones.
+                case (nil, .some): return false
+                default: return Self.titleOrderPrecedes(a, b) // Equal or both unknown.
+                }
+            }
+        }
+        let unknownValueCount: Int
+        if case .value(let key, _) = sort {
+            unknownValueCount = filtered.reduce(0) { $0 + ($1.entry.sortValues[key] == nil ? 1 : 0) }
+        } else {
+            unknownValueCount = 0
         }
         let start = token?.offset ?? 0
         let end = min(start + limit, matching.count)
         let next = end < matching.count ? CatalogPageToken(generation: generation, offset: end,
             query: query, kinds: kinds, limit: limit, sort: sort) : nil
         return CatalogSearchPage(identity: identity, entries: matching[start..<end].map(\.entry),
-                                 totalCount: matching.count, next: next)
+                                 totalCount: matching.count, unknownValueCount: unknownValueCount, next: next)
+    }
+
+    private static func titleOrderPrecedes(_ a: IndexedEntry, _ b: IndexedEntry) -> Bool {
+        if a.title != b.title { return a.title < b.title }
+        if !a.entry.kind.utf8.elementsEqual(b.entry.kind.utf8) { return textPrecedes(a.entry.kind, b.entry.kind) }
+        if !a.entry.id.utf8.elementsEqual(b.entry.id.utf8) { return textPrecedes(a.entry.id, b.entry.id) }
+        return textPrecedes(a.entry.version, b.entry.version)
+    }
+
+    private static func isValidSortKey(_ key: String) -> Bool {
+        !key.isEmpty && key.utf8.count <= 64
     }
 
     private static func textPrecedes(_ lhs: String, _ rhs: String) -> Bool {
