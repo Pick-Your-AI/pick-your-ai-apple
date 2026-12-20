@@ -73,6 +73,21 @@ def git_revision(root):
     return completed.stdout.strip()
 
 
+def check_committed_paths(root, revision, manifest):
+    """A clean git status can hide ignored local copies of required files."""
+    names = ['IMPORT_MANIFEST.json', *(entry['path'] for entry in manifest['files'])]
+    required = [(CONTRACT_PATH / name).as_posix() for name in names]
+    try:
+        tree = subprocess.run(
+            ['git', '-C', str(root), 'ls-tree', '-r', '--name-only', '-z', revision, '--', *required],
+            capture_output=True, text=True, check=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError('Cannot inspect the client contract in the reported commit') from error
+    missing = set(required).difference(tree.stdout.split('\0'))
+    if missing:
+        raise ValueError(f'Client commit is missing a required contract file: {min(missing)}')
+
+
 def check_client(root, client):
     """Verify one client's frozen import against Apple's trusted lock."""
     root = Path(root)
@@ -88,6 +103,7 @@ def check_client(root, client):
     if CROSS_CLIENT_LOCK['contractVersion'] != reference.LOCK['contract_version']:
         raise ValueError('Apple cross-client and contract locks disagree on the contract version')
     manifest = reference.verify_source(contract_root)
+    check_committed_paths(root, revision, manifest)
     return {
         'client': client,
         'revision': revision,
