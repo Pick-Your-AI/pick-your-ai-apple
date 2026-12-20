@@ -37,7 +37,7 @@ PINNED_LICENSE_URL = (
     "https://api.github.com/repos/actions/dependency-review-action/contents/LICENSE"
     f"?ref={PINNED_ACTION_COMMIT}"
 )
-BRAND_KIT_COMMIT = "4b841929631bec7aab19488b35b04468fbe83c32"
+BRAND_KIT_COMMIT = "565eda4400e3b813a83e972c481a79468612d6d3"
 BRAND_KIT_WORKFLOW = "Pick-Your-AI/pick-your-ai-brand-kit/.github/workflows/brand-check.yml"
 BRAND_KIT_LICENSE_BLOB = "96d6069d705da7274725f73fc76466ea04ace868"
 BRAND_KIT_LICENSE_SHA256 = "8bde44afd1a29ac8cbedc078d80ebb4bcb8f948a4db413a1757d5eb3b0f776d0"
