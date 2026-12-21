@@ -246,9 +246,13 @@ class GitHub:
         # Older runs and expired logs fall back to a full review.
         try:
             run = self.request(self.path + "/actions/runs/" + run_id)
+            # GitHub associates a target run with the PR head, but a manual
+            # dispatch with the controller revision. The publisher receipt
+            # below must still bind the PR, previous head, base and focus.
+            expected_sha = before if run["event"] == "pull_request_target" else pr["base"]["sha"]
             if (run["conclusion"] != "success" or run["path"] != ".github/workflows/pullfrog-routine.yml"
                     or run["event"] not in {"pull_request_target", "workflow_dispatch"}
-                    or run["head_sha"] != pr["base"]["sha"]):
+                    or run["head_sha"] != expected_sha):
                 return False
             jobs = self.request(self.path + f"/actions/runs/{run_id}/attempts/{int(run['run_attempt'])}/jobs",
                                 {"per_page":100})["jobs"]
