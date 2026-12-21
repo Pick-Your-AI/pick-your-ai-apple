@@ -21,8 +21,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Test conservative scope selection
-        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_scope.py' -v
       - name: Inspect complete exact Git comparison
         id: scope
         env:

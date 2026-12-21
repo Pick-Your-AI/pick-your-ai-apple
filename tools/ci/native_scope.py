@@ -17,17 +17,47 @@ MAX_COMPARISON_BYTES = 4 * 1024 * 1024
 MAX_AUDIT_BYTES = 64 * 1024
 AUDIT_PATH = "tools/ci/native-inputs.json"
 PACKAGE_ROOTS = frozenset(f"Packages/Planner{name}" for name in
-                          ("Core", "Data", "Transfer", "Catalog", "UI"))
+                          ("Core", "Data", "Transfer", "Catalog", "UI", "Conformance"))
 # Include all commands in each job, not just the primary package's imports.
 # Core and UI jobs run EvidenceHarness, which links UI, Core and transitive
-# Data. Transfer tests additionally link Core, Catalog and Data.
+# Data. Transfer also runs the independent Conformance test target.
 JOB_INPUTS = {
     "macos-core": {"Packages/PlannerCore", "Packages/PlannerUI", "Packages/PlannerData"},
     "macos-storage": {"Packages/PlannerData"},
     "macos-transfer": {"Packages/PlannerTransfer", "Packages/PlannerData",
-                       "Packages/PlannerCore", "Packages/PlannerCatalog"},
+                       "Packages/PlannerCore", "Packages/PlannerCatalog",
+                       "Packages/PlannerConformance"},
     "macos-catalog-cache": {"Packages/PlannerCatalog"},
+    "macos-catalog-maintenance": {"Packages/PlannerCatalog", "Packages/PlannerCore",
+                                  "Packages/PlannerData", "Packages/PlannerTransfer"},
     "native-ui": {"Packages/PlannerUI", "Packages/PlannerData", "Packages/PlannerCore"},
+    "submission-sdk": PACKAGE_ROOTS - {"Packages/PlannerConformance"},
+}
+# These workflows do not invoke each other. Only in-place edits can use the
+# owning-workflow rule. A move or removal may change the set of checks.
+NATIVE_WORKFLOWS = {
+    ".github/workflows/swift-core.yml": "macos-core",
+    ".github/workflows/swift-storage.yml": "macos-storage",
+    ".github/workflows/swift-transfer.yml": "macos-transfer",
+    ".github/workflows/catalog-cache.yml": "macos-catalog-cache",
+    ".github/workflows/catalog-maintenance.yml": "macos-catalog-maintenance",
+    ".github/workflows/native-ui.yml": "native-ui",
+    ".github/workflows/submission-sdk.yml": "submission-sdk",
+}
+# Other standalone inputs with a bounded set of consumers. The SDK job runs
+# the whole App script test suite, including the simulator smoke controls.
+SCOPED_INPUTS = {
+    **{path: {job} for path, job in NATIVE_WORKFLOWS.items()},
+    "App/PlannerApp.swift": {"native-ui", "submission-sdk"},
+    "App/scripts/simulator-smoke.py": {"native-ui", "submission-sdk"},
+    "App/scripts/tests/test_simulator_smoke.py": {"native-ui", "submission-sdk"},
+    "tools/storage/crash_replay.py": {"macos-storage"},
+    "tools/storage/pending_write_replay.py": {"macos-storage"},
+    "tools/storage/tests/test_crash_replay.py": {"macos-storage"},
+    "tools/conformance/consumer_receipts.py": {"macos-storage", "macos-transfer"},
+    "tools/conformance/qualify_evidence_rendering.py": {"macos-core", "native-ui"},
+    "tools/evidence-rendering/EvidenceHarnessApp.swift": {"macos-core", "native-ui"},
+    "tools/evidence-rendering/EvidenceRenderingTests.swift": {"macos-core", "native-ui"},
 }
 DEPENDENCIES = {f"{root}/Package.swift" for root in PACKAGE_ROOTS} | {
     "App/Planner.xcodeproj/project.pbxproj",
@@ -36,17 +66,21 @@ DEPENDENCIES = {f"{root}/Package.swift" for root in PACKAGE_ROOTS} | {
 # Audited documentation, not package resources, fixtures or normative validator
 # inputs. Unknown Markdown still allocates native; additions require review.
 DOCUMENTATION_PATHS = {
-    "AGENTS.md", "CONTRIBUTING.md", "README.md",
+    "AGENTS.md", "CONTRIBUTING.md", "README.md", "SUPPORT.md",
     "App/README.md", "App/UI_JOURNEY.md",
     "Packages/PlannerCore/README.md", "Packages/PlannerData/README.md",
     "Packages/PlannerTransfer/README.md", "Packages/PlannerCatalog/README.md",
-    "tools/conformance/README.md",
+    "tools/conformance/README.md", "tools/evidence-rendering/README.md",
     "docs/REPOSITORY_SCOPE.md",
     "docs/acceptance/README.md",
     "docs/acceptance/issue-33-draft-snapshot-boundary.md",
     "docs/acceptance/issue-86-durable-storage.md",
+    "docs/acceptance/issue-122-support-intake.md",
+    "docs/acceptance/issue-38-source-use-matrix.md",
     "docs/proposals/issue-25-acceptance-intake.md",
     "docs/proposals/issue-20-journey-map.md",
+    "docs/proposals/issue-34-api-consumer-intake.md",
+    "docs/proposals/issue-53-information-architecture.md",
     "docs/decisions/research-inputs-20261018.md",
     "docs/decisions/issue-22-platform.md", "docs/decisions/issue-23-services.md",
     "docs/decisions/README.md", "docs/decisions/issue-24-accounts.md",
@@ -56,7 +90,46 @@ DOCUMENTATION_PATHS = {
     "docs/validation/issue-98-data-threats.md", "docs/validation/obsolete-pr-checks.md",
     "docs/validation/runtime-configuration.md", "docs/validation/native-scope.md",
     "docs/validation/issue-113-policy.md", "docs/validation/submission-sdk.md",
+    "docs/validation/analysis-identity.md", "docs/validation/catalog-search-identity.md",
+    "docs/validation/cost-budget-identity.md", "docs/validation/dependency-review.md",
+    "docs/validation/evaluation-json-equality.md", "docs/validation/exact-decimal-presentation.md",
+    "docs/validation/issue-101-privacy.md", "docs/validation/issue-106-network-cache-recovery.md",
+    "docs/validation/issue-107-device-lifecycle-matrix.md",
+    "docs/validation/issue-110-bounded-submission-inputs.md",
+    "docs/validation/issue-116-store-metadata.md",
+    "docs/validation/issue-123-compatibility-maintenance.md",
+    "docs/validation/issue-31-fixture-inventory.md", "docs/validation/issue-68-summary-projection.md",
+    "docs/validation/issue-72-finding-explanations.md", "docs/validation/issue-74-alternatives.md",
+    "docs/validation/module-boundaries.md", "docs/validation/retained-evidence-identity.md",
+    "docs/validation/transfer-graph-optimization.md", "docs/validation/transfer-ruleset-optimization.md",
+    "docs/validation/typing-extensions-license-proof.md", "docs/validation/vector-helper-checks.md",
     "docs/security/local-draft-threat-model.md",
+}
+# These exact files belong to repository presentation, code review and
+# Linux-only checks. Keep the CI selector, shared receipt readers, validation
+# fixtures and any unreviewed path out of this set.
+NON_NATIVE_PATHS = DOCUMENTATION_PATHS | {
+    ".brand-check.yml", ".github/CODEOWNERS", ".github/showcase.yml",
+    ".github/ISSUE_TEMPLATE/apple-bug.yml", ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/ISSUE_TEMPLATE/apple-evidence-correction.yml", ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/scripts/pullfrog_context.py", ".github/scripts/pullfrog_final.py",
+    ".github/scripts/pullfrog_routine.py",
+    ".github/workflows/brand-check.yml", ".github/workflows/contract-preparation.yml",
+    ".github/workflows/dependency-review.yml", ".github/workflows/obsolete-pr-checks.yml",
+    ".github/workflows/pr-closed.yml",
+    ".github/workflows/pullfrog.yml", ".github/workflows/pullfrog-final.yml",
+    ".github/workflows/pullfrog-routine.yml",
+    "assets/PROMPTS.md", "assets/icon.png", "assets/social-preview.png",
+    "docs/images/.showcase.json", "docs/images/banner.png", "docs/images/card.svg",
+    "GLOSSARY.md", "llms.txt", "tools/acceptance/check_map.py",
+    "tools/acceptance/tests/test_check_map.py", "tools/acceptance/tests/test_llms_inoculation.py",
+    "tools/acceptance/tests/test_vocab_glossary.py", "tools/ci/tests/test_obsolete_workflow.py",
+    "tools/conformance/client_locks.py", "tools/conformance/tests/test_client_locks.py",
+    "tools/conformance/tests/test_cross_client.py", "tools/conformance/tests/test_evidence_vectors.py",
+    "tools/conformance/tests/test_consumer_receipts.py",
+    "tools/conformance/tests/test_evidence_rendering_receipts.py",
+    "tools/security/check_dependency_review.py", "tools/security/check_dependency_snapshots.py",
+    "tools/security/tests/test_dependency_snapshots.py", "tools/security/tests/test_pinned_brand_kit_license.py",
 }
 
 
@@ -100,7 +173,7 @@ def read_tree(repo: Path, revision: str) -> dict[str, list[str]]:
 
 
 def repository_inputs(tree: dict[str, list[str]]) -> dict[str, list[str]]:
-    """Pin all non-document leaves outside packages, including absent new paths.
+    """Pin all potential native inputs outside packages, including new paths.
 
     This deliberately includes more than known workflow/helper inputs. A later
     root configuration or attributes file must not silently change the audit's
@@ -108,7 +181,7 @@ def repository_inputs(tree: dict[str, list[str]]) -> dict[str, list[str]]:
     """
     return {path: entry for path, entry in tree.items()
             if entry[1] != "tree" and not package_path(path)
-            and path not in DOCUMENTATION_PATHS and path != AUDIT_PATH}
+            and not (path in NON_NATIVE_PATHS and entry[0] == "100644") and path != AUDIT_PATH}
 
 
 def unique_object(pairs):
@@ -158,21 +231,33 @@ def load_audit(repo: Path, tree: dict[str, list[str]]) -> dict:
     return audit
 
 
-def package_scope(repo: Path, previous: str, tree: dict[str, list[str]], job: str, count: int) -> Scope:
+def audited_scope(repo: Path, previous: str, tree: dict[str, list[str]], job: str,
+                  count: int, package_change: bool) -> Scope:
     if job not in JOB_INPUTS:
         return Scope(True, "No audited native job identity", count)
     audit = load_audit(repo, tree)
-    old_tree = read_tree(repo, previous)
     git(repo, "merge-base", "--is-ancestor", audit["source_revision"], previous)
+    # A previously changed package or helper may have gained a new reader.
+    # Only ignore stand-alone inputs exclusively owned by other workflows,
+    # and retain the stricter full repository comparison for package edits.
+    other_jobs = {path for path, consumers in SCOPED_INPUTS.items()
+                  if not package_change and job not in consumers}
+
+    def relevant(entries):
+        return {path: value for path, value in entries.items() if path not in other_jobs}
+
+    pins = relevant(audit["repository_inputs"])
+    if any(path not in pins for path, consumers in SCOPED_INPUTS.items() if job in consumers):
+        return Scope(True, "Incomplete native workflow or supporting inputs", count)
+    old_tree = read_tree(repo, previous)
     for endpoint in (old_tree, tree):
         if (endpoint.get(AUDIT_PATH) != tree[AUDIT_PATH]
-                or repository_inputs(endpoint) != audit["repository_inputs"]
+                or relevant(repository_inputs(endpoint)) != pins
                 or any(endpoint.get(path) != value for path, value in audit["dependencies"].items())):
             return Scope(True, "Repository inputs or dependency audit changed", count)
-    for endpoint in (old_tree, tree):
         if any(endpoint.get(path) != value for path, value in audit["jobs"][job].items()):
             return Scope(True, "Audited native job inputs changed", count)
-    return Scope(False, "Complete package comparison preserves all audited inputs for " + job, count)
+    return Scope(False, "Exact comparison preserves all audited inputs for " + job, count)
 
 
 def choose(repo: Path, *, event: str, head: str, base: str = "", before: str = "", job: str = "") -> Scope:
@@ -202,6 +287,8 @@ def choose(repo: Path, *, event: str, head: str, base: str = "", before: str = "
         if len(entries) % 2:
             return Scope(True, "Unrecognized comparison format")
         count = len(entries) // 2
+        package_change = False
+        affected = set()
         only_documentation = True
         for index in range(0, len(entries), 2):
             fields = entries[index].split()
@@ -213,14 +300,25 @@ def choose(repo: Path, *, event: str, head: str, base: str = "", before: str = "
                     or any(not SHA.fullmatch(value.decode("ascii")) for value in fields[2:4])):
                 return Scope(True, "Change includes unsupported modes or metadata", count)
             path = entries[index + 1].decode("utf-8", errors="strict")
-            if path not in DOCUMENTATION_PATHS:
-                only_documentation = False
-                if not package_path(path):
-                    return Scope(True, "Change includes inputs outside audited packages", count)
+            if path in DOCUMENTATION_PATHS:
+                continue
+            only_documentation = False
+            if path in NON_NATIVE_PATHS:
+                continue
+            if path in SCOPED_INPUTS and fields[4] == b"M":
+                affected.update(SCOPED_INPUTS[path])
+            elif package_path(path):
+                package_change = True
+            else:
+                return Scope(True, "Change includes inputs outside audited paths", count)
         tree = read_tree(repo, head)
         if only_documentation:
             return Scope(False, "Complete exact comparison contains only regular documentation", count)
-        return package_scope(repo, previous, tree, job, count)
+        if affected and package_change:
+            return Scope(True, "Mixed package and other native changes", count)
+        if job in affected:
+            return Scope(True, "Changed native workflow or supporting input for " + job, count)
+        return audited_scope(repo, previous, tree, job, count, package_change)
     except (OSError, subprocess.SubprocessError, UnicodeError, ValueError, RecursionError):
         return Scope(True, "Exact Git comparison could not be established")
 

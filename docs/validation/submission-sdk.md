@@ -30,11 +30,12 @@ and a fresh observed compatibility result.
 
 The workflow uses pinned checkout and artifact actions, read-only repository
 permission, no persisted Git credentials and no cache restore. Its Ubuntu scope
-job runs the SDK rejection tests and the existing conservative documentation
-comparison. Unknown source/configuration changes still allocate the macOS job;
-manual dispatch always runs it. Same-PR concurrency retires superseded attempts.
-The two explanatory policy/SDK guides join the reviewed documentation allowlist;
-the new JSON pins, Python scripts and workflow remain native inputs. The existing
+job runs the SDK rejection tests and the [audited scope comparison](native-scope.md).
+The SDK job covers its five package trees, both app builds and the App script
+tests. An isolated PlannerConformance edit can skip this job when all its inputs
+match the audit. Unknown changes and manual dispatch always allocate macOS.
+Same-PR concurrency retires superseded attempts. The JSON pins, Python scripts
+and workflow remain native inputs. The existing
 [bounded obsolete-run helper](obsolete-pr-checks.md) also recognizes this exact
 workflow path, preserving current heads, manual runs and reruns under the same
 guards as the other native checks.

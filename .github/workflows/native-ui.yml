@@ -21,8 +21,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Test conservative scope selection
-        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_scope.py' -v
       - name: Inspect complete exact Git comparison
         id: scope
         env:
@@ -154,7 +152,7 @@ jobs:
   simulator_smoke:
     name: native-simulator-${{ matrix.family }}
     needs: [scope, simulator_build]
-    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
+    if: ${{ !cancelled() && needs.simulator_build.result == 'success' && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
     strategy:

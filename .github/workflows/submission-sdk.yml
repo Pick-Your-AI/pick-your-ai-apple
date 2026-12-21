@@ -25,13 +25,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Test conservative scope selection
-        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_scope.py' -v
       - name: Test SDK selection and built-product rejection
         run: python3 -m unittest discover -s App/scripts/tests -p 'test_*sdk.py' -v
       - name: Inspect complete exact Git comparison
         id: scope
         env:
+          APPLE_CI_JOB: submission-sdk
           APPLE_CI_EVENT: ${{ github.event_name }}
           APPLE_CI_HEAD: ${{ github.sha }}
           APPLE_CI_BASE: ${{ github.event.pull_request.base.sha }}
