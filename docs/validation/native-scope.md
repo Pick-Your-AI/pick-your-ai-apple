@@ -19,8 +19,8 @@ preflights keep their own exact comparison and fallback on error.
 | Input | Native allocation |
 | --- | --- |
 | A nonempty complete comparison contains only allowlisted regular documentation files | Skip native and report the documentation decision |
-| Only reviewed presentation, GitHub review or Linux-only inputs change | Skip jobs whose workflows and stand-alone inputs match the audit |
-| In-place edits to reviewed native workflows or stand-alone inputs, optionally with non-native files | Run every consumer and any job whose own workflow or stand-alone inputs have drifted |
+| Only reviewed presentation, GitHub review or Linux-only inputs change | Skip jobs whose audited inputs match at both endpoints |
+| In-place edits to reviewed native workflows or stand-alone inputs, optionally with non-native files | Run every consumer and any job whose audited inputs have drifted |
 | A package comparison, optionally mixed with reviewed non-native files, preserves the job's full audited inputs at both endpoints | Skip that job and report its identity |
 | A job's package tree changed, or differs from its reviewed pin at either endpoint | Run that job |
 | A package and a native workflow or stand-alone input change together, or a surrounding input differs from its pin during a package comparison | Run all native jobs |
@@ -61,9 +61,12 @@ groups the other individually reviewed readers by consumer.
 Update these lists whenever a job gains a new input, including cross-workflow
 reads, indirect fixture reads or new script imports. A skip outside the
 documentation rule requires a tracked audit with an ancestral source revision.
-Earlier edits to a job's workflow or any of its listed readers keep that job
-running until its pins are reviewed again. A malformed or missing audit retains
-native execution. The selector cannot infer a new dependency from source text.
+The selector checks each job's complete package trees, manifests, workflow,
+readers and shared inputs at both endpoints. Earlier edits can introduce new
+readers and keep affected jobs running until their pins are reviewed again.
+For comparisons without package changes, only stand-alone inputs assigned
+exclusively to other jobs are left out of that check. A malformed or missing
+audit retains native execution.
 
 Git's complete NUL-delimited raw comparison retains file modes, deletions and paths
 containing newlines; rename detection and external/text conversion drivers are off.
@@ -379,10 +382,10 @@ tests, all package manifests, resource readers, app project/scheme, workflows an
 transitive inputs. Preserve or conservatively expand the dependency matrix if
 inputs changed. Derive the new object identities from the reviewed Git tree and
 verify the complete surrounding set independently. The audit file is not itself
-a package or allowlisted document: its update, like a selector or workflow change,
+a package or allowlisted document. Its update, like a selector change,
 allocates every native job and must pass its own review and applicable gates.
 
-### Rendering dependency correction without a pin refresh
+### Historical rendering dependency correction
 
 Source inspection at accepted main
 `a3365dac377263aa2595f5d210c0918f1e29b5ab` found three missing job/package
@@ -395,19 +398,16 @@ PlannerData. The Core scope therefore needs UI and Data as well as Core, and
 the UI scope needs Core as well as UI and Data. These inputs are required by
 existing commands, even when the primary package's own test command is unchanged.
 
-The current audit's older manifest, surrounding-input and package pins already
-retain native allocation on current source. No skipped real workflow is claimed.
+The audit at that checkpoint already retained native allocation because of
+older manifest, surrounding-input and package pins.
 The unsafe case is a future refresh that updates object hashes but retains the
 old incomplete job matrix. A new real-Git regression, run against the unchanged
 selector at `a3365dac`, reproduced all three false skips: UI and Data changes
 skipped `macos-core`, and a Core change skipped `native-ui`.
 
-The correction conservatively expands those two required closures. The audit
-adds the same historical Core, Data and UI tree objects already pinned in its
-other job entries. Its source revision `cd098e8e`, all existing object pins,
-dependency entries and surrounding-input entries remain unchanged. **This is
-not a pin refresh and does not authorize new skips for current source.** A later
-refresh still needs the complete independent input review described above.
+That correction expanded the two required closures using the historical Core,
+Data and UI tree objects from other job entries. The source revision stayed
+at `cd098e8e` until the [current refresh](#audit-maintenance).
 
 The two new methods cover rejection of all three legacy closures and six added
 or deleted dependency-resource cases. The independent 25-combination matrix and
@@ -438,7 +438,7 @@ and gives the following native work independent jobs:
 
 | Job | Required work | Job limit |
 | --- | --- | --- |
-| `macos-core-validation` | Existing macOS debug/release Core suites, unsigned Simulator build, both device package suites, intentional-failure proof and semantic mutation checks | 40 minutes |
+| `macos-core-validation` | Existing macOS debug/release Core suites, unsigned Simulator build, both device package suites, intentional-failure proof and semantic mutation checks | 60 minutes |
 | `macos-core-evidence-iphone` | Complete unchanged six-method, 68-scenario evidence renderer and strict receipt qualification on the selected compact iPhone | 40 minutes |
 | `macos-core-evidence-ipad` | Complete unchanged six-method, 68-scenario evidence renderer and strict receipt qualification on the selected iPad | 40 minutes |
 | `macos-core` | Require the scope decision and all three selected results | 5 minutes on Ubuntu |
@@ -468,16 +468,10 @@ mutation controls, intentional failing Swift case and semantic mutation command
 are retained unchanged. The final `macos-core` name therefore cannot succeed
 only because the Core package suites passed while rendering was incomplete.
 
-The logical `macos-core` scope still includes the complete PlannerCore, PlannerUI
-and PlannerData trees. Its selector, 36 regression methods, existing audit pins
-and conservative fallback are unchanged. This is not an input-pin refresh or a
-new skip permission. The workflow change itself is outside the audited package
-roots and requires native work. The retained surrounding-input audit pins an
-older Core workflow; package-only comparisons therefore remain conservative
-until a separately reviewed complete input refresh. No package-skip efficiency
-is claimed for this continuation. The separate exact, allowlisted regular
-documentation-only comparison retains its existing skip rule; that branch does
-not consult the package audit pins.
+The logical `macos-core` scope includes the complete PlannerCore, PlannerUI
+and PlannerData trees. The [current audit](#audit-maintenance) also pins the
+workflow and renderer inputs. The separate regular documentation comparison
+continues to work independently of those pins.
 
 Core evidence retains `swift-core-validation`. The renderer jobs retain distinct
 `swift-core-evidence-iphone` and `swift-core-evidence-ipad` artifacts, each with

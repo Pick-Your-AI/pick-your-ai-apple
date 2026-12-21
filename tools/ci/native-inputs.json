@@ -366,7 +366,7 @@
     "tools/ci/native_scope.py": [
       "100644",
       "blob",
-      "c14cbdcd4903c1e71502cac7cab10918aeafdeb5"
+      "93bd6644adfb2563bb73f684394c2a743adaef68"
     ],
     "tools/ci/retire_obsolete_pr_runs.py": [
       "100644",
@@ -376,7 +376,7 @@
     "tools/ci/tests/test_native_scope.py": [
       "100644",
       "blob",
-      "c1f3cc0de55efcc8a468095de96b33f412173439"
+      "a39471a90215e875b58615725001036ceaf79c8e"
     ],
     "tools/ci/tests/test_retire_obsolete_pr_runs.py": [
       "100644",

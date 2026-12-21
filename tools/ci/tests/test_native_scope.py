@@ -353,6 +353,21 @@ class AuditedPackageScopeTests(unittest.TestCase):
         self.write(".github/workflows/native-ui.yml", "Updated workflow\n")
         self.assertTrue(self.decide("macos-core", before, self.commit()).native_required)
 
+    def test_new_package_or_shared_reader_prevents_a_later_standalone_skip(self):
+        for reader in ("Packages/PlannerCore/Tests/Reader.swift", "tools/conformance/mutations.py",
+                       "Packages/PlannerCore/Package.swift"):
+            for target in ("App/PlannerApp.swift", ".github/scripts/pullfrog_final.py",
+                           ".github/workflows/swift-storage.yml"):
+                with self.subTest(reader=reader, target=target):
+                    self.command("reset", "--hard", self.initial)
+                    self.write(reader, f"Reader now depends on {target}\n")
+                    before = self.commit()
+                    self.write(target, "Revised independently\n")
+                    head = self.commit()
+                    self.assertTrue(self.decide("macos-core", before, head).native_required)
+                    self.assertEqual(self.decide("macos-catalog-cache", before, head).native_required,
+                                     not reader.endswith("Reader.swift"))
+
     def test_all_package_dependency_combinations(self):
         self.assertEqual(set(self.audit["jobs"]), set(scope.JOB_INPUTS))
         for package, affected in self.affected.items():

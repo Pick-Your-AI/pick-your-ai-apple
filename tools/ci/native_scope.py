@@ -237,24 +237,27 @@ def audited_scope(repo: Path, previous: str, tree: dict[str, list[str]], job: st
         return Scope(True, "No audited native job identity", count)
     audit = load_audit(repo, tree)
     git(repo, "merge-base", "--is-ancestor", audit["source_revision"], previous)
-    if not package_change:
-        # The comparison already ruled out changes to this job's readers and
-        # to the audit itself. Check for earlier edits to those readers too.
-        pins = audit["repository_inputs"]
-        for path, consumers in SCOPED_INPUTS.items():
-            if job in consumers and (path not in pins or tree.get(path) != pins[path]):
-                return Scope(True, "Native workflow or supporting input differs from audit", count)
-        return Scope(False, "No edited file feeds the audited inputs for " + job, count)
+    # A previously changed package or helper may have gained a new reader.
+    # Only ignore stand-alone inputs exclusively owned by other workflows,
+    # and retain the stricter full repository comparison for package edits.
+    other_jobs = {path for path, consumers in SCOPED_INPUTS.items()
+                  if not package_change and job not in consumers}
+
+    def relevant(entries):
+        return {path: value for path, value in entries.items() if path not in other_jobs}
+
+    pins = relevant(audit["repository_inputs"])
+    if any(path not in pins for path, consumers in SCOPED_INPUTS.items() if job in consumers):
+        return Scope(True, "Incomplete native workflow or supporting inputs", count)
     old_tree = read_tree(repo, previous)
     for endpoint in (old_tree, tree):
         if (endpoint.get(AUDIT_PATH) != tree[AUDIT_PATH]
-                or repository_inputs(endpoint) != audit["repository_inputs"]
+                or relevant(repository_inputs(endpoint)) != pins
                 or any(endpoint.get(path) != value for path, value in audit["dependencies"].items())):
             return Scope(True, "Repository inputs or dependency audit changed", count)
-    for endpoint in (old_tree, tree):
         if any(endpoint.get(path) != value for path, value in audit["jobs"][job].items()):
             return Scope(True, "Audited native job inputs changed", count)
-    return Scope(False, "Complete package comparison preserves all audited inputs for " + job, count)
+    return Scope(False, "Exact comparison preserves all audited inputs for " + job, count)
 
 
 def choose(repo: Path, *, event: str, head: str, base: str = "", before: str = "", job: str = "") -> Scope:
