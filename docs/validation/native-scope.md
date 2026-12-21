@@ -129,8 +129,8 @@ allocation. No fallback guesses dependencies or accepts a partial file listing.
 
 ### Audit maintenance
 
-The current refresh uses accepted main `63f5ca2405f5f55e0bd7ae9cd6583d3d5901a6bb`
-plus the scheduling changes in this revision. Transfer also runs PlannerConformance
+The current refresh uses accepted main `fe79f0d8a0a71199d51a364199c67cbadcab4cd4`
+plus the simulator evidence changes in this revision. Transfer also runs PlannerConformance
 and checks its wire fixture. Catalog maintenance archives and builds the four
 packages in its row. Submission SDK tests five packages and builds the app, whose
 UI and Data dependencies are in that set. Review all manifests, scripts, archive
@@ -143,6 +143,22 @@ aggregate still requires the build and both families. The intentional Swift
 failure probe copies the manifest, sources and tests into a temporary directory
 and removes it on exit, leaving generated products and result bundles behind.
 The negative assertion and retained log are unchanged.
+
+### Simulator evidence on partial reruns
+
+[Main run 50704918641](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/50704918641)
+retained a failed iPad log from attempt 1 in the combined archive even though
+the iPad passed on attempt 2. The earlier upload had a larger artifact ID.
+The original logs remain separate observations.
+
+Each app archive now identifies its build attempt. Each device uploads a
+separate directory identified by the build attempt, family and smoke attempt.
+The Ubuntu job selects each family's most recent numeric attempt for that
+build and records the choices in `attempts.txt`. It checks the successful
+command markers and required logs before publishing `native-local-drafts-evidence`.
+Incomplete attempts produce separate diagnostic archives. Rerun only failed
+jobs while the one-day build and device artifacts remain available. After
+expiry, rerun the whole workflow to produce a fresh build and both receipts.
 
 ### Earlier audits and delivery evidence
 
