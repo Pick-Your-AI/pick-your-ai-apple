@@ -87,7 +87,6 @@ jobs:
   specialist_a:
     needs: route
     if: needs.route.outputs.role_a != ''
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: &reader-permissions
@@ -120,6 +119,9 @@ jobs:
         run: python3 .github/scripts/pullfrog_routine.py prepare
       - name: Review changed behavior
         id: agent
+        # Only the optional model call may be unavailable. The lead covers
+        # unanswered questions. Preparation and report validation stay strict.
+        continue-on-error: ${{ env.ROLE == 'routine-a' || env.ROLE == 'routine-b' }}
         uses: pullfrog/pullfrog@4aeccc0c8870c753276f7abe6a646b3cec818780 # v0.1.193
         with:
           model: ${{ env.REVIEW_MODEL }}
@@ -133,6 +135,7 @@ jobs:
             {"type":"object","additionalProperties":false,"required":["verdict","findings"],"properties":{"verdict":{"enum":["complete","incomplete"]},"findings":{"type":"array","maxItems":20,"items":{"type":"object","additionalProperties":false,"required":["path","line","severity","impact"],"properties":{"path":{"type":"string","minLength":1,"maxLength":512},"line":{"type":"integer","minimum":0},"severity":{"enum":["P0","P1","P2"]},"impact":{"type":"string","minLength":10,"maxLength":1000}}}}}}
       - name: Verify the read-only tool guard ran
         id: verify
+        if: steps.agent.outcome == 'success'
         env:
           RAW_RESULT: ${{ steps.agent.outputs.result }}
         run: python3 .github/scripts/pullfrog_routine.py compact
@@ -140,7 +143,6 @@ jobs:
   specialist_b:
     needs: route
     if: needs.route.outputs.role_b != ''
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: *reader-permissions
