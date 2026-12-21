@@ -163,6 +163,8 @@ jobs:
     timeout-minutes: 25
     permissions: *reader-permissions
     env:
+      # Run the lead even when a specialist has no output. Failed preparation
+      # or validation still leaves a failing check on the specialist job.
       ROLE: routine-lead
       REVIEW_LANE: lead
       REVIEW_MODEL: deepseek/deepseek-flash
