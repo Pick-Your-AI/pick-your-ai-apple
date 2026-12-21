@@ -4,21 +4,27 @@ This is a bounded scheduling contribution to [Apple #30](https://github.com/Pick
 The existing [contributor gates](../../CONTRIBUTING.md) assign documentation changes
 whitespace, links and scope/reference review. Rebuilding unrelated Swift packages
 for each receipt or isolated package change consumes native capacity needed by
-actual app changes. The selector preserves the documentation rule and adds a
-conservative, explicitly pinned proof for unchanged package jobs.
+actual app changes. The selector compares the exact change with reviewed inputs
+before scheduling each of the seven native workflows.
 
 ## Exact scope decision
 
 The native/package workflows still trigger on the same pull-request events
-and main pushes. A read-only Ubuntu job runs the scope regressions and
-[`native_scope.py`](../../tools/ci/native_scope.py) before allocating macOS:
+and main pushes. Each read-only Ubuntu preflight runs
+[`native_scope.py`](../../tools/ci/native_scope.py) before allocating macOS.
+Swift Core runs the shared regression suite once per event, even when the
+renderers will skip. Its scope check reports failures independently. The other
+preflights keep their own exact comparison and fallback on error.
 
 | Input | Native allocation |
 | --- | --- |
-| A nonempty complete comparison contains only allowlisted regular documentation files | Skip the native job; report the explicit documentation decision |
-| A complete regular package-only comparison, optionally mixed with allowlisted documentation, preserves the job's full audited inputs at both endpoints | Skip that job; report the exact job identity and audited-input decision |
+| A nonempty complete comparison contains only allowlisted regular documentation files | Skip native and report the documentation decision |
+| Only reviewed presentation, GitHub review or Linux-only inputs change | Skip jobs whose workflows and stand-alone inputs match the audit |
+| In-place edits to reviewed native workflows or stand-alone inputs, optionally with non-native files | Run every consumer and any job whose own workflow or stand-alone inputs have drifted |
+| A package comparison, optionally mixed with reviewed non-native files, preserves the job's full audited inputs at both endpoints | Skip that job and report its identity |
 | A job's package tree changed, or differs from its reviewed pin at either endpoint | Run that job |
-| A dependency manifest, surrounding repository input, audit record, project, workflow, external script or unknown path changed or differs from its pin | Run all native jobs |
+| A package and a native workflow or stand-alone input change together, or a surrounding input differs from its pin during a package comparison | Run all native jobs |
+| A manifest, audit record, selector, project, unclassified script or unknown path changes, or a scoped workflow or stand-alone input is added or removed | Run all native jobs |
 | Source renamed to a documentation filename, executable documentation, any symlink/submodule in the head tree | Run native |
 | Empty comparison, unsupported event, unavailable/mismatched identity, divergent push, malformed/oversized data or Git failure | Run native |
 | Preflight job fails or does not produce the explicit `false` result | Run native; the failed preflight remains visible |
@@ -39,6 +45,26 @@ Markdown, including files under `docs`, remains a native input until reviewed an
 explicitly added. If an allowed document becomes an executable or native test input,
 remove its exemption in the same change.
 
+The separate `NON_NATIVE_PATHS` list includes exact Pullfrog scripts and workflows,
+repository artwork, templates and selected Linux-only validation files. Acceptance
+and contract preparation still run for those changes. No directory or extension
+is exempt. The `SCOPED_INPUTS` map assigns each native workflow to itself and
+groups the other individually reviewed readers by consumer.
+
+| Edited input | Native consumers |
+| --- | --- |
+| PlannerApp, simulator smoke script or smoke tests | Native UI and submission SDK, which runs the App test suite |
+| Storage replay scripts or their test | Storage |
+| Shared consumer receipt reader | Storage and Transfer |
+| Rendering qualifier, EvidenceHarness app or rendering tests | Core and native UI |
+
+Update these lists whenever a job gains a new input, including cross-workflow
+reads, indirect fixture reads or new script imports. A skip outside the
+documentation rule requires a tracked audit with an ancestral source revision.
+Earlier edits to a job's workflow or any of its listed readers keep that job
+running until its pins are reviewed again. A malformed or missing audit retains
+native execution. The selector cannot infer a new dependency from source text.
+
 Git's complete NUL-delimited raw comparison retains file modes, deletions and paths
 containing newlines; rename detection and external/text conversion drivers are off.
 The selector uses a four-MiB conservative inspection bound and 30-second Git-command
@@ -49,8 +75,8 @@ filter or a paginated API file list to decide that native inputs are unchanged.
 
 ## Audited package inputs
 
-Each of the five package scope steps supplies its native job's literal `APPLE_CI_JOB` name.
-The five existing scope context names retain their historical `documentation scope`
+Each of the seven scope steps supplies its native job's literal `APPLE_CI_JOB` name.
+The existing scope context names retain their historical `documentation scope`
 suffix so no required context disappears. An absent or unknown job identity retains
 the original behavior: only the documentation rule can skip native allocation.
 
@@ -61,9 +87,11 @@ objects for the following dependency closure, including test targets:
 | --- | --- |
 | `macos-core` | `PlannerCore`, `PlannerUI`, `PlannerData` |
 | `macos-storage` | `PlannerData` |
-| `macos-transfer` | `PlannerTransfer`, `PlannerData`, `PlannerCore`, `PlannerCatalog` |
+| `macos-transfer` | `PlannerTransfer`, `PlannerData`, `PlannerCore`, `PlannerCatalog`, `PlannerConformance` |
 | `macos-catalog-cache` | `PlannerCatalog` |
+| `macos-catalog-maintenance` | `PlannerCatalog`, `PlannerCore`, `PlannerData`, `PlannerTransfer` |
 | `native-ui` | `PlannerUI`, `PlannerData`, `PlannerCore` |
+| `submission-sdk` | `PlannerCore`, `PlannerData`, `PlannerTransfer`, `PlannerCatalog`, `PlannerUI` |
 
 These are entire package trees, including sources, tests, fixtures, resources,
 tools and metadata. Transfer's durable boundary test imports PlannerData, and
@@ -78,10 +106,10 @@ changes its own package tree, so that job remains allocated until explicitly
 reviewed again. Source additions, deletions and renames participate in the same
 complete comparison; a filename suffix never hides a test resource.
 
-All five `Package.swift` files and the app's project and shared scheme must also
-match their exact audited objects. In addition, the audit pins **every tracked
-non-document leaf outside the five package roots**, excluding only the audit
-record itself. This includes workflows, the selector and its regressions, app
+All six `Package.swift` files and the app's project and shared scheme must also
+match their exact audited objects. The audit pins every tracked leaf outside
+the six package roots except allowlisted regular non-native files and the audit
+record itself. This includes native workflows, the selector and its regressions, app
 sources/toolchain/scripts, conformance tools, storage replay and root configuration.
 The selector compares the complete set, modes, types and hashes at both endpoints.
 An added root attributes/configuration file cannot escape the audit merely because
@@ -97,6 +125,23 @@ modes, linked trees, non-ASCII/control paths and failed reads retain native
 allocation. No fallback guesses dependencies or accepts a partial file listing.
 
 ### Audit maintenance
+
+The current refresh uses accepted main `63f5ca2405f5f55e0bd7ae9cd6583d3d5901a6bb`
+plus the scheduling changes in this revision. Transfer also runs PlannerConformance
+and checks its wire fixture. Catalog maintenance archives and builds the four
+packages in its row. Submission SDK tests five packages and builds the app, whose
+UI and Data dependencies are in that set. Review all manifests, scripts, archive
+paths, tests and indirect readers before refreshing the pins. Compare the staged
+tree's complete repository inputs, dependency objects and per-job package trees
+against the JSON. Changes to the audit itself always allocate all seven jobs.
+
+The simulator smoke jobs require a successful app build and upload. The
+aggregate still requires the build and both families. The intentional Swift
+failure probe copies the manifest, sources and tests into a temporary directory
+and removes it on exit, leaving generated products and result bundles behind.
+The negative assertion and retained log are unchanged.
+
+### Earlier audits and delivery evidence
 
 The initial package/dependency audit uses accepted source
 `8ca109963bfca3a707b1af8b80aabcd9dd28fd8a`, including the accepted independent
@@ -463,15 +508,16 @@ executed Swift test, SDK build or device journey. No required-check setting or
 repository protection is changed. Future branch-protection setup must include
 meaningful preparation/scope checks and retain the final native check names.
 
-The [36 real-Git regressions](../../tools/ci/tests/test_native_scope.py) cover exact
+The [real-Git regressions](../../tools/ci/tests/test_native_scope.py) cover exact
 PR test merges and main comparisons, a 3,006-file mixed change, source deletion and
 rename, unknown Markdown/fixtures, executable files, indirect symlink/submodule
 inputs, newline paths, invalid identities, divergent history, empty changes and the
-actual CLI output. The package cases exercise all 25 job/package combinations,
+actual CLI output. The package cases exercise all 42 job/package combinations,
 transitive test dependencies, new resources, stale reader changes, both comparison
-endpoints, all seven dependency pins, prior root/workflow/helper drift, corrupted
+endpoints, all eight dependency pins, prior root/workflow/helper drift, corrupted
 and duplicate audit data, input bounds, and committed versus working-copy audit
-identity. They run locally and on each scope preflight. These Python tests do not
+identity. They also check workflow bindings, scoped edits, stale readers and
+mixed inputs. They run locally and in the Swift Core preflight. These Python tests do not
 compile Swift or prove simulator execution.
 
 ### Disposable Git fixture lifetime
@@ -503,10 +549,10 @@ with `--no-detach`, and zero detach regions. Fresh hosted scope results remain
 required for delivery.
 
 That 15-method lifetime receipt belongs to the linked editor checkpoint. The
-selector's current 36-method suite shares the same corrected setup across its original
+selector's current suite shares the same corrected setup across its original
 and audited-package classes; no assertion or cleanup error is suppressed.
 
-This change schedules future runs. It neither cancels existing main/current-head
-runs nor changes [obsolete-run maintenance](obsolete-pr-checks.md). #30's broader
+This selector schedules future runs. [Obsolete-run maintenance](obsolete-pr-checks.md)
+separately protects main and current PR heads. #30's broader
 negative native checks, secret isolation, required-check enforcement, device and
 release acceptance remain separate, and no complete issue closure is claimed.

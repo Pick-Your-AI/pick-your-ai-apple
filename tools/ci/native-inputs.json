@@ -15,6 +15,11 @@
       "blob",
       "1afe2c5ee1eb35e0ce589061dd350c3661a4e46b"
     ],
+    "Packages/PlannerConformance/Package.swift": [
+      "100644",
+      "blob",
+      "c1b2b31cce9b0bfb5928b86de84a60f0a179db1e"
+    ],
     "Packages/PlannerCore/Package.swift": [
       "100644",
       "blob",
@@ -23,17 +28,17 @@
     "Packages/PlannerData/Package.swift": [
       "100644",
       "blob",
-      "2483b357ba014ee573c58670299e415c9bc06016"
+      "a9bb8a236100308f955d61c08478b445b0a5173f"
     ],
     "Packages/PlannerTransfer/Package.swift": [
       "100644",
       "blob",
-      "702d6f7bdd2b9e1ccabe185702c67bb90a1c4763"
+      "7c69d6808ca919ec05bfafab65acea90031a1782"
     ],
     "Packages/PlannerUI/Package.swift": [
       "100644",
       "blob",
-      "93c82cd4483a24db7f56a28c9255ea6731b50876"
+      "76ad2e7109b454663e713cd4fc534c38dbfa6232"
     ]
   },
   "jobs": {
@@ -41,70 +46,124 @@
       "Packages/PlannerCatalog": [
         "040000",
         "tree",
-        "95d4ca5098801a2e8dc35bcf83e25923267b8b5c"
+        "7b5ed8f4b88c20fa5b858cb4670f214664fd465e"
+      ]
+    },
+    "macos-catalog-maintenance": {
+      "Packages/PlannerCatalog": [
+        "040000",
+        "tree",
+        "7b5ed8f4b88c20fa5b858cb4670f214664fd465e"
+      ],
+      "Packages/PlannerCore": [
+        "040000",
+        "tree",
+        "6e802d736fcfa6b6cee52ae6d4163da9eb4edff8"
+      ],
+      "Packages/PlannerData": [
+        "040000",
+        "tree",
+        "e93c789e280237356bf3ee2f01612281aeb9c4e0"
+      ],
+      "Packages/PlannerTransfer": [
+        "040000",
+        "tree",
+        "6d74e685e62c21f530986d6eb10e1e6aae7a8bd2"
       ]
     },
     "macos-core": {
       "Packages/PlannerCore": [
         "040000",
         "tree",
-        "fc954521e1f3378f45c134ff50531c9ad78a954c"
+        "6e802d736fcfa6b6cee52ae6d4163da9eb4edff8"
       ],
       "Packages/PlannerData": [
         "040000",
         "tree",
-        "666417124a7b21b2a2779c9f281950b90cdfa033"
+        "e93c789e280237356bf3ee2f01612281aeb9c4e0"
       ],
       "Packages/PlannerUI": [
         "040000",
         "tree",
-        "799df7059dc278cc3df7522013917e4d6bb72962"
+        "7e953b446426f0f92b819b1b1d4e3d1fdd0464d9"
       ]
     },
     "macos-storage": {
       "Packages/PlannerData": [
         "040000",
         "tree",
-        "666417124a7b21b2a2779c9f281950b90cdfa033"
+        "e93c789e280237356bf3ee2f01612281aeb9c4e0"
       ]
     },
     "macos-transfer": {
       "Packages/PlannerCatalog": [
         "040000",
         "tree",
-        "95d4ca5098801a2e8dc35bcf83e25923267b8b5c"
+        "7b5ed8f4b88c20fa5b858cb4670f214664fd465e"
+      ],
+      "Packages/PlannerConformance": [
+        "040000",
+        "tree",
+        "472099b1938b6ed7882942e2073b1d116250c5a7"
       ],
       "Packages/PlannerCore": [
         "040000",
         "tree",
-        "fc954521e1f3378f45c134ff50531c9ad78a954c"
+        "6e802d736fcfa6b6cee52ae6d4163da9eb4edff8"
       ],
       "Packages/PlannerData": [
         "040000",
         "tree",
-        "666417124a7b21b2a2779c9f281950b90cdfa033"
+        "e93c789e280237356bf3ee2f01612281aeb9c4e0"
       ],
       "Packages/PlannerTransfer": [
         "040000",
         "tree",
-        "494b756c1dc90cfafc79e8cd4943cfddf6741476"
+        "6d74e685e62c21f530986d6eb10e1e6aae7a8bd2"
       ]
     },
     "native-ui": {
       "Packages/PlannerCore": [
         "040000",
         "tree",
-        "fc954521e1f3378f45c134ff50531c9ad78a954c"
+        "6e802d736fcfa6b6cee52ae6d4163da9eb4edff8"
       ],
       "Packages/PlannerData": [
         "040000",
         "tree",
-        "666417124a7b21b2a2779c9f281950b90cdfa033"
+        "e93c789e280237356bf3ee2f01612281aeb9c4e0"
       ],
       "Packages/PlannerUI": [
         "040000",
         "tree",
-        "799df7059dc278cc3df7522013917e4d6bb72962"
+        "7e953b446426f0f92b819b1b1d4e3d1fdd0464d9"
+      ]
+    },
+    "submission-sdk": {
+      "Packages/PlannerCatalog": [
+        "040000",
+        "tree",
+        "7b5ed8f4b88c20fa5b858cb4670f214664fd465e"
+      ],
+      "Packages/PlannerCore": [
+        "040000",
+        "tree",
+        "6e802d736fcfa6b6cee52ae6d4163da9eb4edff8"
+      ],
+      "Packages/PlannerData": [
+        "040000",
+        "tree",
+        "e93c789e280237356bf3ee2f01612281aeb9c4e0"
+      ],
+      "Packages/PlannerTransfer": [
+        "040000",
+        "tree",
+        "6d74e685e62c21f530986d6eb10e1e6aae7a8bd2"
+      ],
+      "Packages/PlannerUI": [
+        "040000",
+        "tree",
+        "7e953b446426f0f92b819b1b1d4e3d1fdd0464d9"
       ]
     }
   },
@@ -114,60 +173,40 @@
       "blob",
       "6313b56c57848efce05faa7aa7e901ccfc2886ea"
     ],
-    ".github/ISSUE_TEMPLATE/config.yml": [
-      "100644",
-      "blob",
-      "6cec88feb36f9e480eb0f56022ef0d3a157353a7"
-    ],
-    ".github/PULL_REQUEST_TEMPLATE.md": [
-      "100644",
-      "blob",
-      "94173d400c79183df57145233bc45d13fa3c8083"
-    ],
     ".github/workflows/catalog-cache.yml": [
       "100644",
       "blob",
-      "af4051cf5f04eb3fb1590a7a829c0535cc1091f1"
+      "dea459dcd80d0d1a7922a71e722537e8b1a86c7a"
     ],
-    ".github/workflows/contract-preparation.yml": [
+    ".github/workflows/catalog-maintenance.yml": [
       "100644",
       "blob",
-      "cb9b12a94e0f142968f4195db9220dfe1bc0108e"
-    ],
-    ".github/workflows/dependency-review.yml": [
-      "100644",
-      "blob",
-      "20d631ec140ce1f560989e60745c41cedcf55377"
+      "01f2594dad3f815673a90cf80f5d2fc6dfc0a37b"
     ],
     ".github/workflows/native-ui.yml": [
       "100644",
       "blob",
-      "5bd9abfd5df84e6be199c7141ac590acef040e05"
-    ],
-    ".github/workflows/obsolete-pr-checks.yml": [
-      "100644",
-      "blob",
-      "58430fc5b56239052bb3a90aa9eb6437245a5e77"
+      "cf7a1a3527eeccd6ca66d19e07f12c2284133d32"
     ],
     ".github/workflows/submission-sdk.yml": [
       "100644",
       "blob",
-      "9f31b6acb024932607e82edf51dfa2d22eb8deec"
+      "6d45115eef5214d0f1f4b316bb487187390a5d13"
     ],
     ".github/workflows/swift-core.yml": [
       "100644",
       "blob",
-      "064e8f7fea0c03d8cad8906173377088c609e830"
+      "7214bfe03914346111c210cfbfbebf4bfd923a73"
     ],
     ".github/workflows/swift-storage.yml": [
       "100644",
       "blob",
-      "96f4a2d5d44d836258ddcf92103bf37b99779d92"
+      "a676067ca3e9c37b55df398fb7380e99cc3dc2df"
     ],
     ".github/workflows/swift-transfer.yml": [
       "100644",
       "blob",
-      "25c1d9e916c428897be8e97eb1f9a32bc3860c1a"
+      "4e29dc454175d1a9afd006fa07b72e950c753ebe"
     ],
     ".gitignore": [
       "100644",
@@ -187,32 +226,37 @@
     "App/PlannerApp.swift": [
       "100644",
       "blob",
-      "eeabd775ccf9814ed8041b5db6840ce15b4b2922"
+      "6b6e273e751737361c86581fda6358e78fbcafd1"
     ],
     "App/scripts/simulator-smoke.py": [
       "100644",
       "blob",
-      "75649e5ac29fe3564d64fdee7ad560d43b3d5ab0"
+      "bd215a3cc774f73fdfd60d3a4510a9818e51cdf4"
     ],
     "App/scripts/submission_sdk.py": [
       "100644",
       "blob",
-      "426adc98a5243a47a360237b242fc15dda3e0e34"
+      "b742535f6f5ee4879ca4616330fed0a1e99c9939"
+    ],
+    "App/scripts/tests/test_simulator_smoke.py": [
+      "100644",
+      "blob",
+      "1f4132c9ce915237a4102df6fade0eed50cf22e9"
     ],
     "App/scripts/tests/test_submission_sdk.py": [
       "100644",
       "blob",
-      "2fcef20fffb6777b6055ec2500e45cc780c5060e"
+      "484db29366dc7cee75c9e32401ecfcf5773277d7"
     ],
     "App/scripts/tests/test_toolchain.py": [
       "100644",
       "blob",
-      "678fbacf5812e27a310d3185cbdc6f361265236a"
+      "0013dd0943fd588eee56294156d77996cbfac07a"
     ],
     "App/scripts/toolchain.py": [
       "100644",
       "blob",
-      "e5cfc15d5a63e8d49a81b71d11e79b24caecc9a9"
+      "b3407bf240e5177966ed94d14cd393926caa1334"
     ],
     "App/submission-sdk.json": [
       "100644",
@@ -259,70 +303,145 @@
       "blob",
       "7245382fca9ef2e0bf01a23b225340585ace6ec4"
     ],
-    "docs/validation/dependency-review.md": [
+    "paseo.json": [
       "100644",
       "blob",
-      "0d8412aaad49b851df4b4de95fd472f7f6891619"
+      "3d531173fedc553d17439f9c9373480b80c61274"
     ],
-    "docs/validation/issue-101-privacy.md": [
+    "tools/catalog-maintenance/Package.swift": [
       "100644",
       "blob",
-      "512d8a8884239e106812aaed8ab9a2ec9c02ba26"
+      "1f73e697f2bca318c52641ef8228d8fbe3f33d97"
     ],
-    "docs/validation/issue-31-fixture-inventory.md": [
+    "tools/catalog-maintenance/README.md": [
       "100644",
       "blob",
-      "36162512ee44d8e00c6cb7f5cbf945d4756ee7de"
+      "b76c3a2be89ce2612cb33e90b790bb2c9b01770e"
     ],
-    "tools/acceptance/check_map.py": [
+    "tools/catalog-maintenance/Sources/MaintenanceDrill/Fixtures/build-a.json": [
       "100644",
       "blob",
-      "513db864409da8415246c17f2847de6a6eb3b9f7"
+      "992a48e428db3ee0be03bfb1f7d8cdef15102e60"
+    ],
+    "tools/catalog-maintenance/Sources/MaintenanceDrill/Fixtures/catalog-a.json": [
+      "100644",
+      "blob",
+      "f13629b2c3a4b3b0447490829602f782664a1d5a"
+    ],
+    "tools/catalog-maintenance/Sources/MaintenanceDrill/Fixtures/catalog-b.json": [
+      "100644",
+      "blob",
+      "02f36a87de0db2cb9a667ef130000d31c62603c3"
+    ],
+    "tools/catalog-maintenance/Sources/MaintenanceDrill/Fixtures/pricebook-a.json": [
+      "100644",
+      "blob",
+      "890db109abd148f1923165e36f1d7c1248a82747"
+    ],
+    "tools/catalog-maintenance/Sources/MaintenanceDrill/Fixtures/pricebook-b.json": [
+      "100644",
+      "blob",
+      "332b4676eedd783951188e9f46cee294712abc3b"
+    ],
+    "tools/catalog-maintenance/Sources/MaintenanceDrill/MaintenanceDrill.swift": [
+      "100644",
+      "blob",
+      "30fb82452dcc63ac0dd2a8b929514616ee965be1"
+    ],
+    "tools/catalog-maintenance/fixture-manifest.json": [
+      "100644",
+      "blob",
+      "c706a1bb087ee7b059237cea36fc04fbdf93dcf2"
+    ],
+    "tools/catalog-maintenance/run.py": [
+      "100644",
+      "blob",
+      "8043d7c305d4b07d55578cd464664d8dbd855051"
+    ],
+    "tools/catalog-maintenance/test_qualification.py": [
+      "100644",
+      "blob",
+      "d2368a6691dc14b882745f888145e7ead511eecf"
     ],
     "tools/ci/native_scope.py": [
       "100644",
       "blob",
-      "b7f2b125e0b67091d6704b07e0f2fa6c078e8495"
+      "c14cbdcd4903c1e71502cac7cab10918aeafdeb5"
     ],
     "tools/ci/retire_obsolete_pr_runs.py": [
       "100644",
       "blob",
-      "90c6b0d360081b33458486f700fdd3e501e7176c"
+      "081c82820a0cc54dfb6ba2cedc3cb57bb29f7c81"
     ],
     "tools/ci/tests/test_native_scope.py": [
       "100644",
       "blob",
-      "6f83b1f2fd46cb82d2bd14c63eea8994eac05d9d"
-    ],
-    "tools/ci/tests/test_obsolete_workflow.py": [
-      "100644",
-      "blob",
-      "7fc19485770fffc2dc2ce0ea0cfe2555d1e3dabf"
+      "c1f3cc0de55efcc8a468095de96b33f412173439"
     ],
     "tools/ci/tests/test_retire_obsolete_pr_runs.py": [
       "100644",
       "blob",
-      "7c71f976fd74d8c47274e71e18ef0da32c92f9aa"
+      "45949551644d9244d0462c00d223e488b25cf4ca"
+    ],
+    "tools/conformance/consumer_receipts.py": [
+      "100644",
+      "blob",
+      "8eb522811b4ec0991de06a16cc4d22a09f263b78"
     ],
     "tools/conformance/contract-lock.json": [
       "100644",
       "blob",
       "5bd7a6b9ef92c1e370c05cd43ce1c7bfff685ab9"
     ],
+    "tools/conformance/cross-client-lock.json": [
+      "100644",
+      "blob",
+      "e4acfd9305fd1aad018829aeff1b3441d991d109"
+    ],
+    "tools/conformance/cross_client.py": [
+      "100644",
+      "blob",
+      "b75e1a1aa98dd1d9e67c3acbc4a5f83307211c85"
+    ],
+    "tools/conformance/environment-lock.md": [
+      "100644",
+      "blob",
+      "d619ccb10334df0f33b0d4fb9d9f4b71237b71ac"
+    ],
+    "tools/conformance/evidence_vectors.py": [
+      "100644",
+      "blob",
+      "6c7284aaa8d3e09534258e5f344dae06543336c8"
+    ],
     "tools/conformance/export_swift_vectors.py": [
       "100644",
       "blob",
-      "c7a8ffcd9d02c9e3fa9f4af8c044e73db4754cf8"
+      "6d00d67ddf030cf96e8816fd38dc77d5e880c4d0"
     ],
     "tools/conformance/pricebook_vectors.py": [
       "100644",
       "blob",
       "45922b56f44d38461ca23e2066fc493302245279"
     ],
+    "tools/conformance/qualify_evidence_rendering.py": [
+      "100644",
+      "blob",
+      "2a2940e55608e70ef420ee57b8a97de3af4eea30"
+    ],
     "tools/conformance/raw_core_vectors.py": [
       "100644",
       "blob",
       "9a0f495f36a5f67f2422b497196ee053e988c62a"
+    ],
+    "tools/conformance/requirements-lock.txt": [
+      "100644",
+      "blob",
+      "e5d907c2a4b7ef8318ba0958763f8235c415ba4b"
+    ],
+    "tools/conformance/requirements-provenance.json": [
+      "100644",
+      "blob",
+      "8b4654d53989cca9ea699d55ce5afdfd9d16e4bd"
     ],
     "tools/conformance/requirements.txt": [
       "100644",
@@ -332,42 +451,72 @@
     "tools/conformance/run.py": [
       "100644",
       "blob",
-      "d43d7ddb0523d5d08eb846eb27b044dc7c2f195b"
+      "9aaeefb7a6984488f5c54d713ab19370dabc7599"
     ],
     "tools/conformance/swift_mutations.py": [
       "100644",
       "blob",
-      "2719a3eb1386b01bcef6353c3e95a55e6ed1ec23"
+      "115b9551aa70204c9b9aa8a25d670db01e22bcd9"
     ],
     "tools/conformance/tests/test_harness.py": [
       "100644",
       "blob",
-      "c8f3f3b3bbc7eea38711e83791f3d4d3f513e5e7"
+      "a1bcbf3f1bc65889a1ea2e4d818180f84d88138c"
+    ],
+    "tools/conformance/tests/test_output_paths.py": [
+      "100644",
+      "blob",
+      "0d6902e6119d9ef0333ee4e5a8217f7611c88647"
+    ],
+    "tools/conformance/tests/test_regular_inputs.py": [
+      "100644",
+      "blob",
+      "7a44492c777bfd3f39485d7fa70bc81c0ddd6dc8"
     ],
     "tools/conformance/tests/test_swift_mutations.py": [
       "100644",
       "blob",
-      "6402d8bb3aca182502d48aa9384f73b566773fae"
+      "6d0930e51e32cdd77c86202f29b428dbe77b724c"
     ],
     "tools/conformance/tests/test_swift_vectors.py": [
       "100644",
       "blob",
       "d483cec08c647acb88167bc43a2c75187cc1c3c5"
     ],
-    "tools/security/check_dependency_review.py": [
+    "tools/conformance/tests/test_verified_snapshot.py": [
       "100644",
       "blob",
-      "83044a966403c9a8d2a01bb9eeaf7c18ae0bee97"
+      "29230784e2315adc5692a2ef0b9ad685efc6719e"
     ],
-    "tools/security/check_dependency_snapshots.py": [
+    "tools/conformance/web_consumer.mjs": [
       "100644",
       "blob",
-      "6f25494c6c15afdf2f5d44d9bdd3d8882341360b"
+      "9d6daef2ff1febddd1e65a4387c06f21715e84f4"
+    ],
+    "tools/evidence-rendering/EvidenceHarness.xcodeproj/project.pbxproj": [
+      "100644",
+      "blob",
+      "3d631cfc4fe260c355791d72130626e639c7cc2d"
+    ],
+    "tools/evidence-rendering/EvidenceHarness.xcodeproj/xcshareddata/xcschemes/EvidenceHarness.xcscheme": [
+      "100644",
+      "blob",
+      "03f9d4ca9bef0d853cd764e6d00634ce859c1a87"
+    ],
+    "tools/evidence-rendering/EvidenceHarnessApp.swift": [
+      "100644",
+      "blob",
+      "b7d0e0196f77aad25b9bbadbdce2b604504db583"
+    ],
+    "tools/evidence-rendering/EvidenceRenderingTests.swift": [
+      "100644",
+      "blob",
+      "8d29c83a61a2397497b984f159c869688f6c13a7"
     ],
     "tools/security/rehearse_dependency_review.py": [
       "100644",
       "blob",
-      "de382772981a46aa769966c21802c38a898dd1bc"
+      "304618a91412c84896b76a47de5e5f21f4e1aaf6"
     ],
     "tools/security/tests/fixtures/dependency-review-action.LICENSE": [
       "100644",
@@ -392,39 +541,59 @@
     "tools/security/tests/fixtures/pinned-transfer-requirements.fixture": [
       "100644",
       "blob",
-      "938c69ecb43b8eda36bee6066e1802f103190ece"
+      "df8c345744f1154e0233b9200a11dd8d905c416c"
+    ],
+    "tools/security/tests/fixtures/typing-extensions-license-classification.json": [
+      "100644",
+      "blob",
+      "5ecd01c1377149cc2fa7dbe20ece798bd6ef6750"
+    ],
+    "tools/security/tests/test_dependency_rehearsal_output.py": [
+      "100644",
+      "blob",
+      "15121bbaaf6ad67ff12e94fbcbda736e29463b34"
     ],
     "tools/security/tests/test_dependency_review.py": [
       "100644",
       "blob",
       "0f9ccefdff42f3b5dc3dd70ec962890161058153"
     ],
-    "tools/security/tests/test_dependency_snapshots.py": [
-      "100644",
-      "blob",
-      "61b25acd799b160d027e75e5279bf05639522b03"
-    ],
     "tools/security/tests/test_pinned_dependency_license.py": [
       "100644",
       "blob",
-      "9fe9aa34c226ecb64e9ea13c26958b56cebd1f3d"
+      "c09e919fde34553a1ce2b496f3c2fed08ed17583"
+    ],
+    "tools/security/tests/test_pinned_license_boundaries.py": [
+      "100644",
+      "blob",
+      "efb845a5fb2946007190c23b2c2269eef6c6b9da"
+    ],
+    "tools/security/tests/test_pinned_python_license.py": [
+      "100644",
+      "blob",
+      "286cfa97ce0eb57812bb9345a6119fb0965e433a"
     ],
     "tools/security/tests/test_pinned_transfer_license.py": [
       "100644",
       "blob",
-      "826b8da970d47fc8c1a53bf2868c5164be353c46"
+      "cfd50fb75d7ce9965daeafeff68ee3604be7054a"
     ],
     "tools/storage/crash_replay.py": [
       "100644",
       "blob",
-      "c031a586a65cda9663241864e92ea823fa5e76aa"
+      "0b99cd6ab12a5b375cbc3c72477912504bf8c5cf"
+    ],
+    "tools/storage/pending_write_replay.py": [
+      "100644",
+      "blob",
+      "81216bbf130e243e750be1a0e3eacd375387bc42"
     ],
     "tools/storage/tests/test_crash_replay.py": [
       "100644",
       "blob",
-      "74266da589ad213dfffc268cee020e093c0b3762"
+      "f4a2877732204721e5b7794f20b158f60dcbb888"
     ]
   },
-  "source_revision": "cd098e8e19f5e4a1d90112379bc8ca089d81ec93",
+  "source_revision": "63f5ca2405f5f55e0bd7ae9cd6583d3d5901a6bb",
   "version": 1
 }

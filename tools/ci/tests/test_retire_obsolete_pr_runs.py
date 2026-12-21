@@ -102,15 +102,18 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("superseded PR head", messages[0])
         self.assertFalse(any("untrusted.example" in path for path, _ in api.calls))
 
-    def test_submission_workflow_keeps_current_manual_and_rerun_checks(self):
-        old, current, manual, rerun = run(), run(101, sha=NEW), run(102), run(103)
-        for candidate in (old, current, manual, rerun):
-            candidate["path"] = ".github/workflows/submission-sdk.yml"
-        manual["event"] = "workflow_dispatch"
-        rerun["run_attempt"] = 2
-        api = FakeAPI([old, current, manual, rerun], [pr()])
-        self.assertEqual(self.execute(api)[0], 1)
-        self.assertEqual(api.cancelled, [f"{cleanup.PREFIX}/actions/runs/100/cancel"])
+    def test_submission_and_catalog_maintenance_keep_current_push_manual_and_rerun_checks(self):
+        for workflow in ("submission-sdk", "catalog-maintenance"):
+            with self.subTest(workflow=workflow):
+                candidates = [
+                    run(), run(101, sha=NEW), dict(run(102), event="workflow_dispatch"),
+                    dict(run(103), run_attempt=2), dict(run(104), event="push"),
+                ]
+                for candidate in candidates:
+                    candidate["path"] = f".github/workflows/{workflow}.yml"
+                api = FakeAPI(candidates, [pr()])
+                self.assertEqual(self.execute(api)[0], 1)
+                self.assertEqual(api.cancelled, [f"{cleanup.PREFIX}/actions/runs/100/cancel"])
 
     def test_compact_github_run_association_needs_no_full_pr_fields(self):
         candidate = run()
@@ -370,6 +373,7 @@ class TransportTests(unittest.TestCase):
         valid = {
             "GITHUB_REPOSITORY": cleanup.REPOSITORY,
             "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "push",
+            "MAINTENANCE_ACTION": "closed", "MAINTENANCE_PR_STATE": "closed", "MAINTENANCE_PR_BASE": "main",
         }
         for key, value in (
             ("GITHUB_REPOSITORY", "other/repo"), ("GITHUB_REF", "refs/heads/candidate"),
@@ -383,38 +387,17 @@ class TransportTests(unittest.TestCase):
                 self.assertEqual(cleanup.main(), 1)
                 client.assert_not_called()
 
-    def test_closed_main_target_context_enters_existing_bounded_helper(self):
-        env = {
-            "GITHUB_REPOSITORY": cleanup.REPOSITORY,
-            "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "pull_request_target",
-            "MAINTENANCE_ACTION": "closed", "MAINTENANCE_PR_STATE": "closed", "MAINTENANCE_PR_BASE": "main",
-        }
-        with patch.dict(cleanup.os.environ, env, clear=True), \
-             patch.object(cleanup.sys, "argv", ["retire", "--apply"]), \
-             patch.object(cleanup, "GitHub") as client, patch.object(cleanup, "retire") as retire:
-            self.assertEqual(cleanup.main(), 0)
-            retire.assert_called_once_with(client.return_value, apply=True)
-
-    def test_target_context_requires_exact_closed_state_action_and_main_base_before_network(self):
-        valid = {
-            "GITHUB_REPOSITORY": cleanup.REPOSITORY,
-            "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "pull_request_target",
-            "MAINTENANCE_ACTION": "closed", "MAINTENANCE_PR_STATE": "closed", "MAINTENANCE_PR_BASE": "main",
-        }
-        for key, rejected in (
-            ("MAINTENANCE_ACTION", "opened"), ("MAINTENANCE_ACTION", "reopened"),
-            ("MAINTENANCE_ACTION", ""), ("MAINTENANCE_PR_STATE", "open"),
-            ("MAINTENANCE_PR_STATE", ""), ("MAINTENANCE_PR_BASE", "integration/signed-candidate"),
-            ("MAINTENANCE_PR_BASE", ""), ("GITHUB_EVENT_NAME", "pull_request"),
-            ("GITHUB_REPOSITORY", "someone/fork"), ("GITHUB_REF", "refs/heads/feature"),
-        ):
-            env = dict(valid)
-            env[key] = rejected
-            with self.subTest(key=key, rejected=rejected), patch.dict(cleanup.os.environ, env, clear=True), \
+    def test_only_trusted_main_events_enter_existing_bounded_helper(self):
+        for event in ("push", "workflow_run", "workflow_dispatch"):
+            env = {
+                "GITHUB_REPOSITORY": cleanup.REPOSITORY,
+                "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": event,
+            }
+            with self.subTest(event=event), patch.dict(cleanup.os.environ, env, clear=True), \
                  patch.object(cleanup.sys, "argv", ["retire", "--apply"]), \
-                 patch.object(cleanup, "GitHub") as client, contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(cleanup.main(), 1)
-                client.assert_not_called()
+                 patch.object(cleanup, "GitHub") as client, patch.object(cleanup, "retire") as retire:
+                self.assertEqual(cleanup.main(), 0)
+                retire.assert_called_once_with(client.return_value, apply=True)
 
 
 if __name__ == "__main__":
