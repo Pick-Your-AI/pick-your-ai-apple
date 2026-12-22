@@ -47,9 +47,13 @@ def positive_seconds(value):
 
 def resolve_probe(probe):
     """Validate native lookup before resolving a caller's executable path."""
-    observed = probe.stat()
+    spelling = os.fspath(probe)
+    require(os.path.basename(spelling) not in ("", os.curdir, os.pardir),
+            "probe must name an executable file, not a directory spelling")
+    path = pathlib.Path(spelling)
+    observed = path.stat()
     require(stat.S_ISREG(observed.st_mode), "probe must be a regular file")
-    resolved = probe.resolve(strict=True)
+    resolved = path.resolve(strict=True)
     require(os.path.samestat(observed, resolved.stat()), "probe identity changed during preflight")
     return resolved
 
@@ -276,6 +280,21 @@ if mode.startswith("crash-") or mode.startswith("commit-"): os._exit(73)
                     self.assertNotIn("PASS:", result.stdout)
                     self.assertFalse(marker.exists(), "invalid selector launched the probe")
 
+    def testInvalidProbeDirectorySuffixesAreRejectedBeforeLaunching(self):
+        probe = self.fake_probe('pathlib.Path(__file__).with_suffix(".started").touch()')
+        marker = probe.with_suffix(".started")
+        for optimized in (False, True):
+            for suffix in ("/", "/.", "//", "/./", "/.."):
+                with self.subTest(optimized=optimized, suffix=suffix):
+                    marker.unlink(missing_ok=True)
+                    result = subprocess.run(
+                        [sys.executable, *(["-O"] if optimized else []), __file__, str(probe) + suffix],
+                        capture_output=True, text=True, timeout=15)
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertNotIn("PASS:", result.stdout)
+                    self.assertIn("not a directory spelling", result.stderr)
+                    self.assertFalse(marker.exists(), "directory-spelled selector launched the probe")
+
     def testValidProbeAliasStillExecutesAllSixCuts(self):
         probe = self.fake_probe()
         alias = probe.parent / "valid-alias"
@@ -307,7 +326,7 @@ if mode.startswith("crash-") or mode.startswith("commit-"): os._exit(73)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("probe", nargs="?", type=pathlib.Path, help="built PendingWriteCrashProbe executable")
+    parser.add_argument("probe", nargs="?", help="built PendingWriteCrashProbe executable")
     parser.add_argument("--timeout-seconds", type=positive_seconds, default=60.0)
     parser.add_argument("--self-test", action="store_true", help="run synthetic portable driver guards only")
     args = parser.parse_args()
