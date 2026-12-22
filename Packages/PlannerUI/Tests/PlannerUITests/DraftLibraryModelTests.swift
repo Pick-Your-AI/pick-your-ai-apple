@@ -312,6 +312,14 @@ extension DraftLibraryModelTests {
         let durable = try await store.read(id: original.id)
         XCTAssertEqual(durable, concurrent)
     }
+    func testOpeningADeletedDraftExplainsItIsGone() async throws {
+        let (_, model, folder) = try fixture()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        await model.open(id: UUID())
+        XCTAssertNil(model.selected)
+        XCTAssertTrue(model.notice?.contains("no longer stored on this device") == true)
+        XCTAssertFalse(model.notice?.contains("Check available storage") == true)
+    }
     func testDirtyNavigationGuardsAndSelectedDeletion() async throws {
         let (_, model, folder) = try fixture()
         defer { try? FileManager.default.removeItem(at: folder) }

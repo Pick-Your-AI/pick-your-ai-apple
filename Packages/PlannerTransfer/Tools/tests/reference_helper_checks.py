@@ -57,7 +57,7 @@ try:
         module.apply_vector({'field': 1}, options['case'])
     else:
         script = root / 'Tools' / options.get('script', 'verify_contract.py')
-        sys.argv = [str(script)]
+        sys.argv = [str(script), *options.get('arguments', [])]
         runpy.run_path(str(script), run_name='__main__')
 finally:
     (root / 'trace.json').write_text(json.dumps({'validator_calls': calls}))
@@ -65,7 +65,7 @@ finally:
 
 
 class ReferenceHelperChecks(unittest.TestCase):
-    def run_copy(self, mode, mutate=None, **options):
+    def run_copy(self, mode, mutate=None, after=None, **options):
         with tempfile.TemporaryDirectory(prefix='apple-reference-helpers-') as directory:
             root = Path(directory)
             (root / 'Tools').mkdir()
@@ -87,6 +87,8 @@ class ReferenceHelperChecks(unittest.TestCase):
                 env=environment, capture_output=True, text=True, timeout=30,
             )
             trace = json.loads((root / 'trace.json').read_text())
+            if after:
+                after(root)
             return result, trace
 
     def require_failure(self, result, diagnostic):

@@ -217,6 +217,49 @@ final class SourceUsePolicyTests: XCTestCase {
         let similar = try request(claim: "cat.model.fixture-reviewed")
         XCTAssertEqual(SourceUsePolicy.assess(similar, rights: [], promotions: []), .denied(.noMatchingRightsDecision))
     }
+    func testFrozenDemoPricebookCannotBePromotedAsResearchedPrices() throws {
+        // The exact identities come from the pinned frozen pricebook bytes, not a
+        // guessed pattern, so a renamed or regenerated fixture fails here.
+        let bytes = try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: "pricebook", withExtension: "json")))
+        let pricebook = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let rates = try XCTUnwrap(pricebook["rates"] as? [[String: Any]])
+        XCTAssertFalse(rates.isEmpty)
+        let snapshotID = try XCTUnwrap(pricebook["id"] as? String)
+        let rateIDs = try rates.map { try XCTUnwrap($0["id"] as? String) }
+        XCTAssertEqual(FrozenV1SyntheticSourceIdentities.pricebookIdentifiers, Set([snapshotID] + rateIDs))
+        for rate in rates {
+            XCTAssertTrue(FrozenV1SyntheticSourceIdentities.catalogIdentifiers.contains(try XCTUnwrap(rate["catalog_item_id"] as? String)))
+            XCTAssertTrue(FrozenV1SyntheticSourceIdentities.componentVersions.contains(try XCTUnwrap(rate["catalog_item_version"] as? String)))
+            let provenance = try XCTUnwrap(rate["provenance"] as? [String: Any])
+            XCTAssertEqual(rate["price_type"] as? String, "estimate")
+            XCTAssertEqual(provenance["notes"] as? String, "Illustrative price, NOT a live market quote.")
+        }
+
+        // Real-data mode: each demo rate relabeled as a researched production
+        // price is rejected even with apparently accepted rights and promotion.
+        for rateID in rateIDs {
+            let relabeled = try request(source: "pricebook.research", claim: rateID, version: "researched-1",
+                                        snapshot: "prices.research", scope: "build-estimate")
+            XCTAssertEqual(try SourceUsePolicy.assess(relabeled, rights: [decision(relabeled)], promotions: [promotion(relabeled)]),
+                           .denied(.syntheticIdentity), rateID)
+        }
+        let demoSnapshot = try request(source: "pricebook.research", claim: "rate.research", version: "researched-1",
+                                       snapshot: snapshotID, scope: "build-estimate")
+        XCTAssertEqual(try SourceUsePolicy.assess(demoSnapshot, rights: [decision(demoSnapshot)], promotions: [promotion(demoSnapshot)]),
+                       .denied(.syntheticIdentity))
+
+        // Preview mode keeps the same fixtures usable, and only as synthetic.
+        let preview = try request(source: "pricebook.fixture", claim: rateIDs[0], version: "2026.10-demo",
+                                  snapshot: snapshotID, scope: "build-estimate", kind: .syntheticFixture)
+        XCTAssertEqual(try SourceUsePolicy.assess(preview, rights: [decision(preview)], promotions: [promotion(preview)]), .syntheticOnly)
+
+        // Still no wildcard: a similar real-looking rate ID needs its own receipts.
+        let similar = try request(claim: "rate.storage.fixture-reviewed", scope: "build-estimate")
+        XCTAssertEqual(SourceUsePolicy.assess(similar, rights: [], promotions: []), .denied(.noMatchingRightsDecision))
+        guard case .authorized = try SourceUsePolicy.assess(similar, rights: [decision(similar)], promotions: [promotion(similar)]) else {
+            return XCTFail("A distinct exact identity with its own receipts must remain authorizable")
+        }
+    }
     func testInvalidIdentityFingerprintRevisionAndDateRejected() throws {
         XCTAssertThrowsError(try request(source: " \n"))
         XCTAssertThrowsError(try request(claim: ""))
