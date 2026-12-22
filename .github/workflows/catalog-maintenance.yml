@@ -13,7 +13,30 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    name: macos-catalog-maintenance documentation scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      native_required: ${{ steps.scope.outputs.native_required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Inspect complete exact Git comparison
+        id: scope
+        env:
+          APPLE_CI_JOB: macos-catalog-maintenance
+          APPLE_CI_EVENT: ${{ github.event_name }}
+          APPLE_CI_HEAD: ${{ github.sha }}
+          APPLE_CI_BASE: ${{ github.event.pull_request.base.sha }}
+          APPLE_CI_BEFORE: ${{ github.event.before }}
+        run: python3 tools/ci/native_scope.py
+
   macos-catalog-maintenance:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
     env:

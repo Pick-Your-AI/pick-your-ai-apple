@@ -40,52 +40,49 @@ class ObsoleteWorkflowTests(unittest.TestCase):
             raise AssertionError("Missing explicit maintenance job guard")
         cls.guard = " ".join(guard.group(1).split())
 
-    def context(self, event="pull_request_target", action="closed", base="main", state="closed"):
+    def context(self, event):
         return {
             "repository": "Pick-Your-AI/pick-your-ai-apple",
             "ref": "refs/heads/main",
             "event_name": event,
-            "event": {"action": action, "pull_request": {"state": state, "base": {"ref": base}}},
+            "event": {},
         }
 
-    def test_only_closed_main_target_events_are_subscribed(self):
-        trigger = re.search(r"^  pull_request_target:\n((?:    [^\n]+\n)+)", self.workflow, re.MULTILINE)
-        self.assertIsNotNone(trigger)
-        self.assertEqual(trigger.group(1).splitlines(), ["    types: [closed]", "    branches: [main]"])
+    def test_closure_signal_is_unprivileged_and_uses_no_pr_inputs(self):
+        signal = WORKFLOW.with_name("pr-closed.yml").read_text()
+        self.assertIn("on:\n  pull_request:\n    types: [closed]\n    branches: [main]\n", signal)
+        self.assertEqual(re.findall(r"(?m)^ *permissions: (.*)$", signal), ["{}"])
+        self.assertNotIn("${{", signal)
+        self.assertNotIn("uses:", signal)
+        self.assertEqual(signal.split("    steps:\n", 1)[1].strip(), '- run: echo "PR closed"')
 
-    def test_closed_main_pr_allows_metadata_maintenance(self):
-        for merged in (False, True):
-            with self.subTest(merged=merged):
-                context = self.context()
-                context["event"]["pull_request"]["merged"] = merged
-                self.assertTrue(evaluate(self.guard, context))
+    def test_only_closure_and_contract_completions_schedule_maintenance(self):
+        self.assertNotIn("pull_request_target", self.workflow)
+        self.assertEqual(self.workflow.count("      - '.github/workflows/pr-closed.yml'"), 2)
+        names = []
+        for source in ("contract-preparation.yml", "pr-closed.yml"):
+            text = WORKFLOW.with_name(source).read_text()
+            names.append(re.search(r"(?m)^name: (.+)$", text).group(1))
+        self.assertIn(f"  workflow_run:\n    workflows: {names!r}\n    types: [completed]\n", self.workflow)
 
-    def test_opened_reopened_and_non_main_closures_are_rejected(self):
-        for context in (
-            self.context(action="opened", state="open"),
-            self.context(action="reopened", state="open"),
-            self.context(state="open"),
-            self.context(base="integration/signed-candidate"),
-            self.context(base=""),
-        ):
-            with self.subTest(context=context):
-                self.assertFalse(evaluate(self.guard, context))
-
-    def test_ordinary_pr_code_cannot_enter_mutation_job(self):
-        for ref in ("refs/pull/12/merge", "refs/heads/main"):
-            context = self.context(event="pull_request")
-            context["ref"] = ref
-            self.assertFalse(evaluate(self.guard, context))
+    def test_closed_pr_metadata_cannot_authorize_either_pr_event(self):
+        for event in ("pull_request", "pull_request_target"):
+            for ref in ("refs/pull/12/merge", "refs/heads/main"):
+                with self.subTest(event=event, ref=ref):
+                    context = self.context(event)
+                    context["ref"] = ref
+                    context["event"] = {
+                        "action": "closed", "pull_request": {"state": "closed", "base": {"ref": "main"}},
+                    }
+                    self.assertFalse(evaluate(self.guard, context))
 
     def test_existing_main_maintenance_events_remain_allowed(self):
         for event in ("push", "workflow_run", "workflow_dispatch"):
             with self.subTest(event=event):
-                context = self.context(event=event)
-                context["event"] = {}
-                self.assertTrue(evaluate(self.guard, context))
+                self.assertTrue(evaluate(self.guard, self.context(event)))
 
     def test_foreign_repositories_and_non_main_refs_are_rejected_for_every_event(self):
-        for event in ("push", "workflow_run", "workflow_dispatch", "pull_request_target"):
+        for event in ("push", "workflow_run", "workflow_dispatch"):
             for key, rejected in (("repository", "someone/fork"), ("ref", "refs/heads/feature"), ("ref", "refs/tags/main")):
                 with self.subTest(event=event, key=key, rejected=rejected):
                     context = self.context(event=event)
@@ -94,8 +91,8 @@ class ObsoleteWorkflowTests(unittest.TestCase):
 
     def test_unknown_or_missing_event_context_is_rejected(self):
         self.assertFalse(evaluate(self.guard, self.context(event="issue_comment")))
-        context = self.context()
-        context["event"] = {}
+        context = self.context("push")
+        del context["event_name"]
         self.assertFalse(evaluate(self.guard, context))
 
     def test_both_jobs_use_only_pinned_checkout_and_immutable_event_sha(self):
@@ -107,8 +104,9 @@ class ObsoleteWorkflowTests(unittest.TestCase):
         self.assertEqual(re.findall(r"(?m)^        run: (.+)$", self.retire),
                          ["python3 tools/ci/retire_obsolete_pr_runs.py --apply"])
         self.assertEqual(set(re.findall(r"\$\{\{\s*([^}]+?)\s*\}\}", self.retire.split("    steps:\n", 1)[1])),
-                         {"github.sha", "github.token", "github.event.action",
-                          "github.event.pull_request.state", "github.event.pull_request.base.ref"})
+                         {"github.sha", "github.token"})
+        self.assertIn("python3 -m unittest discover -s tools/ci/tests -p 'test_*obsolete*.py' -v", self.safety)
+        self.assertIn("    needs: safety-tests", self.retire)
 
     def test_job_permissions_are_explicit_and_minimal(self):
         def permissions(job):

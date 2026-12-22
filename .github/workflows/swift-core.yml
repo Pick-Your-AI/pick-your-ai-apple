@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Test conservative scope selection
+      - name: Test scope selection for all seven native workflows
         run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_scope.py' -v
       - name: Inspect complete exact Git comparison
         id: scope
@@ -123,9 +123,10 @@ jobs:
       - name: Prove a failing Swift test returns failure
         run: |
           set -euo pipefail
-          cp -R . /tmp/planner-core-negative
-          cd /tmp/planner-core-negative
-          rm -rf .build
+          negative=$(mktemp -d "$RUNNER_TEMP/planner-core-negative.XXXXXX")
+          trap 'rm -rf "$negative"' EXIT
+          cp -R Package.swift Sources Tests "$negative/"
+          cd "$negative"
           cat > Tests/PlannerCoreTests/IntentionalFailureTests.swift <<'SWIFT'
           import XCTest
           final class IntentionalFailureTests: XCTestCase {

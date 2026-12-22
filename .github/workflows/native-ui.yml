@@ -21,8 +21,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Test conservative scope selection
-        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_scope.py' -v
+      - name: Check simulator evidence across partial reruns
+        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_evidence.py' -v
       - name: Inspect complete exact Git comparison
         id: scope
         env:
@@ -90,6 +90,8 @@ jobs:
   simulator_build:
     name: native-simulator-build
     needs: scope
+    outputs:
+      attempt: ${{ github.run_attempt }}
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
@@ -138,23 +140,25 @@ jobs:
       - name: Upload unsigned simulator app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-simulator-app
+          name: native-simulator-app-${{ github.run_attempt }}
           path: ${{ runner.temp }}/planner-sim-app.tar
+          if-no-files-found: error
           compression-level: 1
           retention-days: 1
       - name: Retain simulator build evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-local-drafts-evidence-build
+          name: native-parts-${{ github.run_attempt }}-build
           path: |
             .build/native-evidence
+          if-no-files-found: error
           retention-days: 1
 
   simulator_smoke:
     name: native-simulator-${{ matrix.family }}
     needs: [scope, simulator_build]
-    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
+    if: ${{ !cancelled() && needs.simulator_build.result == 'success' && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
     strategy:
@@ -173,7 +177,7 @@ jobs:
       - name: Download unsigned simulator app
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: native-simulator-app
+          name: native-simulator-app-${{ needs.simulator_build.outputs.attempt }}
           path: ${{ runner.temp }}
       - name: Extract unsigned simulator app
         run: |
@@ -187,15 +191,17 @@ jobs:
           xcrun simctl list runtimes | tee ".build/native-evidence/runtimes-${{ matrix.family }}.txt"
       - name: Launch, lifecycle and unusable-storage checks on ${{ matrix.family }} simulator
         run: |
-          set -o pipefail
+          set -euo pipefail
           python3 App/scripts/simulator-smoke.py --family "${{ matrix.family }}" --lifecycle --unusable-storage 2>&1 | tee ".build/native-evidence/launch-${{ matrix.family }}.txt"
+          echo "$GITHUB_RUN_ATTEMPT" > ".build/native-evidence/passed-${{ matrix.family }}.txt"
       - name: Retain ${{ matrix.family }} simulator evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-local-drafts-evidence-${{ matrix.family }}
+          name: native-parts-${{ needs.simulator_build.outputs.attempt }}-${{ matrix.family }}-${{ github.run_attempt }}
           path: |
             .build/native-evidence
+          if-no-files-found: error
           retention-days: 1
 
   simulator:
@@ -209,32 +215,71 @@ jobs:
         if: always()
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          pattern: native-local-drafts-evidence-*
-          path: .build/native-evidence
-          merge-multiple: true
+          pattern: native-parts-${{ needs.simulator_build.outputs.attempt }}-*
+          path: .build/native-parts
+          merge-multiple: false
       - name: Combine runtime and launch logs
+        id: assemble
         if: always()
+        env:
+          BUILD_ATTEMPT: ${{ needs.simulator_build.outputs.attempt }}
         run: |
           set -euo pipefail
-          mkdir -p .build/native-evidence
+          # Artifact IDs can decrease on a rerun. Match the exact app build
+          # and choose the newest attempt per family, including retained jobs.
+          [[ "$BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ && "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          prefix=".build/native-parts/native-parts-$BUILD_ATTEMPT"
+          out=.build/native-evidence
+          mkdir -p "$out"
+          # A lone artifact is extracted directly into the download path.
+          # Preserve it for diagnosis if the build failed before smoke tests.
+          if [[ ! -d "$prefix-build" ]]; then
+            cp -R .build/native-parts/. "$out/"
+            echo "Missing complete simulator build and device evidence" >&2
+            exit 1
+          fi
+          cp -R "$prefix-build/." "$out/"
+          echo "build=$BUILD_ATTEMPT" > "$out/attempts.txt"
+          complete=1
           for family in iPhone iPad; do
-            if [ -f ".build/native-evidence/runtimes-$family.txt" ]; then
-              printf '=== %s ===\n' "$family" >> .build/native-evidence/runtimes.txt
-              cat ".build/native-evidence/runtimes-$family.txt" >> .build/native-evidence/runtimes.txt
-            fi
-            if [ -f ".build/native-evidence/launch-$family.txt" ]; then
-              printf '=== %s ===\n' "$family" >> .build/native-evidence/launch.txt
-              cat ".build/native-evidence/launch-$family.txt" >> .build/native-evidence/launch.txt
+            for ((attempt=GITHUB_RUN_ATTEMPT; attempt>=BUILD_ATTEMPT; attempt--)); do
+              part="$prefix-$family-$attempt"
+              [[ -d "$part" ]] || continue
+              echo "$family=$attempt" >> "$out/attempts.txt"
+              cp -R "$part/." "$out/"
+              if ! cmp -s <(printf '%s\n' "$attempt") "$part/passed-$family.txt"; then
+                echo "Missing or mismatched $family success marker for attempt $attempt" >&2
+                complete=0
+              fi
+              for log in runtimes launch; do
+                if [[ -s "$part/$log-$family.txt" ]]; then
+                  printf '=== %s ===\n' "$family" >> "$out/$log.txt"
+                  cat "$part/$log-$family.txt" >> "$out/$log.txt"
+                else
+                  complete=0
+                fi
+              done
+              break
+            done
+            if ((attempt < BUILD_ATTEMPT)); then
+              echo "No matching simulator logs for $family" >&2
+              complete=0
             fi
           done
+          test -s "$prefix-build/simulator-product.json"
+          test -s "$prefix-build/model-tests.txt"
+          test "$complete" = 1
       - name: Retain combined native evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-local-drafts-evidence
+          name: >-
+            ${{ job.status == 'success' && steps.assemble.outcome == 'success' &&
+            needs.simulator_build.result == 'success' && needs.simulator_smoke.result == 'success' &&
+            'native-local-drafts-evidence' || format('native-diagnostics-{0}', github.run_attempt) }}
           path: |
             .build/native-evidence
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
       - name: Require simulator build and both device families to succeed
         env:
