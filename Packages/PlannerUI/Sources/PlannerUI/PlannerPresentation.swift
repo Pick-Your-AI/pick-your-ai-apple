@@ -102,7 +102,8 @@ public struct PlannerPresentationLocale: Sendable {
         let missing = "\u{0}missing"
         let format = bundle.localizedString(forKey: notice.rawValue, value: missing, table: Self.table)
         guard format != missing else { return fallback }
-        return String(format: format, locale: locale, value, formatted)
+        // The tables declare the selector as `lld`, so pass a 64-bit value.
+        return String(format: format, locale: locale, Int64(value), formatted)
     }
 
     // MARK: Units

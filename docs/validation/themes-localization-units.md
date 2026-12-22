@@ -41,10 +41,11 @@ evidence.
 
 ## Still open under #58
 
-- Where a person changes the appearance choice. The choice and the modifier exist,
-  but placing a setting depends on the information architecture in
-  [#53](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/53) and the
-  brand palette in [PR #476](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/476).
+- Where a person changes the appearance choice. The choice and the modifier exist.
+  The planner shell from [#53](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/53)
+  (merged in [PR #524](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/524))
+  and the brand palette from [PR #476](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/476)
+  are now on main, so a follow-up can place the setting in that shell.
 - Localizing the rest of the app's copy (most screens still use English source
   strings) and any extra market or language launch, which stays conditional on
   [#129](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/129).
