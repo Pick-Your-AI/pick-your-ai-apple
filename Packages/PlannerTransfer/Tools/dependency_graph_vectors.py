@@ -6,18 +6,70 @@ Python and Swift consume the same compact mutations and record client subsets.
 import argparse
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
+import stat
+import tempfile
 from contract_checks import require
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCES = ROOT / 'Sources/PlannerTransfer/Resources'
 FIXTURES = ROOT / 'Tests/PlannerTransferTests/Fixtures'
 OUTPUT = FIXTURES / 'dependency-graph-conformance.json'
+INPUT_LIMIT = 2 * 1024 * 1024
+
+
+def read_regular(path, limit=INPUT_LIMIT):
+    """Read bounded text from an opened regular file; never wait on a FIFO or follow a link."""
+    flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    descriptor = os.open(path, flags)
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            raise ValueError(f'Graph input must be a regular file of at most {limit} bytes: {path.name}')
+        with os.fdopen(descriptor, 'rb', closefd=False) as stream:
+            data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError(f'Graph input must be a regular file of at most {limit} bytes: {path.name}')
+        return data.decode('utf-8')
+    finally:
+        os.close(descriptor)
+
+
+def write_output(path, text):
+    """Stage complete bytes, then replace only a regular or missing output entry."""
+    def admitted():
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return None
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f'Graph vectors output must be a regular file: {path.name}')
+        return info
+
+    before = admitted()
+    data = text.encode('utf-8')
+    descriptor, staged = tempfile.mkstemp(prefix='.dependency-graph-', suffix='.tmp', dir=path.parent)
+    try:
+        with os.fdopen(descriptor, 'wb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if before is not None:
+            os.chmod(staged, stat.S_IMODE(before.st_mode))
+        after = admitted()
+        if (before is None) != (after is None) or (
+                before is not None and (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino)):
+            raise ValueError(f'Graph vectors output changed during regeneration: {path.name}')
+        os.replace(staged, path)
+    finally:
+        if os.path.lexists(staged):
+            os.unlink(staged)
 
 
 def vectors():
-    schema = json.loads((RESOURCES / 'dependency-graph.schema.json').read_text())
-    fixture = json.loads((FIXTURES / 'dependency-graph.json').read_text())
+    schema = json.loads(read_regular(RESOURCES / 'dependency-graph.schema.json'))
+    fixture = json.loads(read_regular(FIXTURES / 'dependency-graph.json'))
     edge_schema = schema['properties']['edges']['items']
     first = fixture['edges'][0]
     cases = []
@@ -102,8 +154,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     expected = encoded_vectors()
     if args.write:
-        OUTPUT.write_text(expected)
+        write_output(OUTPUT, expected)
     else:
-        if OUTPUT.read_text() != expected:
+        if read_regular(OUTPUT) != expected:
             raise SystemExit('Graph vectors are stale; run dependency_graph_vectors.py --write')
     print(f'Dependency graph vectors: {len(vectors())}; deterministic generation verified.')

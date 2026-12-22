@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,8 @@ def synthetic(kind, spelling='objc', *, storage_methods=None):
     module = 'PlannerConformanceTests' if kind == 'wire' else 'PlannerDataTests'
     methods = set(receipts.WIRE_TESTS.values()) if kind == 'wire' else (
         receipts.EXISTING_STORAGE_TESTS | receipts.PENDING_WRITE_TESTS
-        | receipts.PENDING_WRITE_DISPATCH_TESTS | set(receipts.MIGRATION_TESTS.values()))
+        | receipts.PENDING_WRITE_DISPATCH_TESTS | receipts.LOCAL_DRAFT_LOCATION_TESTS
+        | set(receipts.MIGRATION_TESTS.values()))
     if kind == 'migration' and storage_methods is not None:
         methods = set(storage_methods)
     marker = 'APPLE_WIRE_CASE ' if kind == 'wire' else 'APPLE_MIGRATION_CASE '
@@ -51,7 +53,7 @@ def changed_observation(log, change, predicate=lambda value: True):
 
 class ConsumerReceiptTests(unittest.TestCase):
     def test_complete_named_wire_and_storage_sessions_require_all_pinned_observations(self):
-        for kind, methods, observations in [('wire', 4, 223), ('migration', 85, 20)]:
+        for kind, methods, observations in [('wire', 4, 223), ('migration', 93, 20)]:
             for spelling in ['objc', 'dotted']:
                 with self.subTest(kind=kind, spelling=spelling):
                     result = receipts.qualify(kind, 0, synthetic(kind, spelling))
@@ -67,14 +69,14 @@ class ConsumerReceiptTests(unittest.TestCase):
         self.assertEqual(log.count(started), 1)
         self.assertEqual(log.count(passed), 1)
         missing = log.replace(started, '').replace(passed, '')
-        old = missing.replace('Executed 85 tests', 'Executed 84 tests')
+        old = missing.replace('Executed 93 tests', 'Executed 92 tests')
         wrong_class = log.replace(identity, identity.replace('DraftStoreTests', 'UnrelatedTests'))
         skipped = log.replace(passed, passed.replace(' passed ', ' skipped '))
         for candidate in [old, missing, wrong_class, skipped]:
             with self.assertRaises(ValueError):
                 receipts.qualify('migration', 0, candidate)
         complete = receipts.qualify('migration', 0, log)
-        self.assertEqual(len(complete['methods']), 85)
+        self.assertEqual(len(complete['methods']), 93)
         self.assertEqual(len(complete['observations']), 20)
 
     def test_storage_receipt_requires_every_accepted_wal_and_hot_journal_method(self):
@@ -98,7 +100,7 @@ class ConsumerReceiptTests(unittest.TestCase):
             self.assertEqual(log.count(started), 1)
             self.assertEqual(log.count(passed), 1)
             missing = log.replace(started, '').replace(passed, '')
-            candidates = [missing, missing.replace('Executed 85 tests', 'Executed 84 tests'),
+            candidates = [missing, missing.replace('Executed 93 tests', 'Executed 92 tests'),
                           log.replace(identity, identity.replace('DraftStoreTests', 'UnrelatedTests')),
                           log.replace(passed, passed.replace(' passed ', ' skipped '))]
             for index, candidate in enumerate(candidates):
@@ -106,10 +108,10 @@ class ConsumerReceiptTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         receipts.qualify('migration', 0, candidate)
             previous = previous.replace(started, '').replace(passed, '')
-        previous = previous.replace('Executed 85 tests', 'Executed 80 tests')
+        previous = previous.replace('Executed 93 tests', 'Executed 88 tests')
         with self.assertRaises(ValueError):
             receipts.qualify('migration', 0, previous)
-        self.assertEqual(len(receipts.qualify('migration', 0, log)['methods']), 85)
+        self.assertEqual(len(receipts.qualify('migration', 0, log)['methods']), 93)
 
     def test_storage_receipt_rejects_the_previous_35_method_cohort(self):
         source = (receipts.ROOT / 'Packages/PlannerData/Tests/PlannerDataTests/PendingBuildWriteStoreTests.swift').read_text()
@@ -137,7 +139,7 @@ class ConsumerReceiptTests(unittest.TestCase):
         self.assertEqual(receipts.PENDING_WRITE_TESTS, declared)
         log = synthetic('migration')
         complete = receipts.qualify('migration', 0, log)
-        self.assertEqual(len(complete['methods']), 85)
+        self.assertEqual(len(complete['methods']), 93)
         self.assertEqual(len(complete['observations']), 20)
         for name in sorted(declared):
             cls, method = name.split('.')
@@ -147,7 +149,7 @@ class ConsumerReceiptTests(unittest.TestCase):
             self.assertEqual(log.count(started), 1)
             self.assertEqual(log.count(passed), 1)
             missing = log.replace(started, '').replace(passed, '')
-            candidates = [missing, missing.replace('Executed 85 tests', 'Executed 84 tests'),
+            candidates = [missing, missing.replace('Executed 93 tests', 'Executed 92 tests'),
                           log.replace(identity, identity.replace(cls, 'UnrelatedTests')),
                           log.replace(passed, passed.replace(' passed ', ' skipped ')),
                           log.replace(passed, passed.replace(' passed ', ' failed '))]
@@ -286,6 +288,48 @@ class ConsumerReceiptTests(unittest.TestCase):
             self.assertEqual(hardlink.read_bytes(), b'original log')
             self.assertTrue(folder.is_dir())
 
+    def run_cli(self, optimized, log, exit_code, output):
+        command = [sys.executable, *(['-O'] if optimized else []), str(receipts.HERE / 'consumer_receipts.py'),
+                   'wire', '--log', str(log), '--exit-code', str(exit_code), '--output', output]
+        return subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+
+    def test_cli_rejects_directory_suffixes_before_changing_an_existing_receipt(self):
+        prior = b'{"priorReceipt":true}\n'
+        for optimized in (False, True):
+            for exit_code in (1, 0):
+                for suffix in ('/', '/.', '//', '/./', '/..'):
+                    with self.subTest(optimized=optimized, exit_code=exit_code, suffix=suffix), \
+                            tempfile.TemporaryDirectory() as directory:
+                        root = Path(directory)
+                        log, output = root / 'input.log', root / 'receipt.json'
+                        log.write_text(synthetic('wire'))
+                        output.write_bytes(prior)
+                        result = self.run_cli(optimized, log, exit_code, str(output) + suffix)
+                        self.assertEqual(result.returncode, 1, result.stdout)
+                        self.assertNotIn('PASS', result.stdout)
+                        self.assertIn('not a directory spelling', result.stderr)
+                        self.assertEqual(output.read_bytes(), prior)
+                        self.assertEqual(sorted(p.name for p in root.iterdir()), ['input.log', 'receipt.json'])
+
+    def test_cli_valid_output_clears_stale_success_and_recovers(self):
+        for optimized in (False, True):
+            with self.subTest(optimized=optimized), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / 'sub').mkdir()
+                log, output = root / 'input.log', root / 'receipt.json'
+                log.write_text(synthetic('wire'))
+                output.write_text('{"staleSuccess":true}\n')
+                alias = str(root / 'sub' / '..' / 'receipt.json')
+                failed = self.run_cli(optimized, log, 1, alias)
+                self.assertEqual(failed.returncode, 1, failed.stdout)
+                self.assertNotIn('PASS', failed.stdout)
+                self.assertFalse(output.exists())
+                passed = self.run_cli(optimized, log, 0, alias)
+                self.assertEqual(passed.returncode, 0, passed.stderr)
+                self.assertIn('PASS', passed.stdout)
+                self.assertEqual(len(json.loads(output.read_text())['observations']), 223)
+                self.assertEqual(sorted(p.name for p in root.iterdir()), ['input.log', 'receipt.json', 'sub'])
+
     def test_atomic_publication_failure_leaves_no_success_or_temporary_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -298,13 +342,14 @@ class ConsumerReceiptTests(unittest.TestCase):
     def test_current_storage_profile_matches_every_receiving_source_declaration(self):
         declared = set()
         for cls, expected in [('DraftStoreTests', 31), ('PendingBuildWriteStoreTests', 35),
-                              ('PendingBuildWriteDispatcherTests', 15), ('MigrationFixtureTests', 4)]:
+                              ('PendingBuildWriteDispatcherTests', 15), ('MigrationFixtureTests', 4),
+                              ('LocalDraftLocationTests', 8)]:
             source = (receipts.ROOT / f'Packages/PlannerData/Tests/PlannerDataTests/{cls}.swift').read_text()
             names = re.findall(r'^    func (test\w+)\(', source, re.MULTILINE)
             self.assertEqual(len(names), expected)
             self.assertEqual(len(set(names)), expected)
             declared.update(cls + '.' + name for name in names)
-        self.assertEqual(len(declared), 85)
+        self.assertEqual(len(declared), 93)
         result = receipts.qualify('migration', 0, synthetic('migration', storage_methods=declared))
         self.assertEqual(set(result['methods']), declared)
         self.assertEqual(len(result['observations']), 20)
@@ -317,7 +362,7 @@ class ConsumerReceiptTests(unittest.TestCase):
         self.assertEqual(receipts.PENDING_WRITE_DISPATCH_TESTS, declared)
         log = synthetic('migration')
         complete = receipts.qualify('migration', 0, log)
-        self.assertEqual(len(complete['methods']), 85)
+        self.assertEqual(len(complete['methods']), 93)
         self.assertEqual(len(complete['observations']), 20)
         for name in sorted(declared):
             cls, method = name.split('.')
@@ -330,7 +375,7 @@ class ConsumerReceiptTests(unittest.TestCase):
             another = next(value for value in sorted(declared) if value != name)
             other_cls, other_method = another.split('.')
             duplicate = f'-[PlannerDataTests.{other_cls} {other_method}]'
-            candidates = [missing, missing.replace('Executed 85 tests', 'Executed 84 tests'),
+            candidates = [missing, missing.replace('Executed 93 tests', 'Executed 92 tests'),
                           log.replace(identity, identity.replace(cls, 'UnrelatedTests')),
                           log.replace(passed, passed.replace(' passed ', ' skipped ')),
                           log.replace(passed, passed.replace(' passed ', ' failed ')),
