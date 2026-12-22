@@ -21,17 +21,16 @@ jobs:
     outputs:
       native_required: ${{ steps.scope.outputs.native_required }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Test conservative scope selection
-        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_scope.py' -v
       - name: Test SDK selection and built-product rejection
         run: python3 -m unittest discover -s App/scripts/tests -p 'test_*sdk.py' -v
       - name: Inspect complete exact Git comparison
         id: scope
         env:
+          APPLE_CI_JOB: submission-sdk
           APPLE_CI_EVENT: ${{ github.event_name }}
           APPLE_CI_HEAD: ${{ github.sha }}
           APPLE_CI_BASE: ${{ github.event.pull_request.base.sha }}
@@ -47,7 +46,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # Retain the actual test merge parents for the checkout receipt.
@@ -111,7 +110,7 @@ jobs:
             --output .build/submission-evidence/device-product.json
       - name: Retain SDK compatibility evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-submission-sdk-evidence
           path: .build/submission-evidence

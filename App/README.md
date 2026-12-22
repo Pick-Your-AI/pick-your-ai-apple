@@ -2,13 +2,21 @@
 
 This unsigned iPhone/iPad app composes `PlannerUI` and `PlannerData`. It is a local
 editor, with no catalog, evaluation, snapshot export, account, remote sync or release
-configuration. The reserved `invalid.pickyourai.localpreview` bundle ID is for simulator
+configuration. It opens the [#53 interaction prototype](../docs/proposals/issue-53-information-architecture.md):
+Build, Catalog, Compare and Library sections (tabs on compact widths, a sidebar on
+regular widths) that keep the active stack and offer a one-tap return to it. Catalog
+and Compare are labelled placeholders with no data. The stack editor and its revision
+history live in Build (Build → Revision history); Library actions are disabled, with a
+one-line explanation, while the active stack has unsaved changes. The reserved `invalid.pickyourai.localpreview` bundle ID is for simulator
 use only; it does not allocate a production application identifier or signing team.
 
 The delegated engineering mandate selects SwiftUI/iOS 17 and the local SQLite actor
 implemented in PlannerData for this executable slice. This advances the proposed
 [#22 ADR](../docs/decisions/issue-22-platform.md); its previous Core Data recommendation
 is superseded for this local store only. Product receiving acceptance stays separate.
+See the [Apple HIG and Design Resources foundation](../docs/design/APPLE_HIG_FOUNDATION.md)
+and [Icon Composer layer kit](DesignResources/README.md) for the Asset Catalog,
+adaptive `NavigationSplitView` / compact sheet behavior, and non-color-only status tokens.
 
 On macOS, use the [pinned toolchain setup and commands](#pinned-toolchain) below.
 
@@ -35,6 +43,38 @@ of an earlier app process. Successful launch must still be followed by the
 explicit `simctl terminate` command before owned shutdown and deletion. This
 removes an unnecessary pre-launch request; it does not retry a failed launch,
 change its 60-second deadline or establish a simulator failure's root cause.
+
+With `--lifecycle`, which the native workflow passes, each destination also runs a
+short app lifecycle journey after the cold launch
+([Apple #26](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/26)). The runner
+opens the simulator's Settings app to move Planner out of the foreground, waits three
+seconds for the scene-phase draft save, then launches Planner again. That launch must
+report the same process ID as the cold start, so the app was resumed rather than
+restarted after leaving the foreground. The runner then terminates Planner and launches
+it once more; that relaunch must report a new process ID. Any other result, or a
+launch output without a readable process ID, fails the smoke gate, records a
+`lifecycle-failed` snapshot and still removes the owned simulator. This shows that
+the process survives a background and resume cycle and relaunches after termination
+on a simulator. It does not check on-screen content, state restoration, cancellation,
+memory-pressure termination or physical devices. Without the flag the runner keeps
+the launch-only sequence above.
+
+With `--unusable-storage`, which the native workflow also passes, each destination
+then checks how Planner handles a local draft store it cannot use
+([Apple #26](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/26)). The runner
+terminates Planner, finds its data container with `simctl get_app_container`, moves
+the existing `Library/Application Support/LocalDrafts` folder aside and puts a small
+regular file at that path. Planner must launch and keep the same process three
+seconds later, and the file must still hold exactly the bytes the runner wrote, so
+the app did not crash, delete or rewrite what it found. The runner then terminates
+Planner, removes the file, puts the original folder back and launches again: that
+must be a new process that stays running and has a `drafts.sqlite` store in the
+folder. A failure records an `unusable-storage-failed` snapshot, collects the launch
+diagnostics and still removes the owned simulator. This does not read the screen, so
+it does not show that the storage-unavailable message appeared. It is the app's only
+runtime configuration today; preview, staging and production environments
+([#27](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/27)) and
+user cancellation in the editor are not covered.
 
 Only a successfully returned, parseable UUID absent from the original inventory is
 eligible for use or cleanup. Commands preserve that returned ID's original spelling.
@@ -146,11 +186,11 @@ The workflow now runs two separately required jobs from the same event checkout:
 | `native-evidence-rendering` | Exact Xcode verification, fresh-cache checks, actual toolchain recording, all six real macOS rendering methods and the unchanged strict rendering qualifier; `native-evidence-rendering` retains the log and result bundle. |
 | `native-simulator` | Xcode-pin, smoke-runner and SDK guards; exact Xcode 26.3 / SDK 26.2 verification, fresh-cache checks, actual toolchain recording, all 25 current model methods, unsigned Simulator build and product-metadata verification, and both phone/tablet launch sequences; the existing `native-local-drafts-evidence` artifact retains their outputs. |
 
-Each native job uses its own fresh standard `macos-15-intel` host and retains the
-same 20-minute job limit. The rendering command, source and qualifier are moved
+In that split trial, each native job used its own fresh standard `macos-15-intel` host and retained the
+same 20-minute job limit. The rendering command, source and qualifier were moved
 unchanged. The simulator runner, every individual command deadline, single-attempt
-behavior, device/runtime selection, explicit termination and owned cleanup are
-unchanged. No app or cache is transferred between jobs. Each always-run artifact
+behavior, device/runtime selection, explicit termination and owned cleanup were
+unchanged in that trial. No app or cache is transferred between jobs. Each always-run artifact
 step retains its own actual inputs and failures for 14 days.
 
 The existing `native-ui` check is a short completion gate with no source checkout,
@@ -404,7 +444,7 @@ Run commands from a fresh repository checkout through the verifier:
 ```sh
 python3 App/scripts/toolchain.py -- swift test --package-path Packages/PlannerUI
 python3 App/scripts/toolchain.py -- xcodebuild -project App/Planner.xcodeproj -scheme Planner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/native -clonedSourcePackagesDirPath .build/native-source-packages CODE_SIGNING_ALLOWED=NO build
-python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py
+python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py --lifecycle --unusable-storage
 ```
 
 The verifier checks the selected directory and exact version/build before executing
@@ -471,3 +511,78 @@ timeout followed by both owned cleanup attempts, and a failed deletion. All 43
 preceding method bodies remain unchanged. These controlled child processes
 demonstrate exception ordering; they do not assign a cause to any historical
 simulator failure or establish native recovery.
+
+
+## Required-command process ownership
+
+On POSIX hosts, each required smoke command starts in its own process session.
+If capture times out or is interrupted while the direct child is still unreaped,
+the runner sends `SIGKILL` to that command's process group. This includes
+descendants which retain capture pipes after their parent exits but before the
+runner has reaped it. Cleanup does not poll or wait away that ownership anchor
+before signalling. The runner closes its own capture pipes without draining
+them and allows a separate five-second budget to reap the direct child. Cleanup
+errors are reported without replacing the original failure or partial output.
+
+A completed success or nonzero exit preserves its output and status without a
+later group signal: a reaped numeric group identity may already have been reused.
+Descendants of such a completed command are outside this timeout cleanup path.
+The operation deadlines and single-attempt policy remain unchanged. The extra
+reaping budget is bounded cleanup time, not a retry or an operation extension.
+Non-POSIX hosts retain the existing subprocess runner. A descendant which
+deliberately leaves the command's session is outside this group boundary.
+
+The guarantee is narrow: when a required command exceeds its own deadline (or
+capture is interrupted inside the runner) while its direct child is unreaped,
+the runner sends one `SIGKILL` to that owned process group, with no `SIGTERM`
+grace period, and then bounds reaping at five seconds. If the reap does not
+complete, the direct child stays unreaped, the run continues and the condition
+appears only as a printed exception type name. This is forceful, bounded
+cleanup on the runner's own deadline path; it is not a graceful shutdown.
+
+`start_new_session=True` also means a required command no longer shares the
+runner's process group. A cancellation signal that the CI job delivers to the
+step's process group may therefore reach the runner but not a running `simctl`
+command or its descendants. If the job is cancelled while such a command is in
+flight, the runner can exit without its `finally` cleanup running, and that
+command, its descendants and an owned booted simulator can be left running on
+the host. The five-second reap, the group kill and the owned shutdown/delete
+attempts do not cover that path, and this change does not add a cancellation
+handler. This is a reasoned consequence of the process-group change, not an
+observed cancellation result. Any such leftover owned simulator on a host that
+outlives the job needs separate cleanup.
+
+Two bounded real-child regressions cover a pipe-holding descendant after an
+observed parent exit and a live parent with a descendant. Each checks that the
+descendant stops, only the owned group is signalled, an unrelated sentinel
+continues and a subsequent ordinary command succeeds. A completed nonzero
+control preserves the exact failure/output and verifies that no group signal
+occurs after reaping. Two additional controls preserve the original exception
+through cleanup failure and the non-POSIX command contract. All 47 preceding
+test method bodies remain unchanged. These synthetic process results do not
+establish a cause for an earlier simulator cancellation; changed-runner native
+qualification is separate.
+
+## Standard ARM simulator runner trial (2026-10-30)
+
+The simulator job now selects the standard `macos-15` ARM runner; rendering
+remains on `macos-15-intel`. This changes one runner pin and the simulator host
+architecture. Xcode 26.3 / 17C529, SDK 26.2, fresh caches, the newest available
+runtime and first iPhone/iPad device selection, every guard, single launch
+attempt, command deadlines and the 20-minute job limit remain unchanged.
+
+At source `b258f6859e7f4e74f8dad7306b033469a6d686de`, the three Intel attempts
+in [run 41133558633](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/41133558633)
+did not qualify simulator execution: the first timed out during launch, the
+second during boot readiness, and the third exceeded the job limit during
+iPad installation in the launch-sequence step. Their retained logs and artifacts
+remain failure evidence. High host load was observed, but it does not establish the cause.
+
+The separate submission-SDK [run 41133558749](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/41133558749)
+successfully used the standard `macos-15` ARM runner label with the same Xcode/SDK; it did not qualify
+simulator boot or launch. This new trial still requires its own successful
+native checks and evidence. It executes arm64 simulator slices only and does
+not qualify x86_64 simulator execution; Intel macOS rendering supplies no such
+coverage. Earlier ARM and Intel failures remain historical evidence. A later
+success cannot isolate their cause, qualify those prior runs, or establish
+physical-device, minimum-OS, signing, store or production acceptance.

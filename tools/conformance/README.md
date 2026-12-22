@@ -300,3 +300,27 @@ and a modeled identity mismatch. These are Python guard tests, not new Swift,
 macOS, migration or device execution evidence. Parent-directory replacement
 during execution remains unsupported; the preflight observations are not an
 atomic filesystem guarantee.
+
+## Other-client contract lock agreement
+
+Partial preparation for
+[#108](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/108).
+`client_locks.py` checks a read-only, committed checkout of
+[pick-your-ai-android](https://github.com/Pick-Your-AI/pick-your-ai-android).
+It reuses the frozen-import check from `run.py`. The Android
+`contracts/v1/IMPORT_MANIFEST.json` bytes must match the
+`import_manifest_sha256` value in `contract-lock.json`, and every listed file
+must match its hash. These files include the policy baselines. The checkout must
+be a git work tree with no uncommitted changes under `contracts/v1`. The report
+records the exact Android commit.
+
+```sh
+"$APPLE_CONFORMANCE_PYTHON" tools/conformance/client_locks.py \
+  --android-root /path/to/pick-your-ai-android
+```
+
+This compares imported bytes only. It does not run Android code. The `coverage`
+list in the report marks each #108 check that nothing executes as `unverified`:
+Android runtime replay, service round trips of builds, shares, revisions and
+decimal prices, and older clients against service migrations. A passing check
+does not show runtime agreement or completion of #108.

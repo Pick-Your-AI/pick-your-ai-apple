@@ -57,6 +57,19 @@ EXISTING_STORAGE_TESTS = {
 }
 
 
+LOCAL_DRAFT_LOCATION_TESTS = {
+    'LocalDraftLocationTests.' + name for name in (
+        'testAMissingDirectoryIsCreatedAndProtectedBeforeAnyStoreExists',
+        'testAnExistingDirectoryAndLeftoverStoreFilesAreProtectedAgain',
+        'testADatabaseCreatedByTheStoreIsProtectedExplicitlyAfterOpening',
+        'testAProtectionFailureRefusesTheLocationWithoutAPathInTheError',
+        'testASymlinkedDirectoryIsRefusedBeforeAnyProtectionCall',
+        'testASymlinkedStoreFileIsRefused',
+        'testAFileWhereTheDirectoryShouldBeIsRefused',
+        'testTheRealProtectionStepRunsAndLeavesNoOtherClass',
+    )
+}
+
 PENDING_WRITE_TESTS = {
     'PendingBuildWriteStoreTests.' + name for name in (
         'testIntentSurvivesReopenWithExactBodyAndPrecondition',
@@ -208,7 +221,7 @@ def qualify(kind, returncode, output, *, allow_bare_linux=False):
     module = 'PlannerConformanceTests' if wire else 'PlannerDataTests'
     required = set(WIRE_TESTS.values()) if wire else (
         EXISTING_STORAGE_TESTS | PENDING_WRITE_TESTS | PENDING_WRITE_DISPATCH_TESTS
-        | set(MIGRATION_TESTS.values()))
+        | LOCAL_DRAFT_LOCATION_TESTS | set(MIGRATION_TESTS.values()))
     result = suite_results(output, 'All tests', 'passed', module=module, require_module=not allow_bare_linux)
     if returncode != 0 or result is None:
         raise ValueError('A successful complete XCTest session with explicit module identity is required')
@@ -253,6 +266,12 @@ def qualify(kind, returncode, output, *, allow_bare_linux=False):
 
 
 def prepare_output(output, log):
+    # Check the raw spelling first: Path() drops a trailing '/' or '/.', which native
+    # lookup would treat as a directory, so 'receipt.json/.' must never reach unlink.
+    spelling = os.fspath(output)
+    if os.path.basename(spelling) in ('', os.curdir, os.pardir):
+        raise ValueError('Receipt output must name a file, not a directory spelling')
+    output = Path(spelling)
     parent_stat = output.parent.stat()
     if not stat.S_ISDIR(parent_stat.st_mode):
         raise ValueError('Receipt output parent must be an existing directory')
@@ -290,7 +309,7 @@ def main():
     parser.add_argument('kind', choices=['wire', 'migration'])
     parser.add_argument('--log', type=Path, required=True)
     parser.add_argument('--exit-code', type=int, required=True, help='Actual retained command status; not inferred from text')
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--output', required=True, help='Receipt path; its raw spelling is checked before any change')
     parser.add_argument('--allow-bare-linux', action='store_true',
                         help='Explicit local Linux-only compatibility; never establishes an Apple module identity')
     args = parser.parse_args()

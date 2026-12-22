@@ -1,0 +1,4 @@
+# Start with the agents check per brand-kit decision 0005 and Pick-Your-AI/.github#55.
+# Expand to all six checks once .github#55 completes the native Apple theme/asset audit.
+checks:
+  - agents
