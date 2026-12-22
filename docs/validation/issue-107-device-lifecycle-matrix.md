@@ -30,7 +30,7 @@ At the execution revision they declare:
 | Deployment floor | iOS/iPadOS 17.0 in both app configurations and the submission-SDK policy | Execution on an iOS 17 runtime or a populated installed upgrade at that floor |
 | Development regression toolchain | Xcode 16.4 / build 16F6; actual Swift 6.1.2 and iOS Simulator SDK 18.5 in the selected native runs | A release SDK or the runtime chosen by the separate launch script |
 | Submission compatibility toolchain | Xcode 26.3 / build 17C529; actual Swift 6.2.4; device and simulator SDK 26.2 | A signed archive, physical installation, TestFlight or App Store acceptance |
-| Assessed application | `invalid.pickyourai.localpreview`, display name `Pick Your AI Local`, version 0.1.0 / build 1; unsigned local Notes app | A production identity, account, shared service or the unmerged combined editor application |
+| Assessed application | `invalid.pickyourai.localpreview`, display name `Pick Your AI Local` (since updated to `Pick Your AI` in `App/Planner.xcodeproj/project.pbxproj`), version 0.1.0 / build 1; unsigned local Notes app | A production identity, account, shared service or the unmerged combined editor application |
 | Additional Apple platforms | Native macOS, Catalyst, watchOS, tvOS and visionOS remain deferred by the ADR; the app disables Catalyst and Mac-designed distribution | macOS package tests do not add macOS to product scope |
 
 Both compiler lanes observed macOS 15.7.9 / build 24G830. The submission artifact

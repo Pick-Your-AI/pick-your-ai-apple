@@ -246,9 +246,13 @@ class GitHub:
         # Older runs and expired logs fall back to a full review.
         try:
             run = self.request(self.path + "/actions/runs/" + run_id)
+            # GitHub associates a target run with the PR head, but a manual
+            # dispatch with the controller revision. The publisher receipt
+            # below must still bind the PR, previous head, base and focus.
+            expected_sha = before if run["event"] == "pull_request_target" else pr["base"]["sha"]
             if (run["conclusion"] != "success" or run["path"] != ".github/workflows/pullfrog-routine.yml"
                     or run["event"] not in {"pull_request_target", "workflow_dispatch"}
-                    or run["head_sha"] != pr["base"]["sha"]):
+                    or run["head_sha"] != expected_sha):
                 return False
             jobs = self.request(self.path + f"/actions/runs/{run_id}/attempts/{int(run['run_attempt'])}/jobs",
                                 {"per_page":100})["jobs"]
@@ -332,8 +336,10 @@ def related_sources(git, changes, sections):
     snippets = []
     selected = sorted(ranked)[:36]
     if selected:
-        # Batch specific promisor blob requests rather than opening a connection per file.
-        git("fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head",
+        # Request the selected blobs as Git's lazy fetch does. Advertising the
+        # commits in a partial clone can incorrectly imply we have their blobs.
+        git("-c", "fetch.negotiationAlgorithm=noop", "fetch", "--quiet",
+            "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head",
             "--filter=blob:none", "origin", *sorted({item[2] for item in selected}), fetch=True)
     for _, path, oid, named_test in selected:
         if int(git("cat-file", "-s", oid, fetch=True)) > 180_000:

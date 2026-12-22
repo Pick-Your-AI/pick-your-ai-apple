@@ -20,7 +20,7 @@ PREFIX = f"/repos/{REPOSITORY}"
 WORKFLOWS = frozenset(
     f".github/workflows/{name}.yml"
     for name in (
-        "catalog-cache", "contract-preparation", "native-ui",
+        "catalog-cache", "catalog-maintenance", "contract-preparation", "native-ui",
         "swift-core", "swift-storage", "swift-transfer", "submission-sdk",
     )
 )
@@ -286,17 +286,10 @@ def retire(api, *, apply=False, emit=print):
 
 def maintenance_context_allowed(environment):
     """Only reviewed main workflows may apply; event metadata is never code."""
-    event = environment.get("GITHUB_EVENT_NAME")
-    allowed_event = event in ("push", "workflow_run", "workflow_dispatch") or (
-        event == "pull_request_target"
-        and environment.get("MAINTENANCE_ACTION") == "closed"
-        and environment.get("MAINTENANCE_PR_STATE") == "closed"
-        and environment.get("MAINTENANCE_PR_BASE") == "main"
-    )
     return (
         environment.get("GITHUB_REPOSITORY") == REPOSITORY
         and environment.get("GITHUB_REF") == "refs/heads/main"
-        and allowed_event
+        and environment.get("GITHUB_EVENT_NAME") in ("push", "workflow_run", "workflow_dispatch")
     )
 
 

@@ -151,12 +151,15 @@ def prepare():
     if role == "lead":
         for env_name in ("REPORT_A", "REPORT_B"):
             value = os.environ.get(env_name)
-            if value:
-                record = json.loads(value)
-                if (record["head_sha"] != c["head_sha"] or record["base_sha"] != c["base_sha"]
-                        or record.get("focus_id") != focus_digest(c.get("repository_review_focus", ""))):
-                    raise ValueError("Specialist reported on a stale candidate")
-                reports.append(record)
+            # The workflow sends an empty string for an absent specialist.
+            # The lead still gets the original candidate and any other report.
+            if not value:
+                continue
+            record = json.loads(value)
+            if (record["head_sha"] != c["head_sha"] or record["base_sha"] != c["base_sha"]
+                    or record.get("focus_id") != focus_digest(c.get("repository_review_focus", ""))):
+                raise ValueError("Specialist reported on a stale candidate")
+            reports.append(record)
     stage_evidence(c, reports or None, expected_model=expected)
     (CONTEXT.parent / "task.txt").write_text(LEAD_POLICY + "\n\n" + question + "\n")
 
