@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import shutil
 import stat
-import subprocess
 import sys
 import tempfile
 import textwrap
@@ -14,6 +13,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from child_readiness import SETUP_GUARD_SECONDS, run_after_readiness
 import cross_client as exporter
 
 
@@ -332,26 +332,19 @@ class CrossClientVectorTests(unittest.TestCase):
             manifest = root / 'IMPORT_MANIFEST.json'
             original = manifest.read_bytes()
             baseline = exporter.bundle(root, self.placement)
-            result = None
-            timeout_output = ''
+            command = [sys.executable, '-B', '-u', '-c', probe, str(exporter.HERE),
+                       str(root), str(self.placement) if self.placement else '']
             try:
-                try:
-                    result = subprocess.run(
-                        [sys.executable, '-B', '-u', '-c', probe, str(exporter.HERE),
-                         str(root), str(self.placement) if self.placement else ''],
-                        capture_output=True, text=True, timeout=3)
-                except subprocess.TimeoutExpired as error:
-                    output = error.stdout or b''
-                    timeout_output = output.decode() if isinstance(output, bytes) else output
+                stdout, stderr = run_after_readiness(self, command, b'{"event": "fifo-replacement"}\n',
+                                                     setup_seconds=SETUP_GUARD_SECONDS,
+                                                     phase_seconds=3)
                 self.assertTrue(stat.S_ISFIFO(manifest.stat().st_mode))
             finally:
                 manifest.unlink()
                 manifest.write_bytes(original)
                 exporter.reference.verify_source(root)
                 self.assertEqual(exporter.bundle(root, self.placement), baseline)
-            self.assertIsNotNone(result, 'Manifest reread blocked after replacement: ' + timeout_output)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            events = [json.loads(line) for line in result.stdout.splitlines()]
+            events = [json.loads(line) for line in stdout.splitlines()]
             self.assertEqual(events, [
                 {'event': 'fifo-replacement'},
                 {'event': 'rejected-before-consumption'},

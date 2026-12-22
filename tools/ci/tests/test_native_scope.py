@@ -46,9 +46,24 @@ class NativeScopeTests(unittest.TestCase):
         self.command("commit", "--quiet", "--allow-empty", "-m", "Synthetic scope input")
         return self.command("rev-parse", "HEAD")
 
-    def push(self, head=None, before=None):
+    def push(self, head=None, before=None, job=""):
         return scope.choose(self.repo, event="push", head=head or self.command("rev-parse", "HEAD"),
-                            before=before or self.initial)
+                            before=before or self.initial, job=job)
+
+    def test_native_workflow_bindings_and_single_regression_owner(self):
+        self.assertEqual(set(scope.NATIVE_WORKFLOWS.values()), set(scope.JOB_INPUTS))
+        self.assertFalse(set(scope.SCOPED_INPUTS) & scope.NON_NATIVE_PATHS)
+        regression_owners = []
+        for path, owner in scope.NATIVE_WORKFLOWS.items():
+            workflow = (SOURCE.parents[2] / path).read_text()
+            self.assertEqual([line.strip() for line in workflow.splitlines() if "APPLE_CI_JOB:" in line],
+                             [f"APPLE_CI_JOB: {owner}"])
+            self.assertIn("run: python3 tools/ci/native_scope.py", workflow)
+            self.assertIn("needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false'",
+                          workflow)
+            if "test_native_scope.py" in workflow:
+                regression_owners.append(owner)
+        self.assertEqual(regression_owners, ["macos-core"])
 
     def test_regular_documentation_push_skips_native(self):
         for path in ["README.md", "docs/acceptance/issue-33-draft-snapshot-boundary.md",
@@ -159,18 +174,23 @@ class NativeScopeTests(unittest.TestCase):
 
 class AuditedPackageScopeTests(unittest.TestCase):
     command = NativeScopeTests.command
+    push = NativeScopeTests.push
     write = NativeScopeTests.write
     commit = NativeScopeTests.commit
-    packages = ("PlannerCore", "PlannerData", "PlannerTransfer", "PlannerCatalog", "PlannerUI")
-    # Independent expected matrix from package tests and the two jobs' actual
-    # EvidenceHarness commands, including PlannerUI's Core/Data dependencies.
+    # Independent expected matrix from workflows, package tests, maintenance
+    # archives, EvidenceHarness and app builds.
     affected = {
-        "PlannerCore": {"macos-core", "macos-transfer", "native-ui"},
-        "PlannerData": {"macos-core", "macos-storage", "macos-transfer", "native-ui"},
-        "PlannerTransfer": {"macos-transfer"},
-        "PlannerCatalog": {"macos-catalog-cache", "macos-transfer"},
-        "PlannerUI": {"macos-core", "native-ui"},
+        "PlannerCore": {"macos-core", "macos-transfer", "native-ui", "macos-catalog-maintenance",
+                        "submission-sdk"},
+        "PlannerData": {"macos-core", "macos-storage", "macos-transfer", "native-ui",
+                        "macos-catalog-maintenance", "submission-sdk"},
+        "PlannerTransfer": {"macos-transfer", "macos-catalog-maintenance", "submission-sdk"},
+        "PlannerCatalog": {"macos-catalog-cache", "macos-transfer", "macos-catalog-maintenance",
+                           "submission-sdk"},
+        "PlannerUI": {"macos-core", "native-ui", "submission-sdk"},
+        "PlannerConformance": {"macos-transfer"},
     }
+    packages = tuple(affected)
 
     def setUp(self):
         NativeScopeTests.setUp(self)
@@ -180,7 +200,7 @@ class AuditedPackageScopeTests(unittest.TestCase):
             self.write(f"Packages/{package}/Tests/Fixtures/value.json", '{"synthetic": true}\n')
         for path in ("App/Planner.xcodeproj/project.pbxproj",
                      "App/Planner.xcodeproj/xcshareddata/xcschemes/Planner.xcscheme",
-                     ".github/workflows/native-ui.yml", "App/scripts/launch.py",
+                     "App/scripts/launch.py", *scope.SCOPED_INPUTS,
                      "tools/storage/replay.py", "tools/conformance/mutations.py"):
             self.write(path, "Synthetic fixed native input\n")
         source = self.commit()
@@ -225,7 +245,131 @@ class AuditedPackageScopeTests(unittest.TestCase):
             with self.subTest(job=job):
                 self.assertTrue(self.decide(job, before).native_required)
 
-    def test_all_twenty_five_package_dependency_combinations(self):
+    def test_unreviewed_and_shared_inputs_alongside_metadata_run_native(self):
+        for path in (".github/workflows/pullfrog-new.yml", ".github/scripts/other.py", "App/submission-toolchain.json",
+                     "docs/acceptance/issues.json", "tools/ci/native_scope.py", "tools/ci/native-inputs.json",
+                     "tools/ci/tests/test_native_scope.py", "tools/conformance/swift_mutations.py",
+                     "tools/conformance/cross-client-lock.json", "App/scripts/toolchain.py"):
+            with self.subTest(path=path):
+                self.command("reset", "--hard", self.initial)
+                self.write(".github/workflows/pullfrog.yml", "Updated review\n")
+                self.write(path, "Also changed\n")
+                self.assertTrue(self.push(self.commit(), job="macos-core").native_required)
+
+    def test_metadata_mode_changes_and_renames_cannot_hide_inputs(self):
+        path = ".github/scripts/pullfrog_final.py"
+        self.write(path, "Script\n")
+        os.chmod(self.repo / path, 0o755)
+        self.assertTrue(self.push(self.commit(), job="macos-core").native_required)
+        self.command("reset", "--hard", self.initial)
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        self.command("mv", "Sources/Value.swift", path)
+        self.assertTrue(self.push(self.commit(), job="native-ui").native_required)
+
+    def test_review_and_linux_only_changes_skip_native_on_push_and_test_merge(self):
+        for path in (".github/scripts/pullfrog_final.py", ".github/workflows/pullfrog-routine.yml",
+                     ".github/workflows/brand-check.yml", "tools/conformance/client_locks.py",
+                     "tools/acceptance/tests/test_vocab_glossary.py", "docs/images/banner.png",
+                     "docs/validation/issue-116-store-metadata.md", "README.md"):
+            self.write(path, "Synthetic repository input\n")
+        topic = self.commit()
+        for job in scope.JOB_INPUTS:
+            self.assertFalse(self.push(topic, job=job).native_required)
+        self.assertTrue(self.push(topic, job="unknown").native_required)
+        merge = self.command("commit-tree", self.command("rev-parse", "HEAD^{tree}"),
+                             "-p", self.initial, "-p", topic, input=b"Synthetic review change\n")
+        self.command("checkout", "--quiet", "--detach", merge)
+        for job in scope.JOB_INPUTS:
+            self.assertFalse(scope.choose(self.repo, event="pull_request", head=merge,
+                                          base=self.initial, job=job).native_required)
+
+    def test_in_place_workflow_edits_run_each_owner_only(self):
+        base = self.initial
+        for path, owner in scope.NATIVE_WORKFLOWS.items():
+            self.command("reset", "--hard", base)
+            self.write(path, "Updated workflow\n")
+            self.write("README.md", "Updated notes\n")
+            head = self.commit()
+            for job in (*scope.JOB_INPUTS, "unknown", ""):
+                with self.subTest(path=path, job=job):
+                    self.assertEqual(self.push(head, base, job).native_required,
+                                     job == owner or job not in scope.JOB_INPUTS)
+
+    def test_multiple_workflows_additions_removals_and_mixed_packages(self):
+        paths = (".github/workflows/native-ui.yml", ".github/workflows/swift-storage.yml")
+        base = self.initial
+        for path in paths:
+            self.write(path, "Updated workflow\n")
+        head = self.commit()
+        for job in scope.JOB_INPUTS:
+            self.assertEqual(self.push(head, base, job).native_required, job in {"native-ui", "macos-storage"})
+        self.write("Packages/PlannerCatalog/Tests/Probe.swift", "struct Probe {}\n")
+        self.assertTrue(self.push(self.commit(), base, "macos-core").native_required)
+        self.command("reset", "--hard", base)
+        (self.repo / paths[0]).unlink()
+        removed = self.commit()
+        self.assertTrue(self.push(removed, base, "macos-core").native_required)
+        self.write(paths[0], "Added workflow\n")
+        self.assertTrue(self.push(self.commit(), removed, "macos-core").native_required)
+
+    def test_standalone_native_file_consumers(self):
+        expected = {
+            "App/PlannerApp.swift": {"native-ui", "submission-sdk"},
+            "App/scripts/simulator-smoke.py": {"native-ui", "submission-sdk"},
+            "App/scripts/tests/test_simulator_smoke.py": {"native-ui", "submission-sdk"},
+            "tools/storage/crash_replay.py": {"macos-storage"},
+            "tools/storage/pending_write_replay.py": {"macos-storage"},
+            "tools/storage/tests/test_crash_replay.py": {"macos-storage"},
+            "tools/conformance/consumer_receipts.py": {"macos-storage", "macos-transfer"},
+            "tools/conformance/qualify_evidence_rendering.py": {"macos-core", "native-ui"},
+            "tools/evidence-rendering/EvidenceHarnessApp.swift": {"macos-core", "native-ui"},
+            "tools/evidence-rendering/EvidenceRenderingTests.swift": {"macos-core", "native-ui"},
+        }
+        self.assertEqual(set(expected), set(scope.SCOPED_INPUTS) - set(scope.NATIVE_WORKFLOWS))
+        for path, consumers in expected.items():
+            self.command("reset", "--hard", self.initial)
+            self.write(path, "Updated native input\n")
+            head = self.commit()
+            for job in scope.JOB_INPUTS:
+                with self.subTest(path=path, job=job):
+                    self.assertEqual(self.decide(job, head=head).native_required, job in consumers)
+
+    def test_earlier_reader_changes_prevent_metadata_skip_for_their_consumers(self):
+        for path in (".github/workflows/native-ui.yml", "App/scripts/simulator-smoke.py"):
+            with self.subTest(path=path):
+                self.command("reset", "--hard", self.initial)
+                self.write(path, "New reader\n")
+                before = self.commit()
+                self.write(".github/scripts/pullfrog_final.py", "Updated publisher\n")
+                head = self.commit()
+                self.assertTrue(self.decide("native-ui", before, head).native_required)
+                self.assertFalse(self.decide("macos-core", before, head).native_required)
+
+    def test_missing_audit_retains_native_for_metadata_and_other_workflows(self):
+        self.command("rm", "tools/ci/native-inputs.json")
+        before = self.commit()
+        self.write(".github/scripts/pullfrog_routine.py", "Updated publisher\n")
+        self.assertTrue(self.decide("macos-core", before, self.commit()).native_required)
+        self.write(".github/workflows/native-ui.yml", "Updated workflow\n")
+        self.assertTrue(self.decide("macos-core", before, self.commit()).native_required)
+
+    def test_new_package_or_shared_reader_prevents_a_later_standalone_skip(self):
+        for reader in ("Packages/PlannerCore/Tests/Reader.swift", "tools/conformance/mutations.py",
+                       "Packages/PlannerCore/Package.swift"):
+            for target in ("App/PlannerApp.swift", ".github/scripts/pullfrog_final.py",
+                           ".github/workflows/swift-storage.yml"):
+                with self.subTest(reader=reader, target=target):
+                    self.command("reset", "--hard", self.initial)
+                    self.write(reader, f"Reader now depends on {target}\n")
+                    before = self.commit()
+                    self.write(target, "Revised independently\n")
+                    head = self.commit()
+                    self.assertTrue(self.decide("macos-core", before, head).native_required)
+                    self.assertEqual(self.decide("macos-catalog-cache", before, head).native_required,
+                                     not reader.endswith("Reader.swift"))
+
+    def test_all_package_dependency_combinations(self):
+        self.assertEqual(set(self.audit["jobs"]), set(scope.JOB_INPUTS))
         for package, affected in self.affected.items():
             self.command("reset", "--hard", self.initial)
             self.change_package(package)
@@ -318,9 +462,11 @@ class AuditedPackageScopeTests(unittest.TestCase):
 
     def test_mixed_known_documentation_and_package_change(self):
         self.write("README.md", "Updated explanation\n")
+        self.write(".github/scripts/pullfrog_final.py", "Updated publisher\n")
         self.change_package()
         self.assertFalse(self.decide().native_required)
-        self.assertEqual(self.decide().changed_files, 2)
+        self.assertTrue(self.decide("macos-core").native_required)
+        self.assertEqual(self.decide().changed_files, 3)
 
     def test_changed_or_previously_drifted_manifests_run_all_jobs(self):
         for path in self.audit["dependencies"]:
@@ -356,8 +502,11 @@ class AuditedPackageScopeTests(unittest.TestCase):
                      "packages/PlannerCore/Source.swift", "docs/new-input.md", ".gitattributes"):
             with self.subTest(path=path):
                 self.command("reset", "--hard", self.initial)
-                self.write(path, "Unknown input\n")
-                self.commit()
+                # Preserve exact Git spelling on case-insensitive filesystems.
+                blob = self.command("hash-object", "-w", "--stdin", input=b"Unknown input\n")
+                self.command("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+                self.command("commit", "--quiet", "-m", "Synthetic exact-path scope input")
+                self.assertEqual(self.command("diff", "--name-only", self.initial, "HEAD"), path)
                 self.assert_all_native()
 
     def test_prior_external_input_drift_cannot_hide_in_package_only_diff(self):
@@ -430,6 +579,9 @@ class AuditedPackageScopeTests(unittest.TestCase):
             lambda a: a.update(version=True),
             lambda a: a.update(source_revision="f" * 40),
             lambda a: a["jobs"]["native-ui"].pop("Packages/PlannerData"),
+            lambda a: a["jobs"]["macos-transfer"].pop("Packages/PlannerConformance"),
+            lambda a: a["jobs"]["macos-catalog-maintenance"].pop("Packages/PlannerTransfer"),
+            lambda a: a["jobs"]["submission-sdk"].pop("Packages/PlannerUI"),
             lambda a: a["dependencies"].pop("Packages/PlannerData/Package.swift"),
             lambda a: a["repository_inputs"].pop("App/scripts/launch.py"),
             lambda a: a["repository_inputs"]["App/scripts/launch.py"].__setitem__(2, "0" * 40),

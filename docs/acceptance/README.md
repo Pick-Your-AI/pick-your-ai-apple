@@ -16,6 +16,14 @@ The source export must contain exactly one non-PR row for each issue. Pull-reque
 
 Captured `source_checked` values must be literal JSON booleans matching the source Markdown checkbox. Numeric aliases such as `0`, `0.0`, `1` and `1.0` reject in both validation modes. Literal `false` matches an unchecked box; literal `true` matches either `[x]` or `[X]`. The checker leaves both inputs unchanged on rejection and successful recovery.
 
+Both JSON inputs must have unique member names within every object, including
+nested metadata and source rows later filtered as pull requests. Repeated members
+reject even when their values match; escaped spellings that decode to the same
+name also reject. Otherwise a later value could hide an earlier conflicting
+source observation or checkbox state before comparison. Distinct names and the
+same name in separate objects remain valid. Invalid JSON and duplicate members
+produce input-specific diagnostics without a success message; no input is rewritten.
+
 Run the synthetic CLI regression tests with `python -m unittest discover -s tools/acceptance/tests -v` and `python -O -m unittest discover -s tools/acceptance/tests -v`. They reconstruct REST-shaped inputs from the historical map; they do not recapture live GitHub issues or establish application acceptance.
 
 | Issue | Reviewed evidence and disposition | Remaining action or maintenance | External evidence needed for named acceptance stage |
@@ -48,7 +56,7 @@ Run the synthetic CLI regression tests with `python -m unittest discover -s tool
 | [#26 Xcode toolchain, dependencies and modules](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/26) | Open: [criterion-specific pin and clean-cache receipt](../validation/toolchain-pin.md), accepted by [receiving review](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/210#pullrequestreview-5561703728) and published through signed [#210 / 0ec644af](https://github.com/Pick-Your-AI/pick-your-ai-apple/commit/0ec644af3e3516fd4d000c0fbe92cf0e51696779). The original execution records eight pin regressions, missing-pin failure/recovery, four absent cache/output paths, 17 model tests, an unsigned simulator app build and two launch smokes. | Preserve the exact toolchain/dependency and fresh-cache evidence. Complete actual app background/foreground, cancellation and invalid app-environment journeys; the published toolchain receipt leaves these named checks open. | — |
 | [#27 Preview, staging and production environments](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/27) | No criterion completion evidenced | Separate preview/staging/production bundle configuration and endpoints. | — |
 | [#28 Navigation, lifecycle and state restoration](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/28) | No criterion completion evidenced | Implement navigation, sheet routes, back behavior and entry routing. | — |
-| [#29 UI, domain and data boundaries](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/29) | [Swift core](../../Packages/PlannerCore/README.md) | Connect AnalysisStore to the native UI; test main-actor responsiveness and stale task cancellation. | — |
+| [#29 UI, domain and data boundaries](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/29) | [Swift core](../../Packages/PlannerCore/README.md); [module diagram and cancellation tests](../validation/module-boundaries.md). No criterion completion evidenced. | Link the passing native run for the cancellation tests, wire a screen to the presentation model, run the simulator journeys and obtain receiving review. | — |
 | [#30 macOS continuous integration and required checks](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/30) | [Swift core](../../Packages/PlannerCore/README.md) | Extend existing macOS/negative-test workflow to application and persistence targets; inspect required-check configuration. | — |
 | [#31 Clearly identified synthetic fixtures](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/31) | No criterion completion evidenced | Provide labelled synthetic catalog, prices and starter builds. | — |
 | [#32 Adopt versioned contracts and generate models](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/32) | Closed: [criterion-specific conformance record](../../Packages/PlannerTransfer/README.md#32-receiving-conformance-record), delivered by signed [#252 / 971e8ea](https://github.com/Pick-Your-AI/pick-your-ai-apple/commit/971e8ea6500c52a5be0493c7686ffc7dc7792cb4), and [completed receiving receipt](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/32#issuecomment-6249160321). All three criteria accept the schema-driven immutable model strategy, all 29 catalog kinds, the 129 build/selection and 1,635 catalog vectors, and explicit client subsets. The two original 32-case native receipts remain historical source/receiving evidence. | Maintain the pinned boundary, accepted model strategy and explicit representation limits; independently review later changes. Other artifact, placement, migration and UI work keeps its own acceptance. | No separate physical-device, service or release evidence is required by this boundary-model criterion; those remain their own work packages. |
@@ -56,7 +64,7 @@ Run the synthetic CLI regression tests with `python -m unittest discover -s tool
 | [#34 Define required versioned API extensions](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/34) | [Consumer API intake and 38 reference-shape cases](../proposals/issue-34-api-consumer-intake.md); no criterion completion claimed | Submit the complete fourteen-operation inventory, seven Apple requirements and observed schema/semantic gaps to Android #36 / Research #40 for affected-owner disposition. | Approved versioned API extension, Swift/reference-consumer and actual endpoint acceptance; the normal/optimized Python cases cannot establish live acceptance. |
 | [#35 Model component placement and relationships](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/35) | Closed: [placement/relationship mapping and 98 shared vectors](../../Packages/PlannerTransfer/PLACEMENT_RELATIONSHIPS.md), accepted by the [final issue-specific receiving receipt](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/35#issuecomment-6255505233). The original [post-main Transfer job](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/39164536352/job/117784641978) passed all 57 Swift tests, 98 placement reference cases and unsigned Simulator SDK compilation at signed 791c3558. | Preserve canonical relationships, explicit unknowns and the accepted unsupported-v1 branch for allocation, physical pools, binding and route budgets under Research #40. | New contract adoption and runtime/device/service/release claims retain their separate gates; this mapping does not invent a pool representation. |
 | [#36 Define evidence, unknowns and rule semantics](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/36) | Closed: [evidence state mapping and decoder/UI vectors](https://github.com/Pick-Your-AI/pick-your-ai-apple/blob/939e291a413d983eabd8e30be169c03b0654c0a0/Packages/PlannerUI/EVIDENCE_RENDERING.md), accepted by the [dated issue-specific receiving decision](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/36#issuecomment-6250594302). [PR #335](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/335) delivered signed 939e291a; all 15 original post-main checks passed, including the four rendering methods on macOS/iPhone/iPad. | Preserve absent, null and literal-unknown evidence, separately reported outcome/severity and independent-support limits; later source changes retain their own qualification. | Physical devices, complete VoiceOver journeys, broader app/services integration, distribution signing and Store release retain separate work packages. |
-| [#37 Cross-client conformance and migration fixtures](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/37) | [Prior a3/986 evidence](../../Packages/PlannerConformance/README.md#current-receiving-continuation--2026-10-20-a3986): actual four-method/223-case wire receipt, canonical checks and 70-method/20-observation Storage receipts on each of macOS, iPhone Simulator and iPad Simulator; prior41c and historical references retain their identities. | The current receiving composition requires all 85 exact Storage methods and 20 typed observations on macOS and both selected simulators. Its actual Python/native qualification and receiving acceptance remain pending. The original installation failure and earlier incomplete Core rendering remain retained with their original identities. The issue remains open. | Installed mobile, physical-device, service, evaluator, release and unrelated issue scope retain their own gates. |
+| [#37 Cross-client conformance and migration fixtures](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/37) | Delivered by signed [#383 / 6554b24](https://github.com/Pick-Your-AI/pick-your-ai-apple/commit/6554b24bb0406db55e082f7a72d442a4706e31f1). [Post-main reconciliation](#37-post-main-reconciliation--2026-12-16) on signed main `278e33f5`: 223/223 canonical and Swift wire observations, and 93 methods with 20 migration observations on each of macOS, iPhone Simulator and iPad Simulator. The [prior a3/986 evidence](../../Packages/PlannerConformance/README.md#current-receiving-continuation--2026-10-20-a3986) and its role decisions remain with their original identities. | Receiving review of this dated record; its merge closes the issue. Keep the 223-case profile and Apple-private migration versions under the existing gates. | Installed mobile, physical-device, service, evaluator, release and unrelated issue scope retain their own gates. |
 | [#38 Source access, display and redistribution rights](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/38) | No criterion completion evidenced; [documentation-only source-use matrix pinned to research #60/#41](issue-38-source-use-matrix.md) awaits receiving review | Source-rights decision on the offline-cache use mapping; field inventory per production surface; wiring of display, cache and export to the source-use gate with notices and revocation hiding; replay cases; receiving review. | Exact dated permission decisions for each production display/cache/export field from research #60. |
 | [#39 Normalize and validate component facts](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/39) | No criterion completion evidenced | Validate published catalog records and exact references in Apple ingestion. | — |
 | [#40 Evidence review and production approval](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/40) | No criterion completion evidenced | Define Apple acceptance evidence for reviewed catalog promotion. | Recorded production-promotion receipt for the precise source claims and permitted uses. |
@@ -72,7 +80,7 @@ Run the synthetic CLI regression tests with `python -m unittest discover -s tool
 | [#50 Authorization and optional account authentication](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/50) | No criterion completion evidenced | Integrate selected guest/account authorization with canonical identity service. Start with injectable local transport and failure vectors; record live integration separately. | Canonical accepted API/artifact versions and authorized staging integration; local adapters and negative-case tests can proceed independently. |
 | [#51 Limits, auditability, secrets and recovery](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/51) | No criterion completion evidenced | Exercise idempotency, rate limits, retries and request correlation. Start with injectable local transport and failure vectors; record live integration separately. | Canonical accepted API/artifact versions and authorized staging integration; local adapters and negative-case tests can proceed independently. |
 | [#52 Integration with the existing website](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/52) | No criterion completion evidenced | Run Apple/web integration on the same service contract and artifacts. Start with injectable local transport and failure vectors; record live integration separately. | Canonical accepted API/artifact versions and authorized staging integration; local adapters and negative-case tests can proceed independently. |
-| [#53 Information architecture and interaction prototypes](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/53) | No criterion completion evidenced | Prototype builder/catalog/compare/library navigation. | Flow-comprehension acceptance requires authorized usability review. |
+| [#53 Information architecture and interaction prototypes](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/53) | [Interaction prototype](../proposals/issue-53-information-architecture.md); navigation model unit-tested, no criterion completion evidenced | Record simulator UI journeys and screenshots on compact and large layouts. | Flow-comprehension acceptance requires authorized usability review. |
 | [#54 Accessible components and design tokens](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/54) | No criterion completion evidenced | Implement native accessible controls, status chips and design tokens. | — |
 | [#55 Adaptive iPhone and iPad layouts](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/55) | No criterion completion evidenced | Implement adaptive iPhone/iPad layouts and comparison columns. | — |
 | [#56 Builder guidance and understandable status labels](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/56) | No criterion completion evidenced | Explain next required choice and optional tiers. | — |
@@ -149,3 +157,58 @@ Run the synthetic CLI regression tests with `python -m unittest discover -s tool
 | [#127 Advanced recommendations and personalization](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/127) | No criterion completion evidenced | Record explicit conditional scope/disposition; approve recommendation criteria and neutrality rules. | — |
 | [#128 Actual runtime execution or provisioning](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/128) | No criterion completion evidenced | Record explicit conditional scope/disposition; approve runtime/provisioning scope separately from stack planning. | Separate scoped execution authority and authorized isolated environment before any real execution. |
 | [#129 Additional markets and platforms](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/129) | No criterion completion evidenced | Record explicit conditional scope/disposition; approve each additional market/platform with data and support scope. | Separate accepted market/platform applicability and qualified data/support/device coverage. |
+
+## #37 post-main reconciliation — 2026-12-16
+
+This dated record reconciles [#37](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/37)
+after delivery. It adds observations from accepted main and changes no source,
+fixture, contract, workflow or earlier record.
+
+**Delivery.** The reviewed contribution merged as
+[#383](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/383), commit
+[`6554b24bb0406db55e082f7a72d442a4706e31f1`](https://github.com/Pick-Your-AI/pick-your-ai-apple/commit/6554b24bb0406db55e082f7a72d442a4706e31f1),
+on 2026-10-20 with a GitHub-verified signature. Later merged corrections
+[#482](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/482),
+[#484](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/484),
+[#485](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/485) and
+[#496](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/496) harden the
+same harness without changing the wire fixture or expected results.
+
+**Observed main.** The results below come from push runs of signed main
+[`278e33f510daf9dd804eee64d06c1b2b8d5474ca`](https://github.com/Pick-Your-AI/pick-your-ai-apple/commit/278e33f510daf9dd804eee64d06c1b2b8d5474ca)
+unless a row names another commit. `Packages` is tree
+`f1bcb91d01cfa28d78c4451092599217a0cf31e9` and `App` is tree
+`3bf3168779b8517527b306f6c70c7334f3834b27` at 278e33f5, 1ae4ac65 and 90bd2f27,
+so the named rows test identical package and app sources.
+
+| Configured check | Observed result | Original |
+| --- | --- | --- |
+| Canonical preparation | 223 cross-client vectors pass: 141 accepted and 82 rejected, profile `apple-cross-client-1`, fixture SHA-256 `8ae0d15ae236003d350d17066dfd1928cbe8a339095dac0299f4fefd4303d8cf`. The frozen 1.0.0 runner passes 137 schema vectors, 6 domain checks and 3 detected mutations; 82 Pricebook, 20 raw-wire, 41 evidence and 45 report vectors also pass. | [Contract job](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707155590/job/153118476228) |
+| Swift wire (Transfer) | 4 exact XCTest methods and 223 typed wire observations pass, module identity explicit. | [Transfer job](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707155510/job/153119183547) |
+| Apple Storage and migration | macOS, iPhone SE (3rd generation) and iPad (10th generation) simulators each pass 93 exact methods (31 draft, 35 pending-write, 15 dispatcher, 8 location and 4 migration) and 20 typed migration observations. The crash-replay checks also pass. | [Storage job](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707155725/job/153119296905) |
+| Native UI | The owned simulator installs and launches the app, the separate macOS renderer passes, and the `native-ui` aggregate succeeds. This replaces neither the earlier failed original nor device evidence. | [Simulator](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707155614/job/153119324866), [aggregate](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707155614/job/153166049827) |
+| Submission SDK | Package and SDK compatibility job succeeds. | [SDK job](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707155574/job/153119192561) |
+| Core (main `90bd2f27`) | Core validation, the iPhone renderer (6 methods) and the iPad renderer (6 methods) each pass, and the `macos-core` aggregate succeeds. The earlier cancelled Core original stays recorded as cancelled. The 278e33f5 Core run was still queued when this record was written. | [Run 49707097888](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707097888) |
+| Catalog cache (main `1ae4ac65`) | 92 methods pass. | [Run 49707116644](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/49707116644) |
+
+**Literal criteria.**
+
+1. *All clients agree on pinned cross-platform fixtures and migration behavior.*
+   Swift and the canonical Python reference agree on all 223 rows on current
+   main. The Android and website observations keep their original execution
+   identities from the record above; the fixture rows and payloads they ran are
+   unchanged. Apple and Android migrations stay separately versioned.
+2. *Run identical version-pinned vectors through Swift and available references.*
+   Both main runs consume the same pinned fixture by SHA-256. Any future
+   unshipped client stays unverified until it runs the published harness.
+3. *Link the bundle and Apple migration results with criterion results, versions,
+   limitations and receiving disposition.* This section, the row above and the
+   [package record](../../Packages/PlannerConformance/README.md) link them.
+
+**Limits.** No installed-device, physical-device, VoiceOver, remote service,
+evaluator parity, TestFlight or store claim follows. Open drafts
+[#446](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/446) and
+[#449](https://github.com/Pick-Your-AI/pick-your-ai-apple/pull/449) are bounded
+tooling corrections that reference #37; they keep their own review and do not
+change any result here. Receiving review of this record is its pull request
+review; merging it closes #37.
