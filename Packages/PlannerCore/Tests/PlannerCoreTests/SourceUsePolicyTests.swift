@@ -10,9 +10,10 @@ final class SourceUsePolicyTests: XCTestCase {
                              claimSHA256: digest, operation: operation, scopeID: scope, materialKind: kind)
     }
     private func row(revision: String = String(repeating: "b", count: 40), date: String = "2026-10-16",
-                     rowID: String = "source.fixture-row") throws -> SourceRightsRow {
-        try SourceRightsRow(recordReference: "https://example.test/rights", recordRevision: revision, rowID: rowID,
-                            termsReference: "https://example.test/terms", termsCheckedDate: date)
+                     rowID: String = "source.fixture-row", recordReference: String = "https://example.test/rights",
+                     termsReference: String = "https://example.test/terms") throws -> SourceRightsRow {
+        try SourceRightsRow(recordReference: recordReference, recordRevision: revision, rowID: rowID,
+                            termsReference: termsReference, termsCheckedDate: date)
     }
     private func decision(_ request: SourceUseRequest, row: SourceRightsRow? = nil,
                           disposition: SourceRightsDisposition = .permitted,
@@ -48,6 +49,65 @@ final class SourceUsePolicyTests: XCTestCase {
             XCTAssertEqual(try SourceUsePolicy.assess(candidate, rights: [decision(candidate)], promotions: [promotion(original)]), .denied(.noMatchingPromotion))
         }
     }
+    func testCanonicallyEquivalentRequestIdentitiesRequireTheirOwnReceipts() throws {
+        let composed = "identity.caf\u{00e9}"
+        let decomposed = "identity.cafe\u{0301}"
+        XCTAssertEqual(composed, decomposed, "The language's text equality intentionally treats these strings as equivalent")
+        XCTAssertFalse(composed.utf8.elementsEqual(decomposed.utf8))
+        let dimensions: [(String, (String) throws -> SourceUseRequest)] = [
+            ("source", { try self.request(source: $0) }),
+            ("claim", { try self.request(claim: $0) }),
+            ("version", { try self.request(version: $0) }),
+            ("snapshot", { try self.request(snapshot: $0) }),
+            ("scope", { try self.request(scope: $0) }),
+        ]
+        for (name, make) in dimensions {
+            for (approvedText, otherText) in [(composed, decomposed), (decomposed, composed)] {
+                let approved = try make(approvedText), other = try make(otherText)
+                let exactCopy = try make(String(decoding: Array(otherText.utf8), as: UTF8.self))
+                XCTAssertNotEqual(approved, other, name)
+                XCTAssertEqual(other, exactCopy, name)
+                XCTAssertEqual(Set([approved, other, exactCopy]).count, 2, name)
+                XCTAssertEqual(try SourceUsePolicy.assess(other, rights: [decision(approved)], promotions: [promotion(approved)]),
+                               .denied(.noMatchingRightsDecision), name)
+                XCTAssertEqual(try SourceUsePolicy.assess(other, rights: [decision(other)], promotions: [promotion(approved)]),
+                               .denied(.noMatchingPromotion), name)
+                let recovered = try SourceUsePolicy.assess(other, rights: [decision(exactCopy)], promotions: [promotion(exactCopy)])
+                guard case .authorized(let audit) = recovered else { return XCTFail("Exact \(name) receipts must recover") }
+                XCTAssertEqual(audit.request, other, name)
+                XCTAssertEqual(audit.conditionsReceiptReference, "conditions.fixture")
+                XCTAssertEqual(audit.promotionReceiptReference, "promotion.fixture")
+            }
+        }
+    }
+    func testCanonicallyEquivalentRightsRowsRequireTheirOwnPromotion() throws {
+        let composed = "https://example.test/caf\u{00e9}"
+        let decomposed = "https://example.test/cafe\u{0301}"
+        XCTAssertEqual(composed, decomposed)
+        XCTAssertFalse(composed.utf8.elementsEqual(decomposed.utf8))
+        let subject = try request()
+        let dimensions: [(String, (String) throws -> SourceRightsRow)] = [
+            ("record reference", { try self.row(recordReference: $0) }),
+            ("row identity", { try self.row(rowID: $0) }),
+            ("terms reference", { try self.row(termsReference: $0) }),
+        ]
+        for (name, make) in dimensions {
+            for (approvedText, otherText) in [(composed, decomposed), (decomposed, composed)] {
+                let approved = try make(approvedText), other = try make(otherText)
+                let exactCopy = try make(String(decoding: Array(otherText.utf8), as: UTF8.self))
+                XCTAssertNotEqual(approved, other, name)
+                XCTAssertEqual(other, exactCopy, name)
+                XCTAssertEqual(Set([approved, other, exactCopy]).count, 2, name)
+                XCTAssertEqual(try SourceUsePolicy.assess(subject, rights: [decision(subject, row: other)],
+                                                        promotions: [promotion(subject, row: approved)]),
+                               .denied(.noMatchingPromotion), name)
+                let recovered = try SourceUsePolicy.assess(subject, rights: [decision(subject, row: other)],
+                                                          promotions: [promotion(subject, row: exactCopy)])
+                guard case .authorized(let audit) = recovered else { return XCTFail("Exact \(name) promotion must recover") }
+                XCTAssertEqual(audit.rightsRow, other, name)
+            }
+        }
+    }
     func testDisplayNeverGrantsOfflineExportOrAutomatedRetrieval() throws {
         let display = try request()
         for operation in [SourceUseOperation.offlineCache, .export, .automatedRetrieval] {
@@ -55,6 +115,48 @@ final class SourceUsePolicyTests: XCTestCase {
             XCTAssertEqual(try SourceUsePolicy.assess(candidate, rights: [decision(display)], promotions: [promotion(display)]), .denied(.noMatchingRightsDecision))
             let permitted = try SourceUsePolicy.assess(candidate, rights: [decision(candidate)], promotions: [promotion(candidate)])
             guard case .authorized = permitted else { return XCTFail("Exact operation receipt should match") }
+        }
+    }
+    func testAuditReceiptReferencesRetainExactUnicodeIdentity() throws {
+        let composed = "receipt.caf\u{00e9}"
+        let decomposed = "receipt.cafe\u{0301}"
+        XCTAssertEqual(composed, decomposed, "Display text equality must not erase receipt identity")
+        XCTAssertFalse(composed.utf8.elementsEqual(decomposed.utf8))
+        let subject = try request()
+
+        func assess(conditions: String, promotion: String) throws -> SourceUseAssessment {
+            try SourceUsePolicy.assess(
+                subject,
+                rights: [decision(subject, conditions: .satisfied(receiptReference: conditions))],
+                promotions: [self.promotion(subject, reference: promotion)]
+            )
+        }
+
+        for (first, second) in [(composed, decomposed), (decomposed, composed)] {
+            for field in ["conditions", "promotion"] {
+                let original = try assess(conditions: first, promotion: first)
+                let changed = try assess(conditions: field == "conditions" ? second : first,
+                                         promotion: field == "promotion" ? second : first)
+                let exactCopy = try assess(
+                    conditions: String(decoding: Array(first.utf8), as: UTF8.self),
+                    promotion: String(decoding: Array(first.utf8), as: UTF8.self)
+                )
+                guard case .authorized(let originalAudit) = original,
+                      case .authorized(let changedAudit) = changed,
+                      case .authorized(let copiedAudit) = exactCopy else {
+                    return XCTFail("Each independently supplied synthetic receipt must produce an audit")
+                }
+                XCTAssertNotEqual(originalAudit, changedAudit, field)
+                XCTAssertNotEqual(original, changed, field)
+                XCTAssertEqual(originalAudit, copiedAudit, field)
+                XCTAssertEqual(original, exactCopy, field)
+                XCTAssertEqual(originalAudit.request, changedAudit.request, field)
+                XCTAssertEqual(originalAudit.rightsRow, changedAudit.rightsRow, field)
+                XCTAssertTrue(changedAudit.conditionsReceiptReference.utf8.elementsEqual(
+                    (field == "conditions" ? second : first).utf8), field)
+                XCTAssertTrue(changedAudit.promotionReceiptReference.utf8.elementsEqual(
+                    (field == "promotion" ? second : first).utf8), field)
+            }
         }
     }
     func testUnknownDeniedAndRevokedExcludeEvenWithPromotion() throws {
@@ -114,6 +216,49 @@ final class SourceUsePolicyTests: XCTestCase {
         // still requires its own real intake receipts and exact approval.
         let similar = try request(claim: "cat.model.fixture-reviewed")
         XCTAssertEqual(SourceUsePolicy.assess(similar, rights: [], promotions: []), .denied(.noMatchingRightsDecision))
+    }
+    func testFrozenDemoPricebookCannotBePromotedAsResearchedPrices() throws {
+        // The exact identities come from the pinned frozen pricebook bytes, not a
+        // guessed pattern, so a renamed or regenerated fixture fails here.
+        let bytes = try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: "pricebook", withExtension: "json")))
+        let pricebook = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let rates = try XCTUnwrap(pricebook["rates"] as? [[String: Any]])
+        XCTAssertFalse(rates.isEmpty)
+        let snapshotID = try XCTUnwrap(pricebook["id"] as? String)
+        let rateIDs = try rates.map { try XCTUnwrap($0["id"] as? String) }
+        XCTAssertEqual(FrozenV1SyntheticSourceIdentities.pricebookIdentifiers, Set([snapshotID] + rateIDs))
+        for rate in rates {
+            XCTAssertTrue(FrozenV1SyntheticSourceIdentities.catalogIdentifiers.contains(try XCTUnwrap(rate["catalog_item_id"] as? String)))
+            XCTAssertTrue(FrozenV1SyntheticSourceIdentities.componentVersions.contains(try XCTUnwrap(rate["catalog_item_version"] as? String)))
+            let provenance = try XCTUnwrap(rate["provenance"] as? [String: Any])
+            XCTAssertEqual(rate["price_type"] as? String, "estimate")
+            XCTAssertEqual(provenance["notes"] as? String, "Illustrative price, NOT a live market quote.")
+        }
+
+        // Real-data mode: each demo rate relabeled as a researched production
+        // price is rejected even with apparently accepted rights and promotion.
+        for rateID in rateIDs {
+            let relabeled = try request(source: "pricebook.research", claim: rateID, version: "researched-1",
+                                        snapshot: "prices.research", scope: "build-estimate")
+            XCTAssertEqual(try SourceUsePolicy.assess(relabeled, rights: [decision(relabeled)], promotions: [promotion(relabeled)]),
+                           .denied(.syntheticIdentity), rateID)
+        }
+        let demoSnapshot = try request(source: "pricebook.research", claim: "rate.research", version: "researched-1",
+                                       snapshot: snapshotID, scope: "build-estimate")
+        XCTAssertEqual(try SourceUsePolicy.assess(demoSnapshot, rights: [decision(demoSnapshot)], promotions: [promotion(demoSnapshot)]),
+                       .denied(.syntheticIdentity))
+
+        // Preview mode keeps the same fixtures usable, and only as synthetic.
+        let preview = try request(source: "pricebook.fixture", claim: rateIDs[0], version: "2026.10-demo",
+                                  snapshot: snapshotID, scope: "build-estimate", kind: .syntheticFixture)
+        XCTAssertEqual(try SourceUsePolicy.assess(preview, rights: [decision(preview)], promotions: [promotion(preview)]), .syntheticOnly)
+
+        // Still no wildcard: a similar real-looking rate ID needs its own receipts.
+        let similar = try request(claim: "rate.storage.fixture-reviewed", scope: "build-estimate")
+        XCTAssertEqual(SourceUsePolicy.assess(similar, rights: [], promotions: []), .denied(.noMatchingRightsDecision))
+        guard case .authorized = try SourceUsePolicy.assess(similar, rights: [decision(similar)], promotions: [promotion(similar)]) else {
+            return XCTFail("A distinct exact identity with its own receipts must remain authorizable")
+        }
     }
     func testInvalidIdentityFingerprintRevisionAndDateRejected() throws {
         XCTAssertThrowsError(try request(source: " \n"))

@@ -10,15 +10,41 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  scope:
+    name: macos-transfer documentation scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      native_required: ${{ steps.scope.outputs.native_required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Inspect complete exact Git comparison
+        id: scope
+        env:
+          APPLE_CI_JOB: macos-transfer
+          APPLE_CI_EVENT: ${{ github.event_name }}
+          APPLE_CI_HEAD: ${{ github.sha }}
+          APPLE_CI_BASE: ${{ github.event.pull_request.base.sha }}
+          APPLE_CI_BEFORE: ${{ github.event.before }}
+        run: python3 tools/ci/native_scope.py
   macos-transfer:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Select locked-dependency Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.10'
       - name: Verify pinned Xcode
         run: |
           set -euo pipefail
@@ -29,11 +55,32 @@ jobs:
       - name: Verify canonical hashes and reference validator parity
         run: |
           set -euo pipefail
-          python3 -m venv /tmp/transfer-python
-          /tmp/transfer-python/bin/pip install 'jsonschema[format]==4.26.0'
-          /tmp/transfer-python/bin/python Packages/PlannerTransfer/Tools/verify_contract.py
+          transfer_python=$(mktemp -d "$RUNNER_TEMP/apple-transfer.XXXXXX")
+          python3 -m venv "$transfer_python"
+          "$transfer_python/bin/python" --version
+          "$transfer_python/bin/python" -m pip --isolated install --require-hashes --only-binary=:all: -r Packages/PlannerTransfer/Tools/requirements.txt
+          "$transfer_python/bin/python" -m pip check
+          "$transfer_python/bin/python" -m unittest discover -s Packages/PlannerTransfer/Tools/tests -p 'test_verify_contract.py' -v
+          "$transfer_python/bin/python" Packages/PlannerTransfer/Tools/verify_contract.py
       - name: Run Swift boundary and adversarial tests
         run: swift test --package-path Packages/PlannerTransfer
+      - name: Execute and qualify all shared cross-client Swift vectors
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/apple-cross-client"
+          rm -f "$RUNNER_TEMP/apple-cross-client/macos.json"
+          swift test --package-path Packages/PlannerConformance -Xswiftc -warnings-as-errors 2>&1 | tee "$RUNNER_TEMP/apple-cross-client/macos.log"
+          python3 tools/conformance/consumer_receipts.py wire \
+            --log "$RUNNER_TEMP/apple-cross-client/macos.log" --exit-code 0 \
+            --output "$RUNNER_TEMP/apple-cross-client/macos.json"
       - name: Compile unsigned iOS Simulator boundary
         working-directory: Packages/PlannerTransfer
         run: xcodebuild -scheme PlannerTransfer -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/planner-transfer-derived CODE_SIGNING_ALLOWED=NO build
+      - name: Retain shared wire observations and exact XCTest receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: swift-cross-client-validation
+          path: ${{ runner.temp }}/apple-cross-client/
+          if-no-files-found: error
+          retention-days: 14

@@ -10,25 +10,49 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  native-ui:
-    runs-on: macos-15
-    timeout-minutes: 20
+  scope:
+    name: native-ui documentation scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      native_required: ${{ steps.scope.outputs.native_required }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify unavailable and exact Xcode pins
+          fetch-depth: 0
+      - name: Check simulator evidence across partial reruns
+        run: python3 -m unittest discover -s tools/ci/tests -p 'test_native_evidence.py' -v
+      - name: Inspect complete exact Git comparison
+        id: scope
+        env:
+          APPLE_CI_JOB: native-ui
+          APPLE_CI_EVENT: ${{ github.event_name }}
+          APPLE_CI_HEAD: ${{ github.sha }}
+          APPLE_CI_BASE: ${{ github.event.pull_request.base.sha }}
+          APPLE_CI_BEFORE: ${{ github.event.before }}
+        run: python3 tools/ci/native_scope.py
+  rendering:
+    name: native-evidence-rendering
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Xcode pins
         run: |
-          set -o pipefail
+          set -e -o pipefail
           mkdir -p .build/native-evidence
-          python3 -m unittest discover -s App/scripts/tests -p 'test_toolchain.py' -v 2>&1 | tee .build/native-evidence/pin-tests.txt
           python3 App/scripts/toolchain.py --github-env "$GITHUB_ENV" 2>&1 | tee .build/native-evidence/pin-selection.txt
       - name: Verify fresh dependency and build caches
         run: |
           set -o pipefail
           python3 - <<'PY' | tee .build/native-evidence/empty-caches.txt
           from pathlib import Path
-          for name in ("native-package-cache", "native-swift-tests", "native-source-packages", "native"):
+          for name in ("native-package-cache", "native-swift-tests", "native-source-packages", "native", "evidence-native"):
               path = Path(".build") / name
               if path.exists():
                   raise SystemExit(f"Expected an empty clean-checkout cache at {path}; use a fresh checkout without restored caches.")
@@ -42,6 +66,65 @@ jobs:
           sw_vers | tee .build/native-evidence/macos.txt
           swift --version | tee .build/native-evidence/swift.txt
           xcrun simctl list runtimes | tee .build/native-evidence/runtimes.txt
+      - name: Inspect actual evidence views through macOS UI automation
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evidence-rendering"
+          xcodebuild test -project tools/evidence-rendering/EvidenceHarness.xcodeproj -scheme EvidenceHarness \
+            -only-testing:PlannerEvidenceUITests/EvidenceRenderingTests \
+            -destination 'platform=macOS' -parallel-testing-enabled NO \
+            -derivedDataPath .build/evidence-native \
+            -resultBundlePath "$RUNNER_TEMP/evidence-rendering/evidence-macos.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee .build/native-evidence/evidence-macos-test.log
+          python3 tools/conformance/qualify_evidence_rendering.py .build/native-evidence/evidence-macos-test.log
+      - name: Retain rendering evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-evidence-rendering
+          path: |
+            .build/native-evidence
+            ${{ runner.temp }}/evidence-rendering/
+          retention-days: 14
+
+  simulator_build:
+    name: native-simulator-build
+    needs: scope
+    outputs:
+      attempt: ${{ github.run_attempt }}
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify simulator toolchain, SDKs and smoke runner guards
+        run: |
+          set -e -o pipefail
+          mkdir -p .build/native-evidence
+          python3 -m unittest discover -s App/scripts/tests -p 'test_toolchain.py' -v 2>&1 | tee .build/native-evidence/pin-tests.txt
+          python3 -m unittest discover -s App/scripts/tests -p 'test_simulator_smoke.py' -v 2>&1 | tee .build/native-evidence/smoke-runner-tests.txt
+          python3 -m unittest discover -s App/scripts/tests -p 'test_*sdk.py' -v 2>&1 | tee .build/native-evidence/sdk-tests.txt
+          python3 App/scripts/submission_sdk.py verify --github-env "$GITHUB_ENV" --output .build/native-evidence/sdk-selection.json 2>&1 | tee .build/native-evidence/pin-selection.txt
+      - name: Verify fresh dependency and build caches
+        run: |
+          set -o pipefail
+          python3 - <<'PY' | tee .build/native-evidence/empty-caches.txt
+          from pathlib import Path
+          for name in ("native-package-cache", "native-swift-tests", "native-source-packages", "native", "evidence-native"):
+              path = Path(".build") / name
+              if path.exists():
+                  raise SystemExit(f"Expected an empty clean-checkout cache at {path}; use a fresh checkout without restored caches.")
+              print(f"Verified absent before dependency resolution/build: {path}")
+          PY
+      - name: Record toolchain
+        run: |
+          mkdir -p .build/native-evidence
+          xcodebuild -version | tee .build/native-evidence/xcode.txt
+          diff -u <(printf 'Xcode 26.3\nBuild version 17C529\n') .build/native-evidence/xcode.txt
+          sw_vers | tee .build/native-evidence/macos.txt
+          swift --version | tee .build/native-evidence/swift.txt
       - name: Test native editor model
         run: |
           set -o pipefail
@@ -50,14 +133,189 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project App/Planner.xcodeproj -scheme Planner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/native -clonedSourcePackagesDirPath .build/native-source-packages CODE_SIGNING_ALLOWED=NO build 2>&1 | tee .build/native-evidence/build.txt
-      - name: Launch on iPhone and iPad simulators
+          python3 App/scripts/submission_sdk.py inspect --sdk iphonesimulator --app .build/native/Build/Products/Debug-iphonesimulator/Planner.app --output .build/native-evidence/simulator-product.json
+          cp .build/native/Build/Products/Debug-iphonesimulator/Planner.app/Info.plist .build/native-evidence/app-Info.plist
+          plutil -p .build/native-evidence/app-Info.plist | tee .build/native-evidence/app-Info.txt
+          tar -cf "$RUNNER_TEMP/planner-sim-app.tar" -C .build/native/Build/Products/Debug-iphonesimulator Planner.app
+      - name: Upload unsigned simulator app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-simulator-app-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/planner-sim-app.tar
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+      - name: Retain simulator build evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-parts-${{ github.run_attempt }}-build
+          path: |
+            .build/native-evidence
+          if-no-files-found: error
+          retention-days: 1
+
+  simulator_smoke:
+    name: native-simulator-${{ matrix.family }}
+    needs: [scope, simulator_build]
+    if: ${{ !cancelled() && needs.simulator_build.result == 'success' && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify simulator toolchain and SDK pins
+        run: |
+          set -e -o pipefail
+          mkdir -p .build/native-evidence
+          python3 App/scripts/submission_sdk.py verify --github-env "$GITHUB_ENV" --output ".build/native-evidence/sdk-selection-${{ matrix.family }}.json" 2>&1 | tee ".build/native-evidence/pin-selection-${{ matrix.family }}.txt"
+      - name: Download unsigned simulator app
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: native-simulator-app-${{ needs.simulator_build.outputs.attempt }}
+          path: ${{ runner.temp }}
+      - name: Extract unsigned simulator app
+        run: |
+          set -euo pipefail
+          mkdir -p .build/native/Build/Products/Debug-iphonesimulator
+          tar -xf "$RUNNER_TEMP/planner-sim-app.tar" -C .build/native/Build/Products/Debug-iphonesimulator
+      - name: Warm up CoreSimulator service and record runtimes
+        timeout-minutes: 3
         run: |
           set -o pipefail
-          python3 App/scripts/simulator-smoke.py 2>&1 | tee .build/native-evidence/launch.txt
-      - name: Retain native evidence
+          xcrun simctl list runtimes | tee ".build/native-evidence/runtimes-${{ matrix.family }}.txt"
+      - name: Launch, lifecycle and unusable-storage checks on ${{ matrix.family }} simulator
+        run: |
+          set -euo pipefail
+          python3 App/scripts/simulator-smoke.py --family "${{ matrix.family }}" --lifecycle --unusable-storage 2>&1 | tee ".build/native-evidence/launch-${{ matrix.family }}.txt"
+          echo "$GITHUB_RUN_ATTEMPT" > ".build/native-evidence/passed-${{ matrix.family }}.txt"
+      - name: Retain ${{ matrix.family }} simulator evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-local-drafts-evidence
-          path: .build/native-evidence
+          name: native-parts-${{ needs.simulator_build.outputs.attempt }}-${{ matrix.family }}-${{ github.run_attempt }}
+          path: |
+            .build/native-evidence
+          if-no-files-found: error
+          retention-days: 1
+
+  simulator:
+    name: native-simulator
+    needs: [scope, simulator_build, simulator_smoke]
+    if: ${{ always() && !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.native_required != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download build and simulator evidence
+        if: always()
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: native-parts-${{ needs.simulator_build.outputs.attempt }}-*
+          path: .build/native-parts
+          merge-multiple: false
+      - name: Combine runtime and launch logs
+        id: assemble
+        if: always()
+        env:
+          BUILD_ATTEMPT: ${{ needs.simulator_build.outputs.attempt }}
+        run: |
+          set -euo pipefail
+          # Artifact IDs can decrease on a rerun. Match the exact app build
+          # and choose the newest attempt per family, including retained jobs.
+          [[ "$BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ && "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          prefix=".build/native-parts/native-parts-$BUILD_ATTEMPT"
+          out=.build/native-evidence
+          mkdir -p "$out"
+          # A lone artifact is extracted directly into the download path.
+          # Preserve it for diagnosis if the build failed before smoke tests.
+          if [[ ! -d "$prefix-build" ]]; then
+            cp -R .build/native-parts/. "$out/"
+            echo "Missing complete simulator build and device evidence" >&2
+            exit 1
+          fi
+          cp -R "$prefix-build/." "$out/"
+          echo "build=$BUILD_ATTEMPT" > "$out/attempts.txt"
+          complete=1
+          for family in iPhone iPad; do
+            for ((attempt=GITHUB_RUN_ATTEMPT; attempt>=BUILD_ATTEMPT; attempt--)); do
+              part="$prefix-$family-$attempt"
+              [[ -d "$part" ]] || continue
+              echo "$family=$attempt" >> "$out/attempts.txt"
+              cp -R "$part/." "$out/"
+              if ! cmp -s <(printf '%s\n' "$attempt") "$part/passed-$family.txt"; then
+                echo "Missing or mismatched $family success marker for attempt $attempt" >&2
+                complete=0
+              fi
+              for log in runtimes launch; do
+                if [[ -s "$part/$log-$family.txt" ]]; then
+                  printf '=== %s ===\n' "$family" >> "$out/$log.txt"
+                  cat "$part/$log-$family.txt" >> "$out/$log.txt"
+                else
+                  complete=0
+                fi
+              done
+              break
+            done
+            if ((attempt < BUILD_ATTEMPT)); then
+              echo "No matching simulator logs for $family" >&2
+              complete=0
+            fi
+          done
+          test -s "$prefix-build/simulator-product.json"
+          test -s "$prefix-build/model-tests.txt"
+          test "$complete" = 1
+      - name: Retain combined native evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: >-
+            ${{ job.status == 'success' && steps.assemble.outcome == 'success' &&
+            needs.simulator_build.result == 'success' && needs.simulator_smoke.result == 'success' &&
+            'native-local-drafts-evidence' || format('native-diagnostics-{0}', github.run_attempt) }}
+          path: |
+            .build/native-evidence
+          if-no-files-found: error
           retention-days: 14
+      - name: Require simulator build and both device families to succeed
+        env:
+          BUILD_RESULT: ${{ needs.simulator_build.result }}
+          SMOKE_RESULT: ${{ needs.simulator_smoke.result }}
+        run: |
+          set -euo pipefail
+          test "$BUILD_RESULT" = success
+          test "$SMOKE_RESULT" = success
+
+  native-ui:
+    needs: [scope, rendering, simulator]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every selected native result
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          NATIVE_REQUIRED: ${{ needs.scope.outputs.native_required }}
+          RENDERING_RESULT: ${{ needs.rendering.result }}
+          SIMULATOR_RESULT: ${{ needs.simulator.result }}
+        run: |
+          set -euo pipefail
+          test "$SCOPE_RESULT" = success
+          case "$NATIVE_REQUIRED" in
+            true)
+              test "$RENDERING_RESULT" = success
+              test "$SIMULATOR_RESULT" = success
+              ;;
+            false)
+              test "$RENDERING_RESULT" = skipped
+              test "$SIMULATOR_RESULT" = skipped
+              ;;
+            *)
+              echo "Missing or invalid native scope result" >&2
+              exit 1
+              ;;
+          esac
