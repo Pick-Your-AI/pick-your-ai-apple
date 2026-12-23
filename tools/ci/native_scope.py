@@ -19,10 +19,12 @@ AUDIT_PATH = "tools/ci/native-inputs.json"
 PACKAGE_ROOTS = frozenset(f"Packages/Planner{name}" for name in
                           ("Core", "Data", "Transfer", "Catalog", "UI", "Conformance"))
 # Include all commands in each job, not just the primary package's imports.
-# Core and UI jobs run EvidenceHarness, which links UI, Core and transitive
-# Data. Transfer also runs the independent Conformance test target.
+# Core and UI jobs run EvidenceHarness, which links UI (and its transitive
+# Data, Catalog, and Transfer dependencies) and Core. Transfer also runs the
+# independent Conformance test target.
 JOB_INPUTS = {
-    "macos-core": {"Packages/PlannerCore", "Packages/PlannerUI", "Packages/PlannerData"},
+    "macos-core": {"Packages/PlannerCore", "Packages/PlannerUI", "Packages/PlannerData",
+                   "Packages/PlannerCatalog", "Packages/PlannerTransfer"},
     "macos-storage": {"Packages/PlannerData"},
     "macos-transfer": {"Packages/PlannerTransfer", "Packages/PlannerData",
                        "Packages/PlannerCore", "Packages/PlannerCatalog",
@@ -30,7 +32,8 @@ JOB_INPUTS = {
     "macos-catalog-cache": {"Packages/PlannerCatalog"},
     "macos-catalog-maintenance": {"Packages/PlannerCatalog", "Packages/PlannerCore",
                                   "Packages/PlannerData", "Packages/PlannerTransfer"},
-    "native-ui": {"Packages/PlannerUI", "Packages/PlannerData", "Packages/PlannerCore"},
+    "native-ui": {"Packages/PlannerUI", "Packages/PlannerData", "Packages/PlannerCore",
+                  "Packages/PlannerCatalog", "Packages/PlannerTransfer"},
     "submission-sdk": PACKAGE_ROOTS - {"Packages/PlannerConformance"},
 }
 # These workflows do not invoke each other. Only in-place edits can use the
@@ -98,7 +101,8 @@ DOCUMENTATION_PATHS = {
     "docs/validation/issue-110-bounded-submission-inputs.md",
     "docs/validation/issue-116-store-metadata.md",
     "docs/validation/issue-123-compatibility-maintenance.md",
-    "docs/validation/issue-31-fixture-inventory.md", "docs/validation/issue-68-summary-projection.md",
+    "docs/validation/issue-31-fixture-inventory.md", "docs/validation/issue-59-catalog-browser.md",
+    "docs/validation/issue-68-summary-projection.md",
     "docs/validation/issue-72-finding-explanations.md", "docs/validation/issue-74-alternatives.md",
     "docs/validation/module-boundaries.md", "docs/validation/retained-evidence-identity.md",
     "docs/validation/transfer-graph-optimization.md", "docs/validation/transfer-ruleset-optimization.md",

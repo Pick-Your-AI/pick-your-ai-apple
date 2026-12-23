@@ -88,21 +88,22 @@ objects for the following dependency closure, including test targets:
 
 | Native job | Complete package trees that must match at both endpoints |
 | --- | --- |
-| `macos-core` | `PlannerCore`, `PlannerUI`, `PlannerData` |
+| `macos-core` | `PlannerCore`, `PlannerUI`, `PlannerData`, `PlannerCatalog`, `PlannerTransfer` |
 | `macos-storage` | `PlannerData` |
 | `macos-transfer` | `PlannerTransfer`, `PlannerData`, `PlannerCore`, `PlannerCatalog`, `PlannerConformance` |
 | `macos-catalog-cache` | `PlannerCatalog` |
 | `macos-catalog-maintenance` | `PlannerCatalog`, `PlannerCore`, `PlannerData`, `PlannerTransfer` |
-| `native-ui` | `PlannerUI`, `PlannerData`, `PlannerCore` |
+| `native-ui` | `PlannerUI`, `PlannerData`, `PlannerCore`, `PlannerCatalog`, `PlannerTransfer` |
 | `submission-sdk` | `PlannerCore`, `PlannerData`, `PlannerTransfer`, `PlannerCatalog`, `PlannerUI` |
 
 These are entire package trees, including sources, tests, fixtures, resources,
 tools and metadata. Transfer's durable boundary test imports PlannerData, and
 its synthetic fixture admission tests import Core and Catalog. Its library target
 links Core and Catalog; its test target additionally links Data. PlannerUI depends
-on PlannerData and PlannerCore.
+on PlannerData, PlannerCore, PlannerCatalog, and PlannerTransfer.
 The Core and UI jobs both execute EvidenceHarness, which explicitly links
-PlannerUI and PlannerCore and includes PlannerUI's transitive Data dependency.
+PlannerUI and PlannerCore and includes PlannerUI's transitive Data, Catalog, and
+Transfer dependencies.
 The Core package itself and Catalog declare no sibling package dependencies. A future
 test that reads another package's fixture without changing `Package.swift` still
 changes its own package tree, so that job remains allocated until explicitly

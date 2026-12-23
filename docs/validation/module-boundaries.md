@@ -17,9 +17,11 @@ graph TD
   App --> Data[PlannerData]
   UI --> Core[PlannerCore]
   UI --> Data
+  UI --> Catalog[PlannerCatalog]
+  UI --> Transfer[PlannerTransfer]
   Transfer[PlannerTransfer] --> Core
   Transfer --> Data
-  Transfer --> Catalog[PlannerCatalog]
+  Transfer --> Catalog
   Conformance["PlannerConformance (tests)"] --> Core
   Conformance --> Transfer
 ```

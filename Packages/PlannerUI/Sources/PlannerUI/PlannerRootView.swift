@@ -6,20 +6,22 @@ import PlannerData
 /// Compact widths use a tab bar; regular widths (iPad, large windows) use a
 /// sidebar. Both share one `PlannerNavigationState` and one editor model, so a
 /// size change or a trip to Catalog or Compare keeps the active stack, its
-/// unsaved input and each section's place. Catalog and Compare are labelled
-/// placeholders: they show where later screens attach and present no data.
+/// unsaved input and each section's place. Catalog hosts the pinned synthetic
+/// browser (#59); Compare remains a labelled placeholder.
 public struct PlannerRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @StateObject private var library: DraftLibraryModel
+    @StateObject private var catalog: CatalogBrowserModel
     @SceneStorage("plannerNavigation") private var storedNavigation = ""
     @State private var navigation = PlannerNavigationState()
     @State private var restored = false
 
     public init(store: DraftStore) {
         _library = StateObject(wrappedValue: DraftLibraryModel(store: store))
+        _catalog = StateObject(wrappedValue: CatalogBrowserModel.preview())
     }
 
     private var usesSidebar: Bool {
@@ -101,12 +103,9 @@ public struct PlannerRootView: View {
             }
         case .catalog:
             NavigationStack(path: pathBinding(.catalog)) {
-                PrototypeSection(
-                    title: "Catalog",
-                    explanation: "Catalog search, filters and component details are not connected in this build. This screen marks where they join the journey.",
-                    linkTitle: "Component details", route: .componentDetail)
-                .navigationDestination(for: PlannerRoute.self) { route in destination(route) }
-                .safeAreaInset(edge: .top) { StackContextBar(navigation: $navigation) }
+                CatalogBrowserView(model: catalog, embedsInNavigationStack: false)
+                    .navigationDestination(for: PlannerRoute.self) { route in destination(route) }
+                    .safeAreaInset(edge: .top) { StackContextBar(navigation: $navigation) }
             }
         case .compare:
             NavigationStack(path: pathBinding(.compare)) {

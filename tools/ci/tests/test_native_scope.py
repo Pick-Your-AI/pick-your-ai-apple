@@ -184,9 +184,10 @@ class AuditedPackageScopeTests(unittest.TestCase):
                         "submission-sdk"},
         "PlannerData": {"macos-core", "macos-storage", "macos-transfer", "native-ui",
                         "macos-catalog-maintenance", "submission-sdk"},
-        "PlannerTransfer": {"macos-transfer", "macos-catalog-maintenance", "submission-sdk"},
-        "PlannerCatalog": {"macos-catalog-cache", "macos-transfer", "macos-catalog-maintenance",
-                           "submission-sdk"},
+        "PlannerTransfer": {"macos-core", "macos-transfer", "native-ui",
+                            "macos-catalog-maintenance", "submission-sdk"},
+        "PlannerCatalog": {"macos-core", "macos-catalog-cache", "macos-transfer", "native-ui",
+                           "macos-catalog-maintenance", "submission-sdk"},
         "PlannerUI": {"macos-core", "native-ui", "submission-sdk"},
         "PlannerConformance": {"macos-transfer"},
     }
@@ -408,22 +409,30 @@ class AuditedPackageScopeTests(unittest.TestCase):
                     self.commit()
                     self.assertTrue(self.decide("macos-transfer").native_required)
                     self.assertFalse(self.decide("macos-storage").native_required)
-                    self.assertEqual(self.decide("native-ui").native_required,
-                                     package == "PlannerCore")
+                    self.assertTrue(self.decide("native-ui").native_required)
 
     def test_legacy_rendering_closures_with_refreshed_pins_are_rejected(self):
-        # Current workflows render the UI through EvidenceHarness. Refreshing
-        # only hashes must not resurrect the older package-only job closures.
+        # Current workflows render the UI through EvidenceHarness and PlannerUI
+        # links PlannerCatalog and PlannerTransfer. Refreshing only hashes must
+        # not resurrect the older package-only job closures.
         original = json.dumps(self.audit)
         for job, package in (("macos-core", "PlannerUI"),
                              ("macos-core", "PlannerData"),
-                             ("native-ui", "PlannerCore")):
+                             ("macos-core", "PlannerCatalog"),
+                             ("macos-core", "PlannerTransfer"),
+                             ("native-ui", "PlannerCore"),
+                             ("native-ui", "PlannerCatalog"),
+                             ("native-ui", "PlannerTransfer")):
             with self.subTest(job=job, package=package):
                 self.command("reset", "--hard", self.initial)
                 self.audit = json.loads(original)
                 self.audit["jobs"]["macos-core"].pop("Packages/PlannerUI", None)
                 self.audit["jobs"]["macos-core"].pop("Packages/PlannerData", None)
+                self.audit["jobs"]["macos-core"].pop("Packages/PlannerCatalog", None)
+                self.audit["jobs"]["macos-core"].pop("Packages/PlannerTransfer", None)
                 self.audit["jobs"]["native-ui"].pop("Packages/PlannerCore", None)
+                self.audit["jobs"]["native-ui"].pop("Packages/PlannerCatalog", None)
+                self.audit["jobs"]["native-ui"].pop("Packages/PlannerTransfer", None)
                 self.save_audit()
                 refreshed = self.commit()
                 self.change_package(package)
