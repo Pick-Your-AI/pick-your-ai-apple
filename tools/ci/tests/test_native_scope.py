@@ -184,9 +184,10 @@ class AuditedPackageScopeTests(unittest.TestCase):
                         "submission-sdk"},
         "PlannerData": {"macos-core", "macos-storage", "macos-transfer", "native-ui",
                         "macos-catalog-maintenance", "submission-sdk"},
-        "PlannerTransfer": {"macos-transfer", "macos-catalog-maintenance", "submission-sdk"},
-        "PlannerCatalog": {"macos-catalog-cache", "macos-transfer", "macos-catalog-maintenance",
-                           "submission-sdk"},
+        "PlannerTransfer": {"macos-core", "macos-transfer", "native-ui",
+                            "macos-catalog-maintenance", "submission-sdk"},
+        "PlannerCatalog": {"macos-core", "macos-catalog-cache", "macos-transfer",
+                           "native-ui", "macos-catalog-maintenance", "submission-sdk"},
         "PlannerUI": {"macos-core", "native-ui", "submission-sdk"},
         "PlannerConformance": {"macos-transfer"},
     }
@@ -408,8 +409,7 @@ class AuditedPackageScopeTests(unittest.TestCase):
                     self.commit()
                     self.assertTrue(self.decide("macos-transfer").native_required)
                     self.assertFalse(self.decide("macos-storage").native_required)
-                    self.assertEqual(self.decide("native-ui").native_required,
-                                     package == "PlannerCore")
+                    self.assertTrue(self.decide("native-ui").native_required)
 
     def test_legacy_rendering_closures_with_refreshed_pins_are_rejected(self):
         # Current workflows render the UI through EvidenceHarness. Refreshing
@@ -417,13 +417,21 @@ class AuditedPackageScopeTests(unittest.TestCase):
         original = json.dumps(self.audit)
         for job, package in (("macos-core", "PlannerUI"),
                              ("macos-core", "PlannerData"),
-                             ("native-ui", "PlannerCore")):
+                             ("macos-core", "PlannerCatalog"),
+                             ("macos-core", "PlannerTransfer"),
+                             ("native-ui", "PlannerCore"),
+                             ("native-ui", "PlannerCatalog"),
+                             ("native-ui", "PlannerTransfer")):
             with self.subTest(job=job, package=package):
                 self.command("reset", "--hard", self.initial)
                 self.audit = json.loads(original)
                 self.audit["jobs"]["macos-core"].pop("Packages/PlannerUI", None)
                 self.audit["jobs"]["macos-core"].pop("Packages/PlannerData", None)
+                self.audit["jobs"]["macos-core"].pop("Packages/PlannerCatalog", None)
+                self.audit["jobs"]["macos-core"].pop("Packages/PlannerTransfer", None)
                 self.audit["jobs"]["native-ui"].pop("Packages/PlannerCore", None)
+                self.audit["jobs"]["native-ui"].pop("Packages/PlannerCatalog", None)
+                self.audit["jobs"]["native-ui"].pop("Packages/PlannerTransfer", None)
                 self.save_audit()
                 refreshed = self.commit()
                 self.change_package(package)
@@ -432,7 +440,11 @@ class AuditedPackageScopeTests(unittest.TestCase):
     def test_rendering_dependencies_include_added_and_deleted_resources(self):
         for job, package in (("macos-core", "PlannerUI"),
                              ("macos-core", "PlannerData"),
-                             ("native-ui", "PlannerCore")):
+                             ("macos-core", "PlannerCatalog"),
+                             ("macos-core", "PlannerTransfer"),
+                             ("native-ui", "PlannerCore"),
+                             ("native-ui", "PlannerCatalog"),
+                             ("native-ui", "PlannerTransfer")):
             for action in ("add", "delete"):
                 with self.subTest(job=job, package=package, action=action):
                     self.command("reset", "--hard", self.initial)
@@ -443,7 +455,8 @@ class AuditedPackageScopeTests(unittest.TestCase):
                         (self.repo / f"Packages/{package}/Tests/Fixtures/value.json").unlink()
                     self.commit()
                     self.assertTrue(self.decide(job).native_required)
-                    self.assertFalse(self.decide("macos-catalog-cache").native_required)
+                    if package != "PlannerCatalog":
+                        self.assertFalse(self.decide("macos-catalog-cache").native_required)
 
     def test_added_test_resource_is_part_of_entire_package_tree(self):
         self.write("Packages/PlannerCore/Tests/NewTests/extra.md", "Synthetic executable test input\n")
