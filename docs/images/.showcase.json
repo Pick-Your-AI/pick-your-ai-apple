@@ -1,0 +1,147 @@
+{
+ "config_sha256": "300b5450ece5975a6c6b35a7550fd3e8921fad5cd5d31a727fdd69af2f4db4e1",
+ "evidence": {
+  "config_sha256": "300b5450ece5975a6c6b35a7550fd3e8921fad5cd5d31a727fdd69af2f4db4e1",
+  "inputs": {
+   "description": "Apple/iOS planning client for Pick Your AI; delivery tracked in Project 5.",
+   "icon_sha256": "49ac9d4019018c6057ccb0044ca80ad8f320452abfa0f7c8f71e6e73efc30f3a",
+   "language": "Swift",
+   "license": "MIT",
+   "override_sha256": "f903a293e8dc2e62bdd95ae93559ff1b8a87379738e175b08f94cc7f8e106b4e",
+   "owner": "Pick-Your-AI",
+   "repo": "pick-your-ai-apple",
+   "topics": [
+    "ai",
+    "ai-stack",
+    "apple",
+    "compatibility",
+    "ios",
+    "llm",
+    "mobile",
+    "pick-your-ai",
+    "swift",
+    "swiftui"
+   ],
+   "type": "mobile-app",
+   "visibility": "public"
+  },
+  "missing": [],
+  "outputs": {
+   "README.md": {
+    "sha256": "852746789d59d1e1b4526a9b3bdfe1b4354571c9e7fd4f552c3acd98a6a8d483"
+   },
+   "docs/images/banner.png": {
+    "sha256": "bd1614783e81efc16b99dba56bc10fe275f6e69e0d4b94fcb0cfdf77abbea44f"
+   },
+   "docs/images/card.svg": {
+    "sha256": "81c1f44111b9396da5326b8441261f5e4c22265fb5fbcf4c77b974314e0d4691"
+   }
+  },
+  "pending_jobs": false,
+  "scope": "recorded-outputs",
+  "version": 1
+ },
+ "fingerprint": "ba027553dcc58116c6d8d95730433e63a0f8da58d0c030d26c207c893b9f1294",
+ "inputs": {
+  "description": "Apple/iOS planning client for Pick Your AI; delivery tracked in Project 5.",
+  "icon_sha256": "49ac9d4019018c6057ccb0044ca80ad8f320452abfa0f7c8f71e6e73efc30f3a",
+  "language": "Swift",
+  "license": "MIT",
+  "override_sha256": "f903a293e8dc2e62bdd95ae93559ff1b8a87379738e175b08f94cc7f8e106b4e",
+  "owner": "Pick-Your-AI",
+  "repo": "pick-your-ai-apple",
+  "topics": [
+   "ai",
+   "ai-stack",
+   "apple",
+   "compatibility",
+   "ios",
+   "llm",
+   "mobile",
+   "pick-your-ai",
+   "swift",
+   "swiftui"
+  ],
+  "type": "mobile-app",
+  "visibility": "public"
+ },
+ "outputs": {
+  "banner.png": {
+   "bytes": 89607,
+   "chips": [
+    {
+     "box": [
+      520,
+      243.0,
+      92.2,
+      38
+     ],
+     "kind": "key",
+     "source": "override",
+     "text": "Swift 6"
+    },
+    {
+     "box": [
+      624.2,
+      243.0,
+      82.8,
+      38
+     ],
+     "kind": "attr",
+     "source": "override",
+     "text": "iOS 17"
+    },
+    {
+     "box": [
+      718.9,
+      243.0,
+      195.6,
+      38
+     ],
+     "kind": "attr",
+     "source": "override",
+     "text": "Unsigned preview"
+    }
+   ],
+   "fingerprint": "ba027553dcc58116c6d8d95730433e63a0f8da58d0c030d26c207c893b9f1294",
+   "icon_source": "override",
+   "px": [
+    2560,
+    720
+   ],
+   "repository_id": 1422897390,
+   "scale": 2,
+   "sha256": "bd1614783e81efc16b99dba56bc10fe275f6e69e0d4b94fcb0cfdf77abbea44f"
+  },
+  "card.svg": {
+   "bytes": 23770,
+   "fingerprint": "ba027553dcc58116c6d8d95730433e63a0f8da58d0c030d26c207c893b9f1294",
+   "repository_id": 1422897390,
+   "sha256": "81c1f44111b9396da5326b8441261f5e4c22265fb5fbcf4c77b974314e0d4691"
+  }
+ },
+ "provenance": {
+  "fingerprint": "ba027553dcc58116c6d8d95730433e63a0f8da58d0c030d26c207c893b9f1294",
+  "first_run_at": "2026-12-18T02:07:41Z",
+  "last_changed_at": "2026-12-18T02:07:41Z",
+  "last_run_at": "2026-12-18T02:07:41Z",
+  "publisher": "CompleteTech LLC",
+  "run_count": 1,
+  "skill": "github-showcase-skill",
+  "skill_url": "https://github.com/CompleteTech-Skills/github-showcase-skill",
+  "skill_version": "1.0.0",
+  "standard": "ct-std-v1",
+  "surfaces": [
+   "README.md",
+   "docs/images/banner.png",
+   "docs/images/card.svg"
+  ],
+  "target": {
+   "id": "Pick-Your-AI/pick-your-ai-apple",
+   "kind": "repo"
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}

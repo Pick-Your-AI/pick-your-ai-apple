@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from decimal import Decimal
 import hashlib
 import importlib.metadata
 import json
@@ -95,6 +96,21 @@ def same_json_value(left, right):
     if isinstance(left, list) and isinstance(right, list):
         return len(left) == len(right) and all(same_json_value(a, b) for a, b in zip(left, right, strict=True))
     return left == right
+
+
+def parse_producer_observation(raw):
+    def unique_members(pairs):
+        value = {}
+        for key, item in pairs:
+            require(key not in value, "duplicate producer JSON member")
+            value[key] = item
+        return value
+
+    def reject_constant(_constant):
+        raise QualificationError("nonstandard producer JSON constant")
+
+    return json.loads(raw, object_pairs_hook=unique_members,
+                      parse_constant=reject_constant, parse_float=Decimal)
 
 
 def qualify_history(mode, results, inputs):
@@ -231,7 +247,7 @@ def main():
                                         "stdout_sha256": digest(result.stdout), "stderr_sha256": digest(result.stderr)})
             require(source_hashes() == before, "source unchanged across original execution")
             require(result.returncode == 0, f"actual {phase} failed; retained original is not a pass")
-            value = json.loads(result.stdout)
+            value = parse_producer_observation(result.stdout)
             if phase == "exact-target":
                 qualify_target(value, args.mode)
             else:

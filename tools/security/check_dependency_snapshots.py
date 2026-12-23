@@ -20,12 +20,18 @@ from check_dependency_review import InvalidReview, parse_json, parse_output, SCO
 
 
 REPOSITORY = "Pick-Your-AI/pick-your-ai-apple"
+REPOSITORY_ID = "1422897390"
 API_ORIGIN = "https://api.github.com"
 WARNINGS_HEADER = "x-github-dependency-graph-snapshot-warnings"
 MAXIMUM_BYTES = 1024 * 1024
 MAXIMUM_PAGES = 20
 MAXIMUM_SECONDS = 60
-PER_PAGE = 100
+# Query per_page=1 so GitHub's compare API returns all changed manifests:
+# per_page > 1 drops earlier manifests, whereas per_page=1 fetches every
+# manifest (still grouping a manifest's rows onto one page) and exposes any
+# truncation from actions/dependency-review-action.
+REQUEST_PER_PAGE = 1
+MAX_ROWS_PER_PAGE = 100
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -49,7 +55,7 @@ def event_range(event: object) -> tuple[str, str]:
 
 
 def comparison_url(base: str, head: str, page: int) -> str:
-    return f"{API_ORIGIN}/repos/{REPOSITORY}/dependency-graph/compare/{base}...{head}?per_page={PER_PAGE}&page={page}"
+    return f"{API_ORIGIN}/repos/{REPOSITORY}/dependency-graph/compare/{base}...{head}?per_page={REQUEST_PER_PAGE}&page={page}"
 
 
 def has_next_page(link: str | None, expected_url: str) -> bool:
@@ -69,9 +75,16 @@ def has_next_page(link: str | None, expected_url: str) -> bool:
     if len(next_urls) != 1:
         raise InvalidReview("Ambiguous dependency comparison pagination")
     actual, expected = urlsplit(next_urls[0]), urlsplit(expected_url)
+    expected_prefix = f"/repos/{REPOSITORY}/"
+    # GitHub emits /repositories/<id>/... in Link pagination headers for this endpoint.
+    canonical_path = (
+        f"/repositories/{REPOSITORY_ID}/{expected.path[len(expected_prefix):]}"
+        if expected.path.startswith(expected_prefix)
+        else expected.path
+    )
     if (
         actual.scheme != expected.scheme or actual.netloc != expected.netloc
-        or actual.path != expected.path or actual.fragment
+        or actual.path not in {expected.path, canonical_path} or actual.fragment
         or parse_qs(actual.query, strict_parsing=True, keep_blank_values=True) != parse_qs(expected.query, keep_blank_values=True)
     ):
         raise InvalidReview("Dependency pagination changed origin or commit identity")
@@ -142,8 +155,8 @@ def verify_comparison(base: str, head: str, reviewed: list[dict[str, object]], f
             raise InvalidReview("Dependency comparison exceeds the supported byte limit")
         require_no_snapshot_warnings(headers.get(WARNINGS_HEADER))
         rows = parse_output(body.decode("utf-8"))
-        if len(rows) > PER_PAGE:
-            raise InvalidReview("Dependency comparison page exceeds the requested limit")
+        if len(rows) > MAX_ROWS_PER_PAGE:
+            raise InvalidReview("Dependency comparison page exceeds the maximum row limit")
         observed.extend(rows)
         if not has_next_page(headers.get("link"), comparison_url(base, head, page + 1)):
             if normalized_changes(observed, raw_api=True) != normalized_changes(reviewed, raw_api=False):

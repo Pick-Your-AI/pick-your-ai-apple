@@ -5,27 +5,27 @@ maintenance slice complements [#189's concurrency policy](https://github.com/Pic
 Older ungrouped runs and checks on a closed PR can otherwise keep waiting for macOS
 capacity. Cancellation is never evidence that a build or acceptance gate passed.
 
-The [workflow](../../.github/workflows/obsolete-pr-checks.yml) runs its safety tests
-on relevant PR changes with read-only permissions. The mutation job runs only in
-this repository on `main`: after maintenance-file changes, after the existing Python
-contract workflow completes, when a PR targeting `main` closes, or through manual
-workflow dispatch on `main`. Closing a superseded PR therefore does not depend on
-another contract check finishing before its obsolete queued runs can be considered.
+The [maintenance workflow](../../.github/workflows/obsolete-pr-checks.yml) runs
+the cancellation tests with read-only permissions on relevant PR changes. Only
+`push` changes to maintenance files on `main`, manual dispatch on `main`, and
+`workflow_run` completion of the Python contract check or the
+[PR closure signal](../../.github/workflows/pr-closed.yml) can start cleanup.
 
-The closure hook is limited to `pull_request_target: closed` with a `main` base.
-Its job guard checks the repository, `main` ref, event action, closed payload state
-and base branch. The Python entry point repeats those guards before constructing
-the API client; action/state/base values are passed only as environment metadata.
-Both jobs explicitly check out the immutable `github.sha`; for
-this event and `workflow_run`, GitHub supplies default-branch code. Ordinary PR
-safety tests still use their merge SHA with read-only permissions. The mutator never
-checks out the triggering PR's head or consumes its artifacts, caches, body or code.
-The event only schedules a pass: the existing live run/PR/head checks still decide
-every cancellation, including preserving a PR that reopened after the event.
-See GitHub's [closure event and untrusted-code guidance](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)
-and [workflow completion behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run).
-There is no additional timed automation. Closing a PR whose base is an integration
-branch is covered by the existing completion/push/manual passes, not this narrow hook.
+GitHub's [default policy for public repositories](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)
+[blocked the former closure trigger](https://github.com/Pick-Your-AI/pick-your-ai-apple/actions/runs/50687899580).
+The signal uses [`pull_request` with the `closed` activity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+for PRs targeting `main`. It has no token permissions and runs one fixed command
+without checking out code or reading PR inputs. If the signal cannot run, the
+contract completion, maintenance push and manual passes still cover closed PRs.
+
+A [workflow completion](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
+only schedules a pass. The maintenance job guard and Python entry point both
+require this repository, the `main` ref and an allowed event. Both maintenance jobs
+check out the immutable `github.sha`, which points to default-branch code for
+`workflow_run`. Ordinary PR safety tests use their merge SHA with read-only
+permissions. Cleanup consumes no triggering PR code, artifacts, caches or event
+metadata. It checks live run and PR state before every cancellation, so a PR
+that reopened after the signal keeps its current checks.
 
 Only the mutation job requests `contents: read`, `pull-requests: read` and
 `actions: write`. The script receives the standard, ephemeral `github.token` through
@@ -38,8 +38,9 @@ and [unspecified permissions being disabled](https://docs.github.com/en/actions/
 ## Selection and preservation
 
 The [script](../../tools/ci/retire_obsolete_pr_runs.py) only considers queued or
-running, first-attempt `pull_request` runs from the seven validation workflow
-paths, including [unsigned submission SDK compatibility](submission-sdk.md),
+running, first-attempt `pull_request` runs from the eight validation workflow
+paths, including [unsigned submission SDK compatibility](submission-sdk.md)
+and [synthetic catalog maintenance](../../.github/workflows/catalog-maintenance.yml),
 with the exact Apple repository ID on both sides. It excludes main-branch,
 push, manual, rerun, completed, foreign, unknown and ambiguous runs.
 
@@ -73,10 +74,10 @@ print tokens, response bodies, PR titles or branch names.
 
 ## Validation and evidence boundary
 
-Run the dependency-free regression suite:
+Run the dependency-free cancellation tests with the same filter as CI.
 
 ```sh
-python3 -m unittest discover -s tools/ci/tests -v
+python3 -m unittest discover -s tools/ci/tests -p 'test_*obsolete*.py' -v
 git diff --check
 ```
 
@@ -85,7 +86,8 @@ live-state changes, closed-PR fallback, pagination/budgets, redirect refusal and
 ordinary cancellation without any real token or mutation. Running the script
 without `--apply` is a read-only preview using the same metadata checks.
 Workflow guard regressions exercise the actual job expression against allowed
-maintenance events and rejected PR, reopened, foreign-repository and non-main cases.
+maintenance events and rejected PR events (even with closed metadata), foreign
+repositories and non-main refs.
 They also protect immutable checkouts, the closed/main event filter, job permissions
 and the absence of PR code/artifact/cache inputs. These structural checks do not
 simulate GitHub webhook delivery; observe a real post-delivery closure run separately.

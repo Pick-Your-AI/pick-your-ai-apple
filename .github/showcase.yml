@@ -1,0 +1,6 @@
+# Showcase overrides (content only; colours and fonts come from the github-showcase-skill brand data).
+for: Pick-Your-AI/pick-your-ai-apple
+icon: assets/icon.png
+chips:
+  key: ["Swift 6"]
+  attrs: ["iOS 17", "Unsigned preview"]

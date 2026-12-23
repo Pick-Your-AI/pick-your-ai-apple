@@ -1,0 +1,20 @@
+name: brand-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  brand-check:
+    uses: Pick-Your-AI/pick-your-ai-brand-kit/.github/workflows/brand-check.yml@565eda4400e3b813a83e972c481a79468612d6d3 # v1
+    with:
+      mode: warn
+      kit-ref: 565eda4400e3b813a83e972c481a79468612d6d3
