@@ -113,7 +113,7 @@ NON_NATIVE_PATHS = DOCUMENTATION_PATHS | {
     ".github/ISSUE_TEMPLATE/apple-bug.yml", ".github/ISSUE_TEMPLATE/config.yml",
     ".github/ISSUE_TEMPLATE/apple-evidence-correction.yml", ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/scripts/pullfrog_context.py", ".github/scripts/pullfrog_final.py",
-    ".github/scripts/pullfrog_routine.py",
+    ".github/scripts/pullfrog_routine.py", ".github/scripts/test_pullfrog_final.py",
     ".github/workflows/brand-check.yml", ".github/workflows/contract-preparation.yml",
     ".github/workflows/dependency-review.yml", ".github/workflows/obsolete-pr-checks.yml",
     ".github/workflows/pr-closed.yml",
