@@ -28,7 +28,7 @@ class ClientLockTests(unittest.TestCase):
         cls.contract = Path(os.environ['CONTRACT_ROOT']).resolve()
         cls.manifest = json.loads((cls.contract / 'IMPORT_MANIFEST.json').read_text())
 
-    def make_client(self, *, commit=True):
+    def make_client(self, *, commit=True, ignored=None):
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root, True)
         target = root / 'contracts/v1'
@@ -39,6 +39,8 @@ class ClientLockTests(unittest.TestCase):
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(self.contract / entry['path'], destination)
         if commit:
+            if ignored:
+                (root / '.gitignore').write_text(f'/contracts/v1/{ignored}\n')
             git(root, 'init', '-q')
             git(root, 'add', '-A')
             git(root, 'commit', '-q', '-m', 'fixture')
@@ -109,6 +111,15 @@ class ClientLockTests(unittest.TestCase):
         code, stdout, stderr = self.run_main(root)
         self.assertEqual((code, stdout), (1, ''))
         self.assertIn('uncommitted changes', stderr)
+
+    def test_an_ignored_local_copy_cannot_supply_a_file_missing_from_the_commit(self):
+        for name in ('IMPORT_MANIFEST.json', 'baseline/core-ruleset.json'):
+            with self.subTest(name=name):
+                root = self.make_client(ignored=name)
+                git(root, 'check-ignore', '-q', f'contracts/v1/{name}')
+                code, stdout, stderr = self.run_main(root)
+                self.assertEqual((code, stdout), (1, ''))
+                self.assertIn(f'contracts/v1/{name}', stderr)
 
     def test_a_directory_inside_another_repository_is_refused(self):
         outer = self.make_client()

@@ -52,12 +52,18 @@ public final class DraftLibraryModel: ObservableObject {
     @Published public private(set) var hasOlderRevisions = false
     @Published public private(set) var unreadableRevisions = 0
     @Published public private(set) var status = "Saved locally"
+    @Published public private(set) var lastSaveFailed = false
     private var deleting = false
     private var saveRequested = false
     private var savedTitle = ""
     private var savedNotes = ""
     private let store: any DraftLibraryStorage
     public var dirty: Bool { title != savedTitle || notes != savedNotes }
+    /// Shown wherever library actions are unavailable because the active
+    /// draft has unsaved changes (open, create, duplicate, delete and paging
+    /// all refuse while `dirty`).
+    public static let unsavedStackGuidance =
+        "Save or close the stack you are working on before opening, adding, duplicating or deleting drafts."
     public init(store: any DraftLibraryStorage) { self.store = store }
 
     public func refresh() async {
@@ -100,7 +106,7 @@ public final class DraftLibraryModel: ObservableObject {
             let payload = try editorPayload(record)
             clearHistory()
             selected = record; title = record.title; notes = payload.notes
-            savedTitle = title; savedNotes = notes; status = "Saved locally"; actionNotice = nil
+            savedTitle = title; savedNotes = notes; status = "Saved locally"; lastSaveFailed = false; actionNotice = nil
         } catch {
             actionNotice = "This draft uses an unsupported editor format. It has been preserved without changes."
         }
@@ -147,10 +153,11 @@ public final class DraftLibraryModel: ObservableObject {
             if notes == submittedNotes { notes = payload.notes }
             savedTitle = restored.title; savedNotes = payload.notes
             status = "Restored revision \(revision.revision) as local revision \(restored.revision)"
+            lastSaveFailed = false
             clearHistory()
             do { try await load() }
             catch { libraryNotice = "The restoration was saved locally, but the library could not refresh. Try Refresh." }
-        } catch { status = "Not restored"; report(error) }
+        } catch { status = "Not restored"; lastSaveFailed = true; report(error) }
         await finishOperation()
     }
     public func close() { guard !busy else { return }; clearHistory(); selected = nil; title = ""; notes = ""; savedTitle = ""; savedNotes = "" }
@@ -191,7 +198,7 @@ public final class DraftLibraryModel: ObservableObject {
     private func operation(_ action: @MainActor () async throws -> DraftRecord?) async {
         guard !busy else { return }
         let submittedTitle = title; let submittedNotes = notes
-        busy = true; status = "Saving…"; actionNotice = nil
+        busy = true; status = "Saving…"; lastSaveFailed = false; actionNotice = nil
         do {
             let result = try await action()
             busy = false
@@ -205,11 +212,12 @@ public final class DraftLibraryModel: ObservableObject {
                 }
             }
             status = "Saved locally"
+            lastSaveFailed = false
             busy = true
             do { try await load() }
             catch { libraryNotice = "The change was saved locally, but the library could not refresh. Try Refresh." }
             busy = false
-        } catch { busy = false; status = "Not saved"; report(error) }
+        } catch { busy = false; status = "Not saved"; lastSaveFailed = true; report(error) }
         await finishOperation()
     }
 
@@ -229,6 +237,8 @@ public final class DraftLibraryModel: ObservableObject {
     private func message(for error: Error) -> String {
         if error as? DraftStoreError == .conflict {
             return "A newer revision exists. Your edits are still here. Close without saving and reopen the draft to load its latest revision."
+        } else if error as? DraftStoreError == .missing {
+            return "This draft is no longer stored on this device. It may have been deleted in another window. Anything still on screen has not been saved."
         } else {
             return "The operation could not finish. Your edits are still here. Check available storage and try again."
         }

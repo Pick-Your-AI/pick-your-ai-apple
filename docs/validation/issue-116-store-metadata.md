@@ -21,7 +21,7 @@ not evidence of a store candidate or execution performed for this document.
 | Source artifact | Directly observed at the pinned source | Boundary for proposed metadata |
 | --- | --- | --- |
 | [App entry](../../App/PlannerApp.swift) | Opens `DraftLibraryView` with a local SQLite store; storage failure displays a recovery message | Only the reachable local draft editor is described below |
-| [Project](../../App/Planner.xcodeproj/project.pbxproj) | Both configurations disable signing; reserved `invalid.pickyourai.localpreview`, display name `Pick Your AI Local`, source version `0.1.0` / build `1`, iPhone/iPad families, minimum iOS 17 | These are source settings, not a registered shipping identity, installed version or supported-device qualification |
+| [Project](../../App/Planner.xcodeproj/project.pbxproj) | Both configurations disable signing; reserved `invalid.pickyourai.localpreview`, display name `Pick Your AI`, source version `0.1.0` / build `1`, iPhone/iPad families, minimum iOS 17 | These are source settings, not a registered shipping identity, installed version or supported-device qualification |
 | [Draft view](../../Packages/PlannerUI/Sources/PlannerUI/DraftLibraryView.swift) | Draft list, name/notes editor, save, duplicate/delete controls, paged revision history and restore confirmation; visible compatibility/pricing/evaluation/service limitations | Controls in source are not verified runtime results; retain limitations in any future listing |
 | [Draft model](../../Packages/PlannerUI/Sources/PlannerUI/DraftLibraryModel.swift) and [store](../../Packages/PlannerData/Sources/PlannerData/DraftStore.swift) | Local save/history/duplicate/delete/restore paths; restore appends a revision; failures retain explicit notices | Do not claim lossless recovery, secure deletion, backup, cross-device continuity or runtime reliability from source inspection |
 | [UI manifest](../../Packages/PlannerUI/Package.swift), [Data manifest](../../Packages/PlannerData/Package.swift), [Core manifest](../../Packages/PlannerCore/Package.swift) | App links UI/Data; UI declares local Data/Core; Data uses system SQLite | Final archive graph, bundled resources and indirect/system behavior require #101 reconciliation |
@@ -47,7 +47,7 @@ not a claim of qualified shipping localization.
 
 | Field | Proposed text | Source claim check |
 | --- | --- | --- |
-| Name | Pick Your AI Local | Matches provisional project display name; final naming/availability decision pending |
+| Name | Pick Your AI | Matches provisional project display name in `App/Planner.xcodeproj/project.pbxproj`; final naming/availability decision pending |
 | Subtitle | Local planning notes | Draft view exposes editable planning notes; no planning engine implied |
 | Description, paragraph 1 | Keep local planning notes in named drafts. Edit and save a draft, duplicate it, or delete it and its saved revisions. | View/model/store expose these operations; candidate success and deletion/retention qualification pending |
 | Description, paragraph 2 | Browse saved local revisions and restore an earlier revision as a new local revision. Save or discard unsaved changes before restoring. | View confirmation, dirty guard, model restore and store append semantics observed |
