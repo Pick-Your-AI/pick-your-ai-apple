@@ -196,6 +196,40 @@ final class CapacityQualificationTests: XCTestCase {
         XCTAssertEqual(result.bounds, [])
     }
 
+    func testTwoEnabledSelectionsOfAnyTupleKindMakeTheConfigurationAmbiguous() throws {
+        let original = try XCTUnwrap(fixture("build").object?["selections"]?.array)
+        for id in ["sel_model", "sel_context_policy", "sel_accelerator"] {
+            var second = try XCTUnwrap(original.first { $0.object?["id"]?.string == id }?.object)
+            second["id"] = .string(id + "_alt")
+            let result = try qualify(build: [(["selections", String(original.count)], .object(second))])
+            XCTAssertEqual(result.verdict, .unknown, id)
+            // With two accelerators there is also no single pool to measure against.
+            let expected: [CapacityUnknownReason] = id == "sel_accelerator"
+                ? [.ambiguousConfiguration, .memoryPoolUnknown] : [.ambiguousConfiguration]
+            XCTAssertEqual(result.unknownReasons, expected, id)
+            XCTAssertNil(result.tuple, id)
+            XCTAssertNil(result.conditions, id)
+            XCTAssertEqual(result.bounds, [], id)
+        }
+    }
+
+    func testDisabledOrApiServedDuplicatesDoNotMakeTheTupleAmbiguous() throws {
+        let original = try XCTUnwrap(fixture("build").object?["selections"]?.array)
+        var apiModel = try XCTUnwrap(original.first { $0.object?["id"]?.string == "sel_model" }?.object)
+        apiModel["id"] = .string("sel_model_api")
+        apiModel["settings"] = .object(["serving_mode": .string("api")])
+        var disabledAccelerator = try XCTUnwrap(original.first { $0.object?["id"]?.string == "sel_accelerator" }?.object)
+        disabledAccelerator["id"] = .string("sel_accelerator_spare")
+        disabledAccelerator["enabled"] = .bool(false)
+        let result = try qualify(build: [
+            (["selections", String(original.count)], .object(apiModel)),
+            (["selections", String(original.count + 1)], .object(disabledAccelerator)),
+        ])
+        XCTAssertEqual(result.verdict, .fits)
+        XCTAssertEqual(result.tuple?.modelSelectionID, "sel_model")
+        XCTAssertEqual(result.tuple?.acceleratorSelectionID, "sel_accelerator")
+    }
+
     func testMetricUnitAndValueMismatchesAreRejected() throws {
         let result = try qualify(estimate: [rows([
             row(metric: requiredMetric, value: "20.0", unit: "watt"),
