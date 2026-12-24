@@ -24,7 +24,10 @@ SWIFT_RULES = [
     ('plain-http', re.compile(r'\bhttp://')),
     ('weak-keychain-class', re.compile(
         r'\bkSecAttrAccessible(?:Always|AlwaysThisDeviceOnly|AfterFirstUnlock|WhenUnlocked)\b(?!ThisDeviceOnly)')),
-    ('keychain-sync', re.compile(r'\bkSecAttrSynchronizableAny\b|kSecAttrSynchronizable\s+as\s+String\s*:\s*true')),
+    # Any key spelling (cast or not, dictionary literal or subscript assignment) set to true or kCFBooleanTrue.
+    ('keychain-sync', re.compile(
+        r'\bkSecAttrSynchronizableAny\b'
+        r'|\bkSecAttrSynchronizable\b(?:\s+as\s+(?:String|NSString|CFString))?\s*\]?\s*[:=]\s*(?:true|kCFBooleanTrue)\b')),
     ('no-file-protection', re.compile(r'(?:FileProtectionType\.none|\.noFileProtection)\b')),
     ('keychain-call', re.compile(r'\bSecItem(?:Add|Update|CopyMatching|Delete)\s*\(')),
 ]

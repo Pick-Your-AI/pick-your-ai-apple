@@ -46,6 +46,27 @@ class SecureSurfaceTests(unittest.TestCase):
                 self.assertEqual(result, [f'App/Leak.swift:2: {rule}'])
                 self.assertNotIn('synthetic-secret-91', '\n'.join(result))
 
+    def test_every_spelling_of_a_synchronized_keychain_item_is_reported(self):
+        lines = [
+            'let q = [kSecAttrSynchronizable as String: true]',
+            'query[kSecAttrSynchronizable as String] = true',
+            'query[kSecAttrSynchronizable as String] = kCFBooleanTrue',
+            'let q: [CFString: Any] = [kSecAttrSynchronizable: kCFBooleanTrue!]',
+            'q[kSecAttrSynchronizable] = true',
+            'let q = [kSecAttrSynchronizable as NSString: true]',
+            'q[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny',
+        ]
+        for line in lines:
+            with self.subTest(line=line):
+                root = self.tree({'App/Sync.swift': line + '\n'})
+                self.assertEqual(surface.findings(root), ['App/Sync.swift:1: keychain-sync'])
+
+    def test_a_keychain_item_kept_off_sync_passes(self):
+        root = self.tree({'App/NoSync.swift': 'let q = [kSecAttrSynchronizable as String: false]\n'
+                                              'query[kSecAttrSynchronizable as String] = kCFBooleanFalse\n'
+                                              'if query[kSecAttrSynchronizable as String] == true { }\n'})
+        self.assertEqual(surface.findings(root), [])
+
     def test_transport_exceptions_are_found_in_plists_and_build_settings(self):
         root = self.tree({
             'App/Info.plist': '<key>NSAllowsArbitraryLoads</key><true/>\n',
