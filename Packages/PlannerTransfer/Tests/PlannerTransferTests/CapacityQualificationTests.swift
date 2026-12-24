@@ -210,6 +210,7 @@ final class CapacityQualificationTests: XCTestCase {
             XCTAssertNil(result.tuple, id)
             XCTAssertNil(result.conditions, id)
             XCTAssertEqual(result.bounds, [], id)
+            XCTAssertTrue(result.rows.allSatisfy { $0.rejections == [.configurationUnresolved] }, id)
         }
     }
 
@@ -332,6 +333,20 @@ final class CapacityQualificationTests: XCTestCase {
         XCTAssertEqual(result.bounds.first?.withinLimit, false)
     }
 
+    func testAQualifiedBoundOverItsLimitIsANoFitWithNoUnknownReasons() throws {
+        // One device: a per-device peak over the device's memory is decisive,
+        // even though no required-memory row was supplied.
+        let single = try qualify(estimate: [rows([row(metric: perDeviceMetric, value: "25.5")])])
+        XCTAssertEqual(single.verdict, .doesNotFit)
+        XCTAssertEqual(single.unknownReasons, [])
+        // Two devices: the required total is over both devices' memory, even
+        // though no per-device row was supplied.
+        let twoDevices = try selection("sel_accelerator", ["settings", "device_count"], .number(2))
+        let total = try qualify(build: [twoDevices], estimate: [rows([row(metric: requiredMetric, value: "48.5")])])
+        XCTAssertEqual(total.verdict, .doesNotFit)
+        XCTAssertEqual(total.unknownReasons, [])
+    }
+
     func testEstimateExactlyAtTheLimitFits() throws {
         let result = try qualify(estimate: [rows([row(metric: requiredMetric, value: "24.00")])])
         XCTAssertEqual(result.verdict, .fits)
@@ -417,12 +432,16 @@ final class CapacityQualificationTests: XCTestCase {
         XCTAssertEqual(result.verdict, .unknown)
         XCTAssertEqual(result.unknownReasons, [.noSelfHostedModel])
         XCTAssertNil(result.tuple)
+        // Rows cannot be bound without a tuple, so none is shown as qualified.
+        XCTAssertTrue(result.rows.allSatisfy { $0.rejections == [.configurationUnresolved] })
+        XCTAssertTrue(result.cautions.contains(.rejectedRowsIgnored))
     }
 
     func testDisabledAcceleratorIsAMissingSelection() throws {
         let result = try qualify(build: [try selection("sel_accelerator", ["enabled"], .bool(false))])
         XCTAssertEqual(result.verdict, .unknown)
         XCTAssertEqual(result.unknownReasons, [.missingConfigurationSelection, .memoryPoolUnknown])
+        XCTAssertTrue(result.rows.allSatisfy { $0.rejections.contains(.configurationUnresolved) })
     }
 
     func testDuplicateSelectionIdentityIsRejected() throws {

@@ -35,6 +35,7 @@ recorded on the row, in order, and the row is then ignored:
 | Rejection | Meaning |
 | --- | --- |
 | `mismatchedBuild` | The estimate names another build or revision. |
+| `configurationUnresolved` | The build has no single selected tuple to bind to. |
 | `unsupportedMetric`, `unitMismatch`, `unreadableValue` | Not a `gb` memory row. |
 | `unknownSelection` | A named selection is not in the build. |
 | `weightsOnly` | No context-policy binding, so no KV cache or concurrency. |
@@ -56,11 +57,14 @@ average or a pairing:
 The verdict is:
 
 - **unknown** when the build or revision differs, the catalog is not the locked
-  one, the tuple or pool is unknown, context or concurrency is unstated, there is
-  no qualified required-memory row, or several devices have no qualified
-  per-device row;
-- **doesNotFit** when otherwise a qualified bound is above its limit;
-- **fits** when every qualified bound is within its limit.
+  one, the tuple or pool is unknown, or context or concurrency is unstated;
+- otherwise **doesNotFit** when any qualified bound is above its limit, even if
+  another estimate is missing;
+- otherwise **unknown** when there is no qualified required-memory row, or
+  several devices have no qualified per-device row;
+- otherwise **fits**.
+
+A fits or doesNotFit verdict never carries unknown reasons.
 
 Rejected rows never move the verdict in either direction. The model catalog's
 `min_weights_vram_gb` is shown as a weights-only reference and never used.

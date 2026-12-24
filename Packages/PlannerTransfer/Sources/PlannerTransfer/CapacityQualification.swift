@@ -55,6 +55,8 @@ public struct CapacityConditions: Equatable, Sendable {
 public enum CapacityRowRejection: String, CaseIterable, Sendable {
     /// The estimate names another build or revision than the one being planned.
     case mismatchedBuild
+    /// The build has no single selected tuple, so no row can be bound to one.
+    case configurationUnresolved
     case unsupportedMetric, unitMismatch, unreadableValue, unknownSelection
     /// No context-policy binding: at most a weights figure, never KV cache or concurrency.
     case weightsOnly
@@ -258,6 +260,7 @@ public struct CapacityQualification: Equatable, Sendable {
             let ids = record["selection_ids"]!.array!.map { $0.string! }
             let named = ids.compactMap { selectionsByID[$0] }
             if named.count != ids.count { rejections.append(.unknownSelection) }
+            if tuple == nil { rejections.append(.configurationUnresolved) }
             if let tuple {
                 func checkBinding(_ kind: String, _ expected: String,
                            missing: CapacityRowRejection, wrong: CapacityRowRejection) {
@@ -291,18 +294,18 @@ public struct CapacityQualification: Equatable, Sendable {
             addBound(.required, metric: requiredMetric, limit: pool.totalGB)
             addBound(.perDevicePeak, metric: perDeviceMetric, limit: pool.perDeviceGB)
         }
-        let blocked = !reasons.isEmpty
-        if !blocked {
+        // A qualified bound over its limit is decisive for no fit; a missing
+        // estimate only stops a fit. A known verdict never has unknown reasons.
+        let verdict: CapacityFitVerdict
+        if !reasons.isEmpty { verdict = .unknown }
+        else if bounds.contains(where: { !$0.withinLimit }) { verdict = .doesNotFit }
+        else {
             if !bounds.contains(where: { $0.kind == .required }) { reasons.append(.noQualifiedRequiredEstimate) }
             if let pool, pool.deviceCount > 1, !bounds.contains(where: { $0.kind == .perDevicePeak }) {
                 reasons.append(.noQualifiedPerDeviceEstimate)
             }
+            verdict = reasons.isEmpty ? .fits : .unknown
         }
-        let verdict: CapacityFitVerdict
-        if blocked { verdict = .unknown }
-        else if bounds.contains(where: { !$0.withinLimit }) { verdict = .doesNotFit }
-        else if reasons.isEmpty { verdict = .fits }
-        else { verdict = .unknown }
 
         return Self(buildID: build.id, buildRevision: buildRevision, estimateID: estimate.id,
                     estimateBuildRevision: estimateRevision, generatedAt: estimate.generatedAt,
