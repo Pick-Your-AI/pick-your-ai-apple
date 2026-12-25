@@ -192,7 +192,7 @@ jobs:
       - name: Launch, lifecycle and unusable-storage checks on ${{ matrix.family }} simulator
         run: |
           set -euo pipefail
-          python3 App/scripts/simulator-smoke.py --family "${{ matrix.family }}" --lifecycle --unusable-storage 2>&1 | tee ".build/native-evidence/launch-${{ matrix.family }}.txt"
+          python3 App/scripts/simulator-smoke.py --family "${{ matrix.family }}" --wait-responsive --lifecycle --unusable-storage 2>&1 | tee ".build/native-evidence/launch-${{ matrix.family }}.txt"
           echo "$GITHUB_RUN_ATTEMPT" > ".build/native-evidence/passed-${{ matrix.family }}.txt"
       - name: Retain ${{ matrix.family }} simulator evidence
         if: always()

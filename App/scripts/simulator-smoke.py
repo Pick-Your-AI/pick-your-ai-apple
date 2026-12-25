@@ -28,6 +28,14 @@ DRAFTS_RELATIVE_PATH = ("Library", "Application Support", "LocalDrafts")
 DRAFTS_STORE_NAME = "drafts.sqlite"
 # Bytes left in place of the drafts folder. The app must not delete or rewrite them.
 UNUSABLE_STORAGE_MARKER = b"Pick Your AI simulator smoke: unusable local storage\n"
+# After a first boot, background work can leave the simulator unresponsive for
+# minutes although bootstatus has returned (#461). Wait until it answers a no-op
+# promptly several times in a row. Host load is not used: it stays high long after.
+RESPONSIVE_TIMEOUT_SECONDS = 5 * 60
+RESPONSIVE_PROBE_TIMEOUT_SECONDS = 30
+RESPONSIVE_SECONDS = 2.0
+RESPONSIVE_SAMPLES = 5
+RESPONSIVE_INTERVAL_SECONDS = 5
 
 
 SNAPSHOT_TIMEOUT_SECONDS = 3
@@ -282,6 +290,34 @@ def observe_runtime(udid, phase):
             pass
 
 
+def wait_until_responsive(udid, phase):
+    """Wait a bounded time for prompt no-op replies from the owned simulator.
+
+    This never passes, fails or retries a required command: the next command runs
+    once with its own unchanged deadline, whether or not the simulator settled.
+    """
+    started = time.monotonic()
+    replies, prompt = [], 0
+    while prompt < RESPONSIVE_SAMPLES and time.monotonic() - started < RESPONSIVE_TIMEOUT_SECONDS:
+        if replies:
+            time.sleep(RESPONSIVE_INTERVAL_SECONDS)
+        asked = time.monotonic()
+        try:
+            result = subprocess.run(("xcrun", "simctl", "spawn", udid, "/usr/bin/true"),
+                                    capture_output=True, check=False,
+                                    timeout=RESPONSIVE_PROBE_TIMEOUT_SECONDS)
+            seconds = round(time.monotonic() - asked, 1)
+            replies.append(seconds if result.returncode == 0 else f"exit {result.returncode}")
+            prompt = prompt + 1 if result.returncode == 0 and seconds <= RESPONSIVE_SECONDS else 0
+        except Exception as error:
+            replies.append(type(error).__name__)
+            prompt = 0
+    report(json.dumps({"smoke_responsive": phase, "owned_udid": udid,
+                       "responsive": prompt >= RESPONSIVE_SAMPLES,
+                       "waited_seconds": round(time.monotonic() - started),
+                       "reply_seconds": replies}, sort_keys=True), flush=True)
+
+
 def launched_pid(output):
     """Read the process ID that `simctl launch` reports for the owned app."""
     if isinstance(output, bytes):
@@ -376,7 +412,7 @@ def exercise_unusable_storage(udid):
 
 
 def smoke_destination(device, runtime, family, existing_ids, lifecycle=False,
-                      unusable_storage=False):
+                      unusable_storage=False, wait_responsive=False):
     udid = None
     cleanup_succeeded = False
     # Track this operation's own failure explicitly; sys.exc_info() would also
@@ -399,6 +435,8 @@ def smoke_destination(device, runtime, family, existing_ids, lifecycle=False,
         except (OSError, subprocess.SubprocessError):
             observe_runtime(udid, "boot-failed")
             raise
+        if wait_responsive:
+            wait_until_responsive(udid, "before-install")
         observe_runtime(udid, "before-install")
         try:
             run("xcrun", "simctl", "install", udid,
@@ -406,6 +444,8 @@ def smoke_destination(device, runtime, family, existing_ids, lifecycle=False,
         except (OSError, subprocess.SubprocessError):
             observe_runtime(udid, "install-failed")
             raise
+        if wait_responsive:
+            wait_until_responsive(udid, "before-launch")
         observe_runtime(udid, "before-launch")
         try:
             # This simulator was just created and the app just installed. There
@@ -450,7 +490,7 @@ def smoke_destination(device, runtime, family, existing_ids, lifecycle=False,
         raise ValueError(f"Owned simulator cleanup did not delete {udid}; inspect the retained command results")
 
 
-def main(lifecycle=False, unusable_storage=False, families=None):
+def main(lifecycle=False, unusable_storage=False, families=None, wait_responsive=False):
     inventory = json.loads(run("xcrun", "simctl", "list", "--json"))
     existing_ids = {uuid.UUID(d["udid"]) for devices in inventory["devices"].values() for d in devices}
     runtimes = [r for r in inventory["runtimes"] if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
@@ -466,7 +506,7 @@ def main(lifecycle=False, unusable_storage=False, families=None):
         compatible = available[0]
         device = next(d for d in inventory["devicetypes"] if d["name"] == compatible["name"])
         smoke_destination(device, runtime, family, existing_ids, lifecycle=lifecycle,
-                          unusable_storage=unusable_storage)
+                          unusable_storage=unusable_storage, wait_responsive=wait_responsive)
 
 
 def parse_arguments(argv=None):
@@ -475,6 +515,8 @@ def parse_arguments(argv=None):
                         help="after each cold launch, background, resume and relaunch the app")
     parser.add_argument("--unusable-storage", action="store_true",
                         help="launch with the local drafts folder replaced by a file, then recover")
+    parser.add_argument("--wait-responsive", action="store_true",
+                        help="before install and first launch, wait a bounded time for prompt simulator replies")
     parser.add_argument("--family", action="append", dest="families", choices=("iPhone", "iPad"),
                         help="restrict smoke checks to the named simulator family (repeatable)")
     return parser.parse_args(argv)
@@ -484,7 +526,7 @@ if __name__ == "__main__":
     arguments = parse_arguments()
     try:
         main(lifecycle=arguments.lifecycle, unusable_storage=arguments.unusable_storage,
-             families=arguments.families)
+             families=arguments.families, wait_responsive=arguments.wait_responsive)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         report(f"Simulator smoke could not complete: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1) from error
