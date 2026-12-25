@@ -44,6 +44,17 @@ explicit `simctl terminate` command before owned shutdown and deletion. This
 removes an unnecessary pre-launch request; it does not retry a failed launch,
 change its 60-second deadline or establish a simulator failure's root cause.
 
+With `--wait-responsive`, which the native workflow passes, the runner first waits for
+the new simulator to answer promptly
+([Apple #461](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/461)). After a
+first boot, background work such as indexing and widget rendering can leave it
+unresponsive for minutes although `bootstatus` has returned. Before the installation
+and again before the first launch, the runner times a no-op command inside the
+simulator until five replies in a row take at most two seconds, for at most five
+minutes each time. It prints every reply time. The wait never passes, fails or retries
+a check: the next command runs once with its own unchanged deadline either way. Host
+load is not used, because it stays high long after the simulator answers promptly.
+
 With `--lifecycle`, which the native workflow passes, each destination also runs a
 short app lifecycle journey after the cold launch
 ([Apple #26](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/26)). The runner
@@ -444,7 +455,7 @@ Run commands from a fresh repository checkout through the verifier:
 ```sh
 python3 App/scripts/toolchain.py -- swift test --package-path Packages/PlannerUI
 python3 App/scripts/toolchain.py -- xcodebuild -project App/Planner.xcodeproj -scheme Planner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/native -clonedSourcePackagesDirPath .build/native-source-packages CODE_SIGNING_ALLOWED=NO build
-python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py --lifecycle --unusable-storage
+python3 App/scripts/toolchain.py -- python3 App/scripts/simulator-smoke.py --wait-responsive --lifecycle --unusable-storage
 ```
 
 The verifier checks the selected directory and exact version/build before executing

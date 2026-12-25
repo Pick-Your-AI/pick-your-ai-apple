@@ -1853,6 +1853,86 @@ class LifecycleSmokeTests(unittest.TestCase):
             SMOKE.parse_arguments(["--unknown"])
 
 
+class ResponsiveWaitTests(unittest.TestCase):
+    """The wait only delays required commands; it cannot pass, fail or retry one (#461)."""
+    completed = SimulatorSmokeTests.completed
+    commands = SimulatorSmokeTests.commands
+
+    def setUp(self):
+        SimulatorSmokeTests.setUp(self)
+        self.now = 0.0
+        for name, effect in (("monotonic", lambda: self.now), ("sleep", self.advance)):
+            clock = patch.object(SMOKE.time, name, side_effect=effect)
+            clock.start()
+            self.addCleanup(clock.stop)
+
+    def advance(self, seconds):
+        self.now += seconds
+
+    def effect(self, replies, launch=None):
+        """Answer no-ops from `replies` (seconds or an exception), then promptly."""
+        pending = list(replies)
+
+        def run(args, **kwargs):
+            if args[2:3] == ("spawn",) and args[-1] == "/usr/bin/true":
+                self.assertEqual(kwargs["timeout"], SMOKE.RESPONSIVE_PROBE_TIMEOUT_SECONDS)
+                reply = pending.pop(0) if pending else 0.5
+                if isinstance(reply, Exception):
+                    self.advance(kwargs["timeout"])
+                    raise reply
+                self.advance(reply)
+                return subprocess.CompletedProcess(args, 0, "", "")
+            if args[2] == "launch" and launch is not None:
+                raise launch
+            return self.completed(args, **kwargs)
+        return run
+
+    def run_main(self, effect, **options):
+        with self.commands(effect) as mocked:
+            SMOKE.main(families=["iPhone"], **options)
+        return [c.args[0][2] for c in mocked.call_args_list]
+
+    def records(self):
+        return [json.loads(line) for line in self.stdout.getvalue().splitlines()
+                if line.startswith('{"owned_udid"') and "smoke_responsive" in line]
+
+    def test_waits_for_consecutive_prompt_replies_before_install_and_launch(self):
+        timeout = subprocess.TimeoutExpired("xcrun", 30)
+        actions = self.run_main(self.effect([12.0, timeout, 1.0, 1.0, 9.0]), wait_responsive=True)
+        self.assertEqual(actions, ["list", "create", "boot", "bootstatus", *["spawn"] * 10, "install",
+                                   *["spawn"] * 5, "launch", "terminate", "shutdown", "delete"])
+        before_install, before_launch = self.records()
+        self.assertEqual(before_install["reply_seconds"],
+                         [12.0, "TimeoutExpired", 1.0, 1.0, 9.0, 0.5, 0.5, 0.5, 0.5, 0.5])
+        self.assertTrue(before_install["responsive"])
+        self.assertEqual((before_launch["smoke_responsive"], before_launch["reply_seconds"]),
+                         ("before-launch", [0.5] * 5))
+
+    def test_never_responsive_is_bounded_reported_and_still_runs_each_command_once(self):
+        actions = self.run_main(self.effect([10.0] * 200), wait_responsive=True)
+        self.assertEqual([a for a in actions if a != "spawn"],
+                         ["list", "create", "boot", "bootstatus", "install", "launch",
+                          "terminate", "shutdown", "delete"])
+        for record in self.records():
+            self.assertFalse(record["responsive"])
+            self.assertLessEqual(record["waited_seconds"], SMOKE.RESPONSIVE_TIMEOUT_SECONDS
+                                 + SMOKE.RESPONSIVE_PROBE_TIMEOUT_SECONDS)
+
+    def test_responsive_simulator_does_not_hide_a_failed_launch(self):
+        failure = subprocess.TimeoutExpired(("xcrun", "simctl", "launch"), 60)
+        with self.commands(self.effect([], launch=failure)) as mocked, \
+                self.assertRaises(subprocess.TimeoutExpired):
+            SMOKE.main(families=["iPhone"], wait_responsive=True)
+        launches = [c for c in mocked.call_args_list if c.args[0][2] == "launch"]
+        self.assertEqual([c.kwargs["timeout"] for c in launches], [SMOKE.COMMAND_TIMEOUT_SECONDS])
+        self.assertTrue(all(record["responsive"] for record in self.records()))
+
+    def test_wait_is_opt_in(self):
+        self.assertNotIn("spawn", self.run_main(self.effect([])))
+        self.assertFalse(SMOKE.parse_arguments([]).wait_responsive)
+        self.assertTrue(SMOKE.parse_arguments(["--wait-responsive"]).wait_responsive)
+
+
 class SimulatedPlanner:
     """Host-side stand-in for the installed app and its data container."""
 
