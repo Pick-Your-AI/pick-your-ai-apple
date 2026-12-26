@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>notice.unreadable-drafts-preserved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@drafts@</string>
+		<key>drafts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$@ unlesbarer Entwurf wurde im Speicher aufbewahrt. Er wurde nicht gelöscht.</string>
+			<key>other</key>
+			<string>%2$@ unlesbare Entwürfe wurden im Speicher aufbewahrt. Sie wurden nicht gelöscht.</string>
+		</dict>
+	</dict>
+	<key>notice.unreadable-revisions-preserved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@revisions@</string>
+		<key>revisions</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$@ unlesbare Revision wurde aufbewahrt.</string>
+			<key>other</key>
+			<string>%2$@ unlesbare Revisionen wurden aufbewahrt.</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

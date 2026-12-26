@@ -1,0 +1,14 @@
+/* German presentation copy for unit labels. Keys are canonical meter identifiers; values are display text only. */
+"meter.input_tokens_1m" = "pro Million Eingabe-Tokens";
+"meter.output_tokens_1m" = "pro Million Ausgabe-Tokens";
+"meter.cached_input_tokens_1m" = "pro Million zwischengespeicherte Eingabe-Tokens";
+"meter.embedding_tokens_1m" = "pro Million Embedding-Tokens";
+"meter.request" = "pro Anfrage";
+"meter.gpu_hour" = "pro GPU-Stunde";
+"meter.cpu_hour" = "pro CPU-Stunde";
+"meter.storage_gb_month" = "pro GB Speicher und Monat";
+"meter.vector_gb_month" = "pro GB Vektorspeicher und Monat";
+"meter.agent_run" = "pro Agent-Ausführung";
+"meter.seat_month" = "pro Arbeitsplatz und Monat";
+"meter.license_month" = "pro Lizenz und Monat";
+"meter.one_time" = "einmalig";

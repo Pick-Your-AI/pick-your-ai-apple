@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>notice.unreadable-drafts-preserved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@drafts@</string>
+		<key>drafts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%2$@ مسودات غير قابلة للقراءة محفوظة في التخزين. لم تُحذف.</string>
+			<key>many</key>
+			<string>%2$@ مسودة غير قابلة للقراءة محفوظة في التخزين. لم تُحذف.</string>
+			<key>one</key>
+			<string>مسودة واحدة غير قابلة للقراءة محفوظة في التخزين. لم تُحذف.</string>
+			<key>other</key>
+			<string>%2$@ مسودة غير قابلة للقراءة محفوظة في التخزين. لم تُحذف.</string>
+			<key>two</key>
+			<string>مسودتان غير قابلتين للقراءة محفوظتان في التخزين. لم تُحذفا.</string>
+			<key>zero</key>
+			<string>%2$@ مسودة غير قابلة للقراءة محفوظة في التخزين. لم تُحذف.</string>
+		</dict>
+	</dict>
+	<key>notice.unreadable-revisions-preserved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@revisions@</string>
+		<key>revisions</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%2$@ مراجعات غير قابلة للقراءة محفوظة.</string>
+			<key>many</key>
+			<string>%2$@ مراجعة غير قابلة للقراءة محفوظة.</string>
+			<key>one</key>
+			<string>مراجعة واحدة غير قابلة للقراءة محفوظة.</string>
+			<key>other</key>
+			<string>%2$@ مراجعة غير قابلة للقراءة محفوظة.</string>
+			<key>two</key>
+			<string>مراجعتان غير قابلتين للقراءة محفوظتان.</string>
+			<key>zero</key>
+			<string>%2$@ مراجعة غير قابلة للقراءة محفوظة.</string>
+		</dict>
+	</dict>
+</dict>
+</plist>
