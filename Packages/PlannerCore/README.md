@@ -40,6 +40,15 @@ iOS 17 and macOS 13 for compilation; macOS is a test host, not an added product.
   still owns timeout, failure and cancellation. Report ID, evaluation time and
   verdicts do not replace input pins or define an additional ordering policy.
   The generic store remains available for other explicitly identified payloads.
+- `GovernedEvaluator` is the adapter boundary to the canonical governed evaluator
+  (#70). A `GovernedEvaluationTransport` returns the evaluator's unmodified report
+  bytes for the selected input identity; the adapter decodes them, refuses reports
+  for other inputs and admits them only through `AnalysisStore`. `GovernedVerdict`
+  is reported, held (summary disagrees with the report's own findings) or
+  unavailable (offline, service unavailable, transport failure, rejected report,
+  identity mismatch, superseded, cancelled). Only a reported `valid` result is
+  pass; there is no on-device evaluator, so offline never becomes pass. See the
+  [parity and offline boundary report](../../docs/validation/issue-70-governed-evaluator.md).
 - `DependencyInvalidation` interprets eight explicit activation conditions and
   finds direct participants across immutable before/after contexts. Context-only
   activation changes include both endpoints; removed and disabled selection IDs
@@ -104,6 +113,7 @@ Refer to the delivering PR and its exact Actions runs for observed results.
 | #36 | Presence projection, retained report outcomes and [37 shared evidence decoder/UI vectors](../PlannerUI/EVIDENCE_RENDERING.md) | Actual native rendering, final exact-source receiving review and signed-main criterion reconciliation |
 | #37 | Report/money decoding and explicit unknown/outcome states; pinned fixture roundtrip | Remaining contract/service and supported migration coverage under its own literal criteria |
 | #47, #75 | Request/response identity and generation gates; typed frozen-v1 report admission; deterministic races, cancellation, wrong-response and reconnect tests | Real service transport and governed input adapters, actual UI visible-revision integration and receiving acceptance |
+| #70 | Transport adapter boundary, explicit offline/unavailable verdicts, held self-contradicting reports and 45 pinned golden vectors through the adapter | Live canonical service transport, approved ruleset policy parity (#34), screen integration and the governed evaluator / Apple consumer receiving review |
 | #71 | Explicit activation and direct affected-kind/old-and-new-selection planning, with a validated frozen-graph adapter | Caller integration, complete-identity invalidation, governed evaluation, visible dirty/recheck state and actual UI/service receiving evidence |
 | #77, #78 | Exact decimal arithmetic, complete-versus-partial coverage and budget guards | Canonical service scenario parity, actual line-item rounding and UI cost/coverage presentation |
 | #42 | Evidence display grades, capture dates and retained-snapshot recheck state; [claim view mapping](../PlannerUI/EVIDENCE_RENDERING.md) | Catalog/service adapters, actual source inspection and acceptance receipts, saved-build integration and source-use gates |

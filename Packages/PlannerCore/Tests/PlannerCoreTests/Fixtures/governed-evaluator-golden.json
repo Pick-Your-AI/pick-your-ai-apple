@@ -1,0 +1,532 @@
+{
+  "issue": "https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/70",
+  "report_cases": [
+    {
+      "first_finding": {
+        "outcome": "pass",
+        "severity": "error"
+      },
+      "id": "evaluation-report/valid",
+      "pass": true,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": true,
+      "tally": {
+        "pass": {
+          "error": 41
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "reported"
+    },
+    {
+      "id": "evaluation-report/missing/schema_version",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/build_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/build_revision",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/catalog_snapshot_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/ruleset_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/ruleset_version",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/dependency_graph_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/dependency_graph_revision",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/evaluated_at",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/result",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/deployment_readiness",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/findings",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/missing/summary",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/future-version",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/unknown-field",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/schema_version",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/build_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/build_revision",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/catalog_snapshot_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/ruleset_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/ruleset_version",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/dependency_graph_id",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/dependency_graph_revision",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/evaluated_at",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/result",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/deployment_readiness",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/findings",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/null/summary",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "first_finding": {
+        "outcome": "pass",
+        "severity": "error"
+      },
+      "id": "evaluation-report/outcome/pass/error",
+      "pass": true,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": true,
+      "tally": {
+        "pass": {
+          "error": 41
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "reported"
+    },
+    {
+      "first_finding": {
+        "outcome": "pass",
+        "severity": "warning"
+      },
+      "id": "evaluation-report/outcome/pass/warning",
+      "pass": true,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": true,
+      "tally": {
+        "pass": {
+          "error": 40,
+          "warning": 1
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "reported"
+    },
+    {
+      "first_finding": {
+        "outcome": "pass",
+        "severity": "info"
+      },
+      "id": "evaluation-report/outcome/pass/info",
+      "pass": true,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": true,
+      "tally": {
+        "pass": {
+          "error": 40,
+          "info": 1
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "reported"
+    },
+    {
+      "first_finding": {
+        "outcome": "fail",
+        "severity": "error"
+      },
+      "id": "evaluation-report/outcome/fail/error",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "fail": {
+          "error": 1
+        },
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "fail",
+        "severity": "warning"
+      },
+      "id": "evaluation-report/outcome/fail/warning",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "fail": {
+          "warning": 1
+        },
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "fail",
+        "severity": "info"
+      },
+      "id": "evaluation-report/outcome/fail/info",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "fail": {
+          "info": 1
+        },
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "unknown",
+        "severity": "error"
+      },
+      "id": "evaluation-report/outcome/unknown/error",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4
+        },
+        "unknown": {
+          "error": 1
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "unknown",
+        "severity": "warning"
+      },
+      "id": "evaluation-report/outcome/unknown/warning",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4
+        },
+        "unknown": {
+          "warning": 1
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "unknown",
+        "severity": "info"
+      },
+      "id": "evaluation-report/outcome/unknown/info",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4
+        },
+        "unknown": {
+          "info": 1
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "skipped",
+        "severity": "error"
+      },
+      "id": "evaluation-report/outcome/skipped/error",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 5
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "skipped",
+        "severity": "warning"
+      },
+      "id": "evaluation-report/outcome/skipped/warning",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4,
+          "warning": 1
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "first_finding": {
+        "outcome": "skipped",
+        "severity": "info"
+      },
+      "id": "evaluation-report/outcome/skipped/info",
+      "pass": false,
+      "readiness": "needs_review",
+      "result": "valid",
+      "summary_agrees": false,
+      "tally": {
+        "pass": {
+          "error": 40
+        },
+        "skipped": {
+          "error": 4,
+          "info": 1
+        }
+      },
+      "verdict": "held"
+    },
+    {
+      "id": "evaluation-report/invalid-finding/outcome",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    },
+    {
+      "id": "evaluation-report/invalid-finding/severity",
+      "pass": false,
+      "reason": "rejected_report",
+      "verdict": "unavailable"
+    }
+  ],
+  "requested_identity": {
+    "build_id": "build.fixture.1",
+    "build_revision": 1,
+    "catalog_snapshot_id": "catalog.fixture.1",
+    "dependency_graph_id": "dependencies.core.1",
+    "dependency_graph_revision": 1,
+    "ruleset_id": "rules.fixture.1",
+    "ruleset_version": "1.0.0"
+  },
+  "schema_version": "apple-governed-evaluator-golden-1",
+  "transport_cases": [
+    {
+      "id": "transport/offline",
+      "reason": "offline",
+      "transport": "offline"
+    },
+    {
+      "id": "transport/service-unavailable",
+      "reason": "service_unavailable",
+      "transport": "service_unavailable"
+    },
+    {
+      "id": "transport/other-error",
+      "reason": "transport_failed",
+      "transport": "other_error"
+    },
+    {
+      "id": "transport/cancelled",
+      "reason": "cancelled",
+      "transport": "cancelled"
+    },
+    {
+      "id": "transport/non-utf8-bytes",
+      "reason": "rejected_report",
+      "transport": "bytes:ff"
+    },
+    {
+      "id": "transport/empty-body",
+      "reason": "rejected_report",
+      "transport": "bytes:"
+    }
+  ],
+  "vectors": {
+    "file": "evaluation-vectors.json",
+    "lock": {
+      "contract_version": "1.0.0",
+      "fixture_bundle_version": "apple-contract-preparation-1",
+      "import_manifest_sha256": "ef6d5801eec10f3169e2bf84653e7026b33088e305a987991ec52faadcd7f554",
+      "source_repository": "https://github.com/Pick-Your-AI/pick-your-ai-research",
+      "source_revision": "7acbefbf4e4e700231e88be272bc89e3a73dde15"
+    },
+    "sha256": "aa7b7cdffdff0e7d810ffb68c271bfdc5258574ed3ce8e8fec9c357b68fcd137"
+  }
+}
