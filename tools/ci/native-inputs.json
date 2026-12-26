@@ -72,6 +72,11 @@
       ]
     },
     "macos-core": {
+      "Packages/PlannerCatalog": [
+        "040000",
+        "tree",
+        "7b5ed8f4b88c20fa5b858cb4670f214664fd465e"
+      ],
       "Packages/PlannerCore": [
         "040000",
         "tree",
@@ -81,6 +86,11 @@
         "040000",
         "tree",
         "e93c789e280237356bf3ee2f01612281aeb9c4e0"
+      ],
+      "Packages/PlannerTransfer": [
+        "040000",
+        "tree",
+        "6d74e685e62c21f530986d6eb10e1e6aae7a8bd2"
       ],
       "Packages/PlannerUI": [
         "040000",
@@ -123,6 +133,11 @@
       ]
     },
     "native-ui": {
+      "Packages/PlannerCatalog": [
+        "040000",
+        "tree",
+        "7b5ed8f4b88c20fa5b858cb4670f214664fd465e"
+      ],
       "Packages/PlannerCore": [
         "040000",
         "tree",
@@ -132,6 +147,11 @@
         "040000",
         "tree",
         "e93c789e280237356bf3ee2f01612281aeb9c4e0"
+      ],
+      "Packages/PlannerTransfer": [
+        "040000",
+        "tree",
+        "6d74e685e62c21f530986d6eb10e1e6aae7a8bd2"
       ],
       "Packages/PlannerUI": [
         "040000",

@@ -19,10 +19,11 @@ AUDIT_PATH = "tools/ci/native-inputs.json"
 PACKAGE_ROOTS = frozenset(f"Packages/Planner{name}" for name in
                           ("Core", "Data", "Transfer", "Catalog", "UI", "Conformance"))
 # Include all commands in each job, not just the primary package's imports.
-# Core and UI jobs run EvidenceHarness, which links UI, Core and transitive
-# Data. Transfer also runs the independent Conformance test target.
+# Core and UI jobs run EvidenceHarness, which links UI, Core, Catalog,
+# Transfer and Data. Transfer also runs the independent Conformance target.
 JOB_INPUTS = {
-    "macos-core": {"Packages/PlannerCore", "Packages/PlannerUI", "Packages/PlannerData"},
+    "macos-core": {"Packages/PlannerCore", "Packages/PlannerUI", "Packages/PlannerData",
+                   "Packages/PlannerCatalog", "Packages/PlannerTransfer"},
     "macos-storage": {"Packages/PlannerData"},
     "macos-transfer": {"Packages/PlannerTransfer", "Packages/PlannerData",
                        "Packages/PlannerCore", "Packages/PlannerCatalog",
@@ -30,7 +31,8 @@ JOB_INPUTS = {
     "macos-catalog-cache": {"Packages/PlannerCatalog"},
     "macos-catalog-maintenance": {"Packages/PlannerCatalog", "Packages/PlannerCore",
                                   "Packages/PlannerData", "Packages/PlannerTransfer"},
-    "native-ui": {"Packages/PlannerUI", "Packages/PlannerData", "Packages/PlannerCore"},
+    "native-ui": {"Packages/PlannerUI", "Packages/PlannerData", "Packages/PlannerCore",
+                  "Packages/PlannerCatalog", "Packages/PlannerTransfer"},
     "submission-sdk": PACKAGE_ROOTS - {"Packages/PlannerConformance"},
 }
 # These workflows do not invoke each other. Only in-place edits can use the
@@ -77,6 +79,7 @@ DOCUMENTATION_PATHS = {
     "docs/acceptance/issue-86-durable-storage.md",
     "docs/acceptance/issue-122-support-intake.md",
     "docs/acceptance/issue-38-source-use-matrix.md",
+    "docs/acceptance/issue-62-component-comparison.md",
     "docs/proposals/issue-25-acceptance-intake.md",
     "docs/proposals/issue-20-journey-map.md",
     "docs/proposals/issue-34-api-consumer-intake.md",
