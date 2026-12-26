@@ -156,12 +156,61 @@ public enum DependencyInvalidation {
             affected.insert(edge.dependsOnKind)
             participating.append(Participation(edgeIndex: index, before: old, after: new))
         }
+        return Result(changedKinds: changedKinds, affectedKinds: affected,
+                      affectedSelectionIDs: selectionIDs(of: affected, before: before, after: after),
+                      participatingEdges: participating)
+    }
+
+    /// The transitive, bidirectional closure of `affectedParticipants`. Seeds are
+    /// the declared changed kinds plus both endpoints of every edge whose
+    /// activity changed. Any edge that is not inactive in both contexts then
+    /// carries an affected kind to its other endpoint, in either direction, until
+    /// nothing new is reached. The affected set only grows and the kind set is
+    /// finite, so cycles, self edges and duplicate rows terminate, and the result
+    /// does not depend on edge order. Unknown activity propagates conservatively.
+    /// Use this to decide which stored results to recompute or mark stale; the
+    /// direct function above remains available for narrower inspection.
+    public static func propagatedParticipants<Kind: DependencyParticipantKind>(
+        edges: [Edge<Kind>], changedKinds: Set<Kind>, before: Context<Kind>, after: Context<Kind>
+    ) -> Result<Kind> {
+        let olds = edges.map { activity(of: $0, in: before) }
+        let news = edges.map { activity(of: $0, in: after) }
+        var affected = changedKinds
+        for index in edges.indices where olds[index] != news[index] {
+            affected.insert(edges[index].dependentKind)
+            affected.insert(edges[index].dependsOnKind)
+        }
+        var grew = true
+        while grew {
+            grew = false
+            for index in edges.indices where !(olds[index] == .inactive && news[index] == .inactive) {
+                let edge = edges[index]
+                guard affected.contains(edge.dependentKind) || affected.contains(edge.dependsOnKind) else { continue }
+                if affected.insert(edge.dependentKind).inserted { grew = true }
+                if affected.insert(edge.dependsOnKind).inserted { grew = true }
+            }
+        }
+        var participating: [Participation] = []
+        for index in edges.indices {
+            let edge = edges[index]
+            let incident = affected.contains(edge.dependentKind) || affected.contains(edge.dependsOnKind)
+            let dormant = olds[index] == .inactive && news[index] == .inactive
+            guard olds[index] != news[index] || (incident && !dormant) else { continue }
+            participating.append(Participation(edgeIndex: index, before: olds[index], after: news[index]))
+        }
+        return Result(changedKinds: changedKinds, affectedKinds: affected,
+                      affectedSelectionIDs: selectionIDs(of: affected, before: before, after: after),
+                      participatingEdges: participating)
+    }
+
+    private static func selectionIDs<Kind: DependencyParticipantKind>(
+        of affected: Set<Kind>, before: Context<Kind>, after: Context<Kind>
+    ) -> [String] {
         var seen: Set<[UInt8]> = []
         var ids: [String] = []
         for selection in before.selections + after.selections where affected.contains(selection.kind) {
             if seen.insert(Array(selection.id.utf8)).inserted { ids.append(selection.id) }
         }
-        return Result(changedKinds: changedKinds, affectedKinds: affected,
-                      affectedSelectionIDs: ids, participatingEdges: participating)
+        return ids
     }
 }

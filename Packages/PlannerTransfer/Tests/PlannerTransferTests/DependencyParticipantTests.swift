@@ -133,6 +133,63 @@ final class DependencyParticipantTests: XCTestCase {
         XCTAssertEqual(try BuildTransfer.snapshot(fromDraftJSON: original.encoded()), original)
     }
 
+    func testFrozenGraphPropagatesAContextChangeAndAnOptionalTierRemovalToStoredResults() throws {
+        let graph = try DependencyGraph.decode(fixture("dependency-graph"))
+        XCTAssertEqual(graph.invalidationEdges.count, graph.edges.count)
+        for (projected, original) in zip(graph.invalidationEdges, graph.edges) {
+            XCTAssertEqual(projected.dependentKind, original.dependentKind)
+            XCTAssertEqual(projected.dependsOnKind, original.dependsOnKind)
+        }
+        let api = context(.api, kinds: [.model, .contextPolicy, .costPolicy, .dataSource])
+
+        // In API mode a context policy edit reaches the cost policy only through
+        // the model, so the direct plan misses it and the propagated plan keeps it.
+        let direct = graph.affectedParticipants(changedKinds: [.contextPolicy], before: api, after: api)
+        XCTAssertEqual(direct.participants.affectedKinds, [.contextPolicy, .model])
+        let propagated = graph.propagatedParticipants(changedKinds: [.contextPolicy], before: api, after: api)
+        XCTAssertEqual(propagated.graphID, graph.id)
+        XCTAssertEqual(propagated.participants.affectedKinds,
+                       [.contextPolicy, .model, .deploymentMode, .modelProvider, .guardrail, .evaluationSuite,
+                        .deploymentTarget, .monitoringStack, .costPolicy])
+        XCTAssertEqual(propagated.participants.affectedSelectionIDs,
+                       ["selection_model", "selection_context_policy", "selection_cost_policy"])
+
+        let identity = { (revision: String) in
+            AnalysisIdentity(buildID: "build", revision: revision, versionLocks: ["graph": graph.id])
+        }
+        var ledger = AffectedResultLedger<CatalogKind, String>(identity: identity("1"), context: api,
+                                                               categories: [.cost, .resource])
+        for key in ledger.keysNeedingRecheck {
+            let token = try XCTUnwrap(ledger.beginRecheck(key))
+            XCTAssertTrue(ledger.receive("v1", identity: identity("1"), for: token))
+        }
+        ledger.apply(edges: graph.invalidationEdges, changedKinds: [.contextPolicy], after: api, identity: identity("2"))
+        let cost = RecheckKey(selectionID: "selection_cost_policy", category: .cost)
+        let data = RecheckKey(selectionID: "selection_data_source", category: .cost)
+        XCTAssertEqual(ledger.status(of: cost), .stale(previousIdentity: identity("1"), previousValue: "v1"))
+        XCTAssertEqual(ledger.status(of: data), .retained(identity: identity("1"), value: "v1"))
+
+        // Removing the RAG tier turns its edges inactive. The removed pipeline is
+        // unavailable and every connected selection, including the data source
+        // behind the knowledge base, needs a recheck.
+        let rag = context(.api, kinds: [.model, .ragPipeline, .knowledgeBase, .embeddingModel, .vectorDatabase,
+                                        .dataSource, .costPolicy])
+        let withoutRAG = context(.api, kinds: [.model, .knowledgeBase, .embeddingModel, .vectorDatabase,
+                                               .dataSource, .costPolicy])
+        var tier = AffectedResultLedger<CatalogKind, String>(identity: identity("1"), context: rag, categories: [.quality])
+        for key in tier.keysNeedingRecheck {
+            let token = try XCTUnwrap(tier.beginRecheck(key))
+            XCTAssertTrue(tier.receive("v1", identity: identity("1"), for: token))
+        }
+        let plan = tier.apply(edges: graph.invalidationEdges, changedKinds: [.ragPipeline], after: withoutRAG,
+                              identity: identity("2"))
+        XCTAssertTrue(plan.affectedKinds.isSuperset(of: [.ragPipeline, .knowledgeBase, .embeddingModel,
+                                                         .vectorDatabase, .dataSource, .model, .costPolicy]))
+        XCTAssertEqual(tier.status(of: RecheckKey(selectionID: "selection_rag_pipeline", category: .quality)),
+                       .unavailable(.selectionRemoved))
+        XCTAssertEqual(tier.keysNeedingRecheck.map(\.selectionID), withoutRAG.selections.map(\.id))
+    }
+
     func testMalformedBuildAndGraphStillRejectBeforeAnyAdapterProjection() throws {
         let original = try BuildTransfer.snapshot(fromDraftJSON: fixture("build"))
         var build = try XCTUnwrap(original.value.object)

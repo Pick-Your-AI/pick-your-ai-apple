@@ -19,13 +19,30 @@ public extension DependencyGraph {
         before: DependencyInvalidation.Context<CatalogKind>,
         after: DependencyInvalidation.Context<CatalogKind>
     ) -> DependencyParticipantPlan {
-        let projected = edges.map { edge in
+        DependencyParticipantPlan(graphID: id, graphRevision: revision,
+            participants: DependencyInvalidation.affectedParticipants(
+                edges: invalidationEdges, changedKinds: changedKinds, before: before, after: after))
+    }
+
+    /// The transitive, bidirectional closure over the same validated edges. This
+    /// is the set whose stored results must be recomputed or marked stale.
+    func propagatedParticipants(
+        changedKinds: Set<CatalogKind>,
+        before: DependencyInvalidation.Context<CatalogKind>,
+        after: DependencyInvalidation.Context<CatalogKind>
+    ) -> DependencyParticipantPlan {
+        DependencyParticipantPlan(graphID: id, graphRevision: revision,
+            participants: DependencyInvalidation.propagatedParticipants(
+                edges: invalidationEdges, changedKinds: changedKinds, before: before, after: after))
+    }
+
+    /// Only the fields participation needs, in the original edge order, so each
+    /// index still addresses `edges`. Feed these to `AffectedResultLedger.apply`.
+    var invalidationEdges: [DependencyInvalidation.Edge<CatalogKind>] {
+        edges.map { edge in
             DependencyInvalidation.Edge(dependentKind: edge.dependentKind, dependsOnKind: edge.dependsOnKind,
                                         activation: edge.activation.invalidationActivation)
         }
-        return DependencyParticipantPlan(graphID: id, graphRevision: revision,
-            participants: DependencyInvalidation.affectedParticipants(
-                edges: projected, changedKinds: changedKinds, before: before, after: after))
     }
 }
 
