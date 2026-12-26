@@ -125,3 +125,54 @@ becomes selected only after valid rules retention and explicit activation.
 Run `swift test --package-path Packages/PlannerTransfer --filter RulesetCacheValidatorTests`
 and qualify its actual native results separately. These integration tests do not
 turn controlled pair fixtures into publisher, app-editing or real-OS evidence.
+
+## Offline availability for draft editing
+
+`OfflineReleaseStore.availability(mode:)` is the editor-facing read for
+[Apple #87](https://github.com/Pick-Your-AI/pick-your-ai-apple/issues/87). It
+wraps `load` and never downloads, refreshes, activates, repairs or deletes
+anything. Missing, incomplete and unreadable resources become a disclosed
+`OfflineResourceGap` instead of an error, so a draft editor never has to stop
+saving local edits because the catalog side is unavailable. Only task
+cancellation propagates.
+
+| Situation | `gap` | `checks` |
+| --- | --- | --- |
+| Exact selected pair and rules are retained and revalidate | `nil` | `.unknown` |
+| No selection was ever recorded | `.noSelection` | `.unavailable` |
+| The selected catalog/pricebook pair is no longer retained | `.catalogPairMissing` | `.unavailable` |
+| The selected ruleset is no longer retained | `.rulesetMissing` | `.unavailable` |
+| Malformed, truncated, oversized, nonregular or future-format selection record | `.selectionUnreadable` | `.unavailable` |
+| Retained cache data fails revalidation or no longer matches the selection | `.resourcesUnreadable` | `.unavailable` |
+| `production` mode | `.productionUnavailable` | `.unavailable` |
+
+`OfflineCheckStatus` has no passed case, so neither cached nor missing inputs
+can be presented as a passed compatibility, rule or price check. The original
+catalog/pricebook and rules cache dates, the separate `selectedAt` date, the
+oldest cached date and a never-negative age are exposed for a stale-data
+disclosure. A gap never falls back to the active pair, another ruleset or a
+different selection, and the unreadable files stay in place for diagnosis.
+
+### Regression and receiving scope
+
+`OfflineAvailabilityTests` in this package cover every gap, unchanged files
+after restart, retained unreadable records and propagated cancellation. The
+no-selection, production, malformed-record and cancellation cases run without
+CryptoKit; the retained-payload cases skip on Linux and are not native passes
+there.
+
+`OfflineDraftEditingTests` in PlannerTransfer compose the actual `DraftStore`,
+both caches with the full frozen-v1 Catalog, Pricebook and Ruleset validators,
+and this selector across simulated offline relaunches. Every transport call
+fails like a request in airplane mode. The tests show that local edits and their
+revision history survive each relaunch, that cached checks stay `unknown` with
+their original dates, that missing rules, a missing pair and a truncated
+selection record each report `unavailable`, that offline refresh attempts change
+no cache or selection file, and that retaining the same exact versions again
+after reconnecting recovers the tuple. A first launch with no cache still saves
+edits.
+
+These are synthetic package tests. They are not an installed airplane-mode,
+simulator or physical-device result, and they add no native UI disclosure,
+background scheduler or production data path. The editor screen still has to
+show the stale/unknown state, and receiving review remains separate.
