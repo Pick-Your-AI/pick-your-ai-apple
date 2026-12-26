@@ -1,0 +1,77 @@
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SCRIPTS = Path(__file__).resolve().parents[3] / ".github" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+routine = importlib.import_module("pullfrog_routine")
+with patch.dict(os.environ, {"REPO": "example/repo", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}):
+    final = importlib.import_module("pullfrog_final")
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_prepare_numbers_source_sections_but_not_svg_tokens(self):
+        svg = ('diff --git a/diagram.svg b/diagram.svg\n'
+               '--- a/diagram.svg\n+++ b/diagram.svg\n@@ -200 +200 @@\n-old\n+new\n')
+        source = ('diff --git a/app.py b/app.py\n'
+                  '--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n-old\n+new\n')
+        for role in ("lead", "behavior"):
+            for split in (False, True):
+                with self.subTest(role=role, split=split), tempfile.TemporaryDirectory() as td:
+                    root = Path(td)
+                    context = root / "context.json"
+                    packet = {"repository": "example/repo", "pr": 1, "head_sha": "a" * 40,
+                              "base_sha": "b" * 40, "diff_base": "b" * 40, "title": "title",
+                              "body": "", "issues": [], "evidence_limits": [], "related_sources": [],
+                              "files": ["diagram.svg", "app.py"], "diff": svg + source,
+                              "diff_parts": [], "evidence_files": [], "file_inventory": [
+                                  {"path": "diagram.svg", "changed_lines": [[1, 1]],
+                                   "representation": "Lossless SVG token diff: token fragments"},
+                                  {"path": "app.py", "changed_lines": [[1, 1]]}]}
+                    if split:
+                        packet.update(diff="sharded", diff_parts=["evidence-0001.txt"],
+                                      evidence_files=["evidence-0001.txt"])
+                        (root / "evidence-0001.txt").write_text(json.dumps(svg + source) + "\n")
+                    context.write_text(json.dumps(packet))
+                    env = {"REVIEW_LANE": role, "REVIEW_MODEL": routine.ROLES[role][0]}
+                    with patch.object(routine, "CONTEXT", context), patch.object(final, "load_packet", return_value=packet), \
+                         patch.object(routine.subprocess, "run"), patch.object(final, "stage_evidence") as stage, \
+                         patch.dict(os.environ, env, clear=True):
+                        routine.prepare()
+                    diff = stage.call_args.args[0]["diff"]
+                    self.assertIn("@@ -200 +200 @@\n-old\n+new\n", diff)
+                    self.assertIn("[L1] +new", diff)
+                    self.assertNotIn("[L200]", diff)
+                    self.assertIn("file_inventory.changed_lines", (root / "task.txt").read_text())
+
+    def test_stage_preserves_git_line_with_embedded_separators(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            review = root / "review"
+            review.mkdir()
+            context = review / "context.json"
+            context.write_text("{}")
+            (root / ".git").mkdir()
+            stage = root / "stage"
+            separators = "\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
+            diff = "@@ -0,0 +1 @@\n[L1] +before" + separators + "after\n"
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                with patch.object(final, "CONTEXT", context), patch.object(final, "stage_directory", return_value=stage):
+                    final.stage_evidence({"diff": diff, "evidence_files": []}, expected_model="test")
+            finally:
+                os.chdir(old_cwd)
+            pages = "".join(p.read_text() for p in sorted(stage.glob("page-*.txt")))
+            escaped = "".join(f"\\u{ord(ch):04x}" for ch in separators)
+            self.assertIn("[L1] +before" + escaped + "after\n", pages)
+            self.assertFalse(any(ch in pages for ch in separators))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -289,7 +289,10 @@ def stage_evidence(c, specialists=None, *, expected_model=None):
             pages[name] = len(lines)
             lines, size = [], 0
     for label, text in documents:
-        for line in [f"--- {label} ---", *text.splitlines()]:
+        # Git patches use LF as the only line delimiter. Make other separators
+        # visible so a source line cannot masquerade as multiple evidence lines.
+        separators = {ord(ch): f"\\u{ord(ch):04x}" for ch in "\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"}
+        for line in [f"--- {label} ---", *text.translate(separators).split("\n")]:
             # The native reader truncates long individual lines, even in small files.
             for piece in ([line[i:i+900] for i in range(0, len(line), 900)] or [""]):
                 length = len(piece.encode()) + 1
