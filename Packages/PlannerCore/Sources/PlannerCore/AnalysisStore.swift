@@ -69,12 +69,15 @@ public actor AnalysisStore<Value: Sendable> {
     public init() {}
 
     /// Selecting different inputs immediately invalidates both pending and current
-    /// results. Selecting identical inputs preserves the current state.
+    /// results. Selecting identical inputs preserves the current state. An edit
+    /// made while disconnected stays disconnected, so `reconnect()` analyzes the
+    /// newly visible selection rather than one that was edited away.
     public func select(_ identity: AnalysisIdentity) {
         guard self.identity != identity else { return }
+        let reason: AnalysisUnavailableReason = isDisconnected ? .disconnected : .notRequested
         self.identity = identity
         activeRequest = nil
-        state = .unavailable(identity: identity, reason: .notRequested)
+        state = .unavailable(identity: identity, reason: reason)
     }
 
     /// Begins a fresh attempt. A previous result is no longer presented as current
@@ -112,11 +115,31 @@ public actor AnalysisStore<Value: Sendable> {
         finish(request, reason: .cancelled)
     }
 
-    /// Explicitly invalidates all outstanding work. Reconnection requires begin;
-    /// reconnecting cannot revive a callback issued before disconnection.
+    /// Explicitly invalidates all outstanding work. Reconnection requires a new
+    /// attempt through `reconnect()` or `begin(for:)`; reconnecting cannot revive a
+    /// callback issued before disconnection.
     public func disconnect() {
         activeRequest = nil
         state = .unavailable(identity: identity, reason: .disconnected)
+    }
+
+    /// Restarts analysis of the visible selection after `disconnect()`, including a
+    /// selection edited while disconnected. Returns nil and changes nothing when the
+    /// store is not disconnected or nothing is selected: a connection that never
+    /// dropped keeps its pending attempt or current result. The new attempt has a
+    /// fresh generation, so callbacks issued before the disconnect stay rejected
+    /// even when they carry the visible identity.
+    @discardableResult
+    public func reconnect() -> AnalysisRequest? {
+        guard isDisconnected, let identity else { return nil }
+        return begin(for: identity)
+    }
+
+    /// Whether `request` is still the active attempt for the visible selection.
+    /// A transport may check this to stop superseded work early. Correctness never
+    /// depends on it: `receive`, `fail` and `cancel` apply the same check.
+    public func admits(_ request: AnalysisRequest) -> Bool {
+        isActive(request)
     }
 
     /// Clears the selected build and all results, including work still executing.
@@ -124,6 +147,11 @@ public actor AnalysisStore<Value: Sendable> {
         identity = nil
         activeRequest = nil
         state = .unavailable(identity: nil, reason: .notRequested)
+    }
+
+    private var isDisconnected: Bool {
+        if case .unavailable(identity: _, reason: .disconnected) = state { return true }
+        return false
     }
 
     private func isActive(_ request: AnalysisRequest) -> Bool {
