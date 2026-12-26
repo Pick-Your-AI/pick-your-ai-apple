@@ -4,6 +4,7 @@ import argparse
 import base64
 from fnmatch import fnmatchcase
 import hashlib
+from itertools import groupby
 import json
 import os
 import struct
@@ -421,12 +422,26 @@ def summarize_geometry(raw):
     return b"".join(fragments), len(spans)
 
 
+def patch_sections(diff):
+    """Group patch sections by path for a Git diff produced with --no-renames."""
+    chunks = (chunk for chunk in re.split(r"(?=^diff --git )", diff, flags=re.M) if chunk)
+    # Git emits adjacent deletion and addition sections for a file type change.
+    return ["".join(parts) for _, parts in groupby(chunks, lambda chunk: chunk.partition("\n")[0])]
+
+
+def new_side_is_gitlink(entry):
+    new = entry["new"]
+    return new is not None and new["mode"] == "160000"
+
+
 def changed_line_ranges(section):
     """Return inclusive added-line ranges in the original new-side source file."""
     ranges = []
     current = None
     for line in section.split("\n"):
-        if line.startswith("@@ "):
+        if line.startswith("diff --git "):
+            current = None
+        elif line.startswith("@@ "):
             hunk = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
             if not hunk:
                 raise ValueError("Invalid Git patch hunk")
@@ -644,11 +659,11 @@ def evidence_diff(client, pr, prior=None, final=False):
             for ref in (c["old"], c["new"]):
                 if ref and ref["id"] in by_oid:
                     ref["bytes"] = by_oid[ref["id"]]
-        sections = [part for part in re.split(r"(?=^diff --git )", text, flags=re.M) if part]
+        sections = patch_sections(text)
         if len(sections) != len(changes):
             raise ValueError("Patch coverage differs from changed object inventory")
         for entry, section in zip(changes, sections):
-            entry["changed_lines"] = changed_line_ranges(section)
+            entry["changed_lines"] = [] if new_side_is_gitlink(entry) else changed_line_ranges(section)
         sections = [compact_svg(section, entry, git, git_env) for entry, section in zip(changes, sections)]
         text = "".join(sections)
         if len(text.encode("utf-8")) > MAX_DIFF_BYTES:
