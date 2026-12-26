@@ -1,0 +1,4949 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "satisfied",
+            "limit": "600"
+          },
+          {
+            "assessment": "satisfied",
+            "limit": "578.50"
+          },
+          {
+            "assessment": "exceeded",
+            "limit": "578.49"
+          }
+        ],
+        "coverage": "complete",
+        "covered_subtotal": "578.50",
+        "priced": [
+          {
+            "amount": "576.00",
+            "assumptions": [
+              "FIXTURE ONLY: usage and pricing are illustrative."
+            ],
+            "derivation": [
+              "24 gpu_hours per day x 30 days = 720 gpu_hour",
+              "720 x 0.80 USD = 576 USD",
+              "half_even to 2 decimal places = 576.00 USD"
+            ],
+            "exact_amount": "576",
+            "id": "line.compute_profile.fixture",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.compute_profile.fixture",
+            "quantity": "720",
+            "rate_conditions": [],
+            "selection_id": "sel_compute_profile",
+            "unit_price": "0.80"
+          },
+          {
+            "amount": "2.50",
+            "assumptions": [
+              "FIXTURE ONLY: usage and pricing are illustrative."
+            ],
+            "derivation": [
+              "50 x 0.05 USD = 2.5 USD",
+              "half_even to 2 decimal places = 2.50 USD"
+            ],
+            "exact_amount": "2.5",
+            "id": "line.storage.fixture",
+            "meter": "storage_gb_month",
+            "price_rate_id": "rate.storage.fixture",
+            "quantity": "50",
+            "rate_conditions": [],
+            "selection_id": "sel_storage",
+            "unit_price": "0.05"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "578.50",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "canonical research example reconciles 720 GPU hours and 50 GB-months",
+      "pricebook": {
+        "captured_at": "2026-10-16T09:00:00Z",
+        "id": "prices.fixture.1",
+        "rates": [
+          {
+            "catalog_item_id": "cat.compute_profile.fixture",
+            "catalog_item_version": "2026.10-demo",
+            "id": "rate.compute_profile.fixture",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-10-16T09:00:00Z",
+              "notes": "Illustrative price, NOT a live market quote.",
+              "verification_status": "estimated"
+            },
+            "region": "us-east-fixture",
+            "unit_price": {
+              "amount": "0.80",
+              "currency": "USD"
+            },
+            "valid_from": "2026-10-16T09:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage.fixture",
+            "catalog_item_version": "2026.10-demo",
+            "id": "rate.storage.fixture",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-10-16T09:00:00Z",
+              "notes": "Illustrative price, NOT a live market quote.",
+              "verification_status": "estimated"
+            },
+            "region": "us-east-fixture",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2026-10-16T09:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.fixture.1",
+        "build_revision": 1,
+        "currency": "USD",
+        "evaluated_at": "2026-10-16T09:00:00Z",
+        "id": "scenario.fixture.1",
+        "lines": [
+          {
+            "assumptions": [
+              "FIXTURE ONLY: usage and pricing are illustrative."
+            ],
+            "basis": "per_day",
+            "id": "line.compute_profile.fixture",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.compute_profile.fixture",
+            "quantity": "24",
+            "selection_id": "sel_compute_profile",
+            "unit": "gpu_hours"
+          },
+          {
+            "assumptions": [
+              "FIXTURE ONLY: usage and pricing are illustrative."
+            ],
+            "basis": "scenario_period",
+            "id": "line.storage.fixture",
+            "meter": "storage_gb_month",
+            "price_rate_id": "rate.storage.fixture",
+            "quantity": "50",
+            "selection_id": "sel_storage",
+            "unit": "gb_months"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.fixture.1",
+        "region": "us-east-fixture",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "satisfied",
+            "limit": "250"
+          },
+          {
+            "assessment": "exceeded",
+            "limit": "200"
+          }
+        ],
+        "coverage": "complete",
+        "covered_subtotal": "209.85",
+        "priced": [
+          {
+            "amount": "112.50",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1500000 tokens per day x 30 days = 45 input_tokens_1m",
+              "45 x 2.50 USD = 112.5 USD",
+              "half_even to 2 decimal places = 112.50 USD"
+            ],
+            "exact_amount": "112.5",
+            "id": "line.input",
+            "meter": "input_tokens_1m",
+            "price_rate_id": "rate.input",
+            "quantity": "45",
+            "rate_conditions": [],
+            "selection_id": "sel.model",
+            "unit_price": "2.50"
+          },
+          {
+            "amount": "75.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "250000 tokens per day x 30 days = 7.5 output_tokens_1m",
+              "7.5 x 10.00 USD = 75 USD",
+              "half_even to 2 decimal places = 75.00 USD"
+            ],
+            "exact_amount": "75",
+            "id": "line.output",
+            "meter": "output_tokens_1m",
+            "price_rate_id": "rate.output",
+            "quantity": "7.5",
+            "rate_conditions": [],
+            "selection_id": "sel.model",
+            "unit_price": "10.00"
+          },
+          {
+            "amount": "3.75",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "3 x 1.25 USD = 3.75 USD",
+              "half_even to 2 decimal places = 3.75 USD"
+            ],
+            "exact_amount": "3.75",
+            "id": "line.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_rate_id": "rate.cached",
+            "quantity": "3",
+            "rate_conditions": [],
+            "selection_id": "sel.model",
+            "unit_price": "1.25"
+          },
+          {
+            "amount": "1.60",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "12345678 tokens = 12.345678 embedding_tokens_1m",
+              "12.345678 x 0.13 USD = 1.60493814 USD",
+              "half_even to 2 decimal places = 1.60 USD"
+            ],
+            "exact_amount": "1.60493814",
+            "id": "line.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_rate_id": "rate.embedding",
+            "quantity": "12.345678",
+            "rate_conditions": [],
+            "selection_id": "sel.embedder",
+            "unit_price": "0.13"
+          },
+          {
+            "amount": "12.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1000 requests per day x 30 days = 30000 request",
+              "30000 x 0.0004 USD = 12 USD",
+              "half_even to 2 decimal places = 12.00 USD"
+            ],
+            "exact_amount": "12",
+            "id": "line.request",
+            "meter": "request",
+            "price_rate_id": "rate.request",
+            "quantity": "30000",
+            "rate_conditions": [],
+            "selection_id": "sel.gateway",
+            "unit_price": "0.0004"
+          },
+          {
+            "amount": "5.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "333 x 0.015 USD = 4.995 USD",
+              "half_even to 2 decimal places = 5.00 USD"
+            ],
+            "exact_amount": "4.995",
+            "id": "line.agent",
+            "meter": "agent_run",
+            "price_rate_id": "rate.agent",
+            "quantity": "333",
+            "rate_conditions": [],
+            "selection_id": "sel.agent",
+            "unit_price": "0.015"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "209.85",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "token, request and agent inference scenario",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "per_day",
+            "id": "line.input",
+            "meter": "input_tokens_1m",
+            "price_rate_id": "rate.input",
+            "quantity": "1500000",
+            "selection_id": "sel.model",
+            "unit": "tokens"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "per_day",
+            "id": "line.output",
+            "meter": "output_tokens_1m",
+            "price_rate_id": "rate.output",
+            "quantity": "250000",
+            "selection_id": "sel.model",
+            "unit": "tokens"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_rate_id": "rate.cached",
+            "quantity": "3",
+            "selection_id": "sel.model",
+            "unit": "million_tokens"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_rate_id": "rate.embedding",
+            "quantity": "12345678",
+            "selection_id": "sel.embedder",
+            "unit": "tokens"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "per_day",
+            "id": "line.request",
+            "meter": "request",
+            "price_rate_id": "rate.request",
+            "quantity": "1000",
+            "selection_id": "sel.gateway",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.agent",
+            "meter": "agent_run",
+            "price_rate_id": "rate.agent",
+            "quantity": "333",
+            "selection_id": "sel.agent",
+            "unit": "agent_runs"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "satisfied",
+            "limit": "2000"
+          }
+        ],
+        "coverage": "complete",
+        "covered_subtotal": "1488.11",
+        "priced": [
+          {
+            "amount": "1434.24",
+            "assumptions": [
+              "8 GPUs for 72 hours of fine-tuning."
+            ],
+            "derivation": [
+              "576 x 2.49 USD = 1434.24 USD",
+              "half_even to 2 decimal places = 1434.24 USD"
+            ],
+            "exact_amount": "1434.24",
+            "id": "line.training",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "576",
+            "rate_conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "selection_id": "sel.finetune",
+            "unit_price": "2.49"
+          },
+          {
+            "amount": "4.25",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "100 x 0.0425 USD = 4.25 USD",
+              "half_even to 2 decimal places = 4.25 USD"
+            ],
+            "exact_amount": "4.25",
+            "id": "line.preprocess",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "100",
+            "rate_conditions": [],
+            "selection_id": "sel.finetune",
+            "unit_price": "0.0425"
+          },
+          {
+            "amount": "47.12",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "2048.5 x 0.023 USD = 47.1155 USD",
+              "half_even to 2 decimal places = 47.12 USD"
+            ],
+            "exact_amount": "47.1155",
+            "id": "line.storage",
+            "meter": "storage_gb_month",
+            "price_rate_id": "rate.storage",
+            "quantity": "2048.5",
+            "rate_conditions": [],
+            "selection_id": "sel.dataset",
+            "unit_price": "0.023"
+          },
+          {
+            "amount": "2.50",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 0.25 USD = 2.5 USD",
+              "half_even to 2 decimal places = 2.50 USD"
+            ],
+            "exact_amount": "2.5",
+            "id": "line.vector",
+            "meter": "vector_gb_month",
+            "price_rate_id": "rate.vector",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.index",
+            "unit_price": "0.25"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "1488.11",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "training and storage scenario keeps rate conditions",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "8 GPUs for 72 hours of fine-tuning."
+            ],
+            "basis": "scenario_period",
+            "id": "line.training",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "576",
+            "selection_id": "sel.finetune",
+            "unit": "gpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.preprocess",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "100",
+            "selection_id": "sel.finetune",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.storage",
+            "meter": "storage_gb_month",
+            "price_rate_id": "rate.storage",
+            "quantity": "2048.5",
+            "selection_id": "sel.dataset",
+            "unit": "gb_months"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.vector",
+            "meter": "vector_gb_month",
+            "price_rate_id": "rate.vector",
+            "quantity": "10",
+            "selection_id": "sel.index",
+            "unit": "gb_months"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "complete",
+        "covered_subtotal": "0.39",
+        "priced": [
+          {
+            "amount": "0.12",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.125 USD = 0.125 USD",
+              "half_even to 2 decimal places = 0.12 USD"
+            ],
+            "exact_amount": "0.125",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.125"
+          },
+          {
+            "amount": "0.14",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.135 USD = 0.135 USD",
+              "half_even to 2 decimal places = 0.14 USD"
+            ],
+            "exact_amount": "0.135",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.135"
+          },
+          {
+            "amount": "0.13",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.1251 USD = 0.1251 USD",
+              "half_even to 2 decimal places = 0.13 USD"
+            ],
+            "exact_amount": "0.1251",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.1251"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "0.39",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "rounding ties at two places with half_even",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.tie_low",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_low",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.125",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.tie_high",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_high",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.135",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.above_tie",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.above_tie",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.1251",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "complete",
+        "covered_subtotal": "0.40",
+        "priced": [
+          {
+            "amount": "0.13",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.125 USD = 0.125 USD",
+              "half_up to 2 decimal places = 0.13 USD"
+            ],
+            "exact_amount": "0.125",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.125"
+          },
+          {
+            "amount": "0.14",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.135 USD = 0.135 USD",
+              "half_up to 2 decimal places = 0.14 USD"
+            ],
+            "exact_amount": "0.135",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.135"
+          },
+          {
+            "amount": "0.13",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.1251 USD = 0.1251 USD",
+              "half_up to 2 decimal places = 0.13 USD"
+            ],
+            "exact_amount": "0.1251",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.1251"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "0.40",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "rounding ties at two places with half_up",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.tie_low",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_low",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.125",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.tie_high",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_high",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.135",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.above_tie",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.above_tie",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.1251",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_up",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "complete",
+        "covered_subtotal": "0.40",
+        "priced": [
+          {
+            "amount": "0.13",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.125 USD = 0.125 USD",
+              "up to 2 decimal places = 0.13 USD"
+            ],
+            "exact_amount": "0.125",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.125"
+          },
+          {
+            "amount": "0.14",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.135 USD = 0.135 USD",
+              "up to 2 decimal places = 0.14 USD"
+            ],
+            "exact_amount": "0.135",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.135"
+          },
+          {
+            "amount": "0.13",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.1251 USD = 0.1251 USD",
+              "up to 2 decimal places = 0.13 USD"
+            ],
+            "exact_amount": "0.1251",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.1251"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "0.40",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "rounding ties at two places with up",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.tie_low",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_low",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.125",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.tie_high",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_high",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.135",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.above_tie",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.above_tie",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.1251",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "up",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "complete",
+        "covered_subtotal": "0.37",
+        "priced": [
+          {
+            "amount": "0.12",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.125 USD = 0.125 USD",
+              "down to 2 decimal places = 0.12 USD"
+            ],
+            "exact_amount": "0.125",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.125"
+          },
+          {
+            "amount": "0.13",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.135 USD = 0.135 USD",
+              "down to 2 decimal places = 0.13 USD"
+            ],
+            "exact_amount": "0.135",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.135"
+          },
+          {
+            "amount": "0.12",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "1 x 0.1251 USD = 0.1251 USD",
+              "down to 2 decimal places = 0.12 USD"
+            ],
+            "exact_amount": "0.1251",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.1251"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "0.37",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "rounding ties at two places with down",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.tie_low",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_low",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.125",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.tie_high",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_high",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.135",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.above_tie",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.above_tie",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.1251",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "down",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.above_tie",
+            "meter": "request",
+            "price_rate_id": "rate.above_tie",
+            "quantity": "1",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "complete",
+        "covered_subtotal": "16",
+        "priced": [
+          {
+            "amount": "2",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "20 x 0.125 USD = 2.5 USD",
+              "half_even to 0 decimal places = 2 USD"
+            ],
+            "exact_amount": "2.5",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "20",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.125"
+          },
+          {
+            "amount": "14",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "100 x 0.135 USD = 13.5 USD",
+              "half_even to 0 decimal places = 14 USD"
+            ],
+            "exact_amount": "13.5",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "100",
+            "rate_conditions": [],
+            "selection_id": "sel.ties",
+            "unit_price": "0.135"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "16",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "rounding to whole units",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.tie_low",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_low",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.125",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.tie_high",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.tie_high",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.135",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.above_tie",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.above_tie",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.1251",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 0
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_low",
+            "meter": "request",
+            "price_rate_id": "rate.tie_low",
+            "quantity": "20",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.tie_high",
+            "meter": "request",
+            "price_rate_id": "rate.tie_high",
+            "quantity": "100",
+            "selection_id": "sel.ties",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "complete",
+        "covered_subtotal": "0.370370367036",
+        "priced": [
+          {
+            "amount": "0.370370367036",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "0.123456789012 x 3.000000000001 USD = 0.370370367036123456789012 USD",
+              "half_even to 12 decimal places = 0.370370367036 USD"
+            ],
+            "exact_amount": "0.370370367036123456789012",
+            "id": "line.precise",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.precise",
+            "quantity": "0.123456789012",
+            "rate_conditions": [],
+            "selection_id": "sel.precise",
+            "unit_price": "3.000000000001"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "0.370370367036",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "rounding at twelve places keeps a 24-digit product exact first",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.precise",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.precise",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "3.000000000001",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 12
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.precise",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.precise",
+            "quantity": "0.123456789012",
+            "selection_id": "sel.precise",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "exceeded",
+            "limit": "1"
+          }
+        ],
+        "coverage": "complete",
+        "covered_subtotal": "123456789012345678901234.57",
+        "priced": [
+          {
+            "amount": "123456789012345678901234.57",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "123456789012345678901234567890 x 0.000001 USD = 123456789012345678901234.56789 USD",
+              "half_even to 2 decimal places = 123456789012345678901234.57 USD"
+            ],
+            "exact_amount": "123456789012345678901234.56789",
+            "id": "line.huge",
+            "meter": "request",
+            "price_rate_id": "rate.request",
+            "quantity": "123456789012345678901234567890",
+            "rate_conditions": [],
+            "selection_id": "sel.gateway",
+            "unit_price": "0.000001"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "123456789012345678901234.57",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "arbitrary integer precision never narrows",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.000001",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.huge",
+            "meter": "request",
+            "price_rate_id": "rate.request",
+            "quantity": "123456789012345678901234567890",
+            "selection_id": "sel.gateway",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:incompleteCoverage",
+            "limit": "1000"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "10.00",
+        "priced": [
+          {
+            "amount": "10.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "4 x 2.50 USD = 10 USD",
+              "half_even to 2 decimal places = 10.00 USD"
+            ],
+            "exact_amount": "10",
+            "id": "line.input",
+            "meter": "input_tokens_1m",
+            "price_rate_id": "rate.input",
+            "quantity": "4",
+            "rate_conditions": [],
+            "selection_id": "sel.model",
+            "unit_price": "2.50"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.seat",
+            "reason": "unsupported_meter",
+            "selection_id": "sel.workspace"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.workspace"
+        ],
+        "unsupported_meters": [
+          "seat_month"
+        ]
+      },
+      "name": "unsupported meter stays uncovered and out of the total",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.seat",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.seat",
+            "meter": "seat_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "30",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.input",
+            "meter": "input_tokens_1m",
+            "price_rate_id": "rate.input",
+            "quantity": "4",
+            "selection_id": "sel.model",
+            "unit": "million_tokens"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.seat",
+            "meter": "seat_month",
+            "price_rate_id": "rate.seat",
+            "quantity": "5",
+            "selection_id": "sel.workspace",
+            "unit": "requests"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:incompleteCoverage",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "2.50",
+        "priced": [
+          {
+            "amount": "2.50",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 0.25 USD = 2.5 USD",
+              "half_even to 2 decimal places = 2.50 USD"
+            ],
+            "exact_amount": "2.5",
+            "id": "line.vector",
+            "meter": "vector_gb_month",
+            "price_rate_id": "rate.vector",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.index",
+            "unit_price": "0.25"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.training",
+            "reason": "missing_rate",
+            "selection_id": "sel.finetune"
+          },
+          {
+            "id": "line.unknown",
+            "reason": "missing_rate",
+            "selection_id": "sel.other"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.finetune",
+          "sel.other"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "missing most expensive rate cannot satisfy a budget",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.training",
+            "meter": "gpu_hour",
+            "price_rate_id": null,
+            "quantity": "576",
+            "selection_id": "sel.finetune",
+            "unit": "gpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.unknown",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.absent",
+            "quantity": "1",
+            "selection_id": "sel.other",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.vector",
+            "meter": "vector_gb_month",
+            "price_rate_id": "rate.vector",
+            "quantity": "10",
+            "selection_id": "sel.index",
+            "unit": "gb_months"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:expiredRates",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "0.50",
+        "priced": [
+          {
+            "amount": "0.50",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 0.05 USD = 0.5 USD",
+              "half_even to 2 decimal places = 0.50 USD"
+            ],
+            "exact_amount": "0.5",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.cpu",
+            "unit_price": "0.05"
+          }
+        ],
+        "rate_applicability": "expired",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.gpu",
+            "reason": "rate_expired",
+            "selection_id": "sel.gpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.gpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "expired rate is uncovered and makes the budget unknown",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.old",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.old",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z",
+            "valid_until": "2026-11-30T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.old",
+            "quantity": "10",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:expiredRates",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "0.50",
+        "priced": [
+          {
+            "amount": "0.50",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 0.05 USD = 0.5 USD",
+              "half_even to 2 decimal places = 0.50 USD"
+            ],
+            "exact_amount": "0.5",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.starts",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.cpu",
+            "unit_price": "0.05"
+          }
+        ],
+        "rate_applicability": "expired",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.gpu",
+            "reason": "rate_expired",
+            "selection_id": "sel.gpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.gpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "rate window starts inclusively and ends exclusively",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.starts",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.starts",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2026-12-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.ends",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.ends",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z",
+            "valid_until": "2026-12-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.starts",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.ends",
+            "quantity": "10",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:unverifiedRates",
+            "limit": "100"
+          }
+        ],
+        "coverage": "unknown",
+        "covered_subtotal": null,
+        "priced": [],
+        "rate_applicability": "unknown",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.cpu",
+            "reason": "rate_not_yet_valid",
+            "selection_id": "sel.cpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.cpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "offset timestamps compare as instants",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.later",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.later",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2026-12-01T05:00:00+05:00"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-11-30T23:59:59Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.later",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:unverifiedRates",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "10.00",
+        "priced": [
+          {
+            "amount": "10.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 1.00 USD = 10 USD",
+              "half_even to 2 decimal places = 10.00 USD"
+            ],
+            "exact_amount": "10",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.gpu",
+            "unit_price": "1.00"
+          }
+        ],
+        "rate_applicability": "unknown",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.cpu",
+            "reason": "rate_not_yet_valid",
+            "selection_id": "sel.cpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.cpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "rate not yet valid leaves applicability unknown",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.future",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.future",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2027-01-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.future",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "10",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:incompleteCoverage",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "10.00",
+        "priced": [
+          {
+            "amount": "10.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 1.00 USD = 10 USD",
+              "half_even to 2 decimal places = 10.00 USD"
+            ],
+            "exact_amount": "10",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.gpu",
+            "unit_price": "1.00"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.cpu",
+            "reason": "currency_mismatch",
+            "selection_id": "sel.cpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.cpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "mixed currency is never converted",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.eur",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.eur",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "EUR"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.eur",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "10",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:incompleteCoverage",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "10.00",
+        "priced": [
+          {
+            "amount": "10.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 1.00 USD = 10 USD",
+              "half_even to 2 decimal places = 10.00 USD"
+            ],
+            "exact_amount": "10",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.anywhere",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.gpu",
+            "unit_price": "1.00"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.cpu",
+            "reason": "region_mismatch",
+            "selection_id": "sel.cpu"
+          },
+          {
+            "id": "line.input",
+            "reason": "rate_meter_mismatch",
+            "selection_id": "sel.model"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.cpu",
+          "sel.model"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "region mismatch and rate meter mismatch stay uncovered",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.elsewhere",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.elsewhere",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-b",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.anywhere",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.anywhere",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "unit_price": {
+              "amount": "1.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.elsewhere",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.input",
+            "meter": "input_tokens_1m",
+            "price_rate_id": "rate.output",
+            "quantity": "1",
+            "selection_id": "sel.model",
+            "unit": "million_tokens"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.anywhere",
+            "quantity": "10",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [],
+        "coverage": "unknown",
+        "covered_subtotal": null,
+        "priced": [],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.cpu",
+            "reason": "ambiguous_rate",
+            "selection_id": "sel.cpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.cpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "ambiguous duplicate rate id stays uncovered",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.dup",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.dup",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.05",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.dup",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.dup",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.07",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.dup",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:incompleteCoverage",
+            "limit": "100"
+          }
+        ],
+        "coverage": "unknown",
+        "covered_subtotal": null,
+        "priced": [],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [
+          {
+            "id": "line.gpu",
+            "reason": "missing_rate",
+            "selection_id": "sel.gpu"
+          }
+        ],
+        "unpriced_selection_ids": [
+          "sel.gpu"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "nothing priced has unknown coverage and no subtotal",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.gpu",
+            "meter": "gpu_hour",
+            "price_rate_id": null,
+            "quantity": "10",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:incompleteCoverage",
+            "limit": "100"
+          }
+        ],
+        "coverage": "partial",
+        "covered_subtotal": "0.42",
+        "priced": [
+          {
+            "amount": "0.42",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "10 x 0.0425 USD = 0.425 USD",
+              "half_even to 2 decimal places = 0.42 USD"
+            ],
+            "exact_amount": "0.425",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "10",
+            "rate_conditions": [],
+            "selection_id": "sel.cpu",
+            "unit_price": "0.0425"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": null,
+        "uncovered": [],
+        "unpriced_selection_ids": [
+          "sel.unpriced"
+        ],
+        "unsupported_meters": []
+      },
+      "name": "scenario-level unpriced selection makes coverage partial",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "10",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": [
+          "sel.unpriced"
+        ]
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "unknown:unsupportedPeriod",
+            "limit": "1000"
+          }
+        ],
+        "coverage": "complete",
+        "covered_subtotal": "31.62",
+        "priced": [
+          {
+            "amount": "31.62",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "24 cpu_hours per day x 31 days = 744 cpu_hour",
+              "744 x 0.0425 USD = 31.62 USD",
+              "half_even to 2 decimal places = 31.62 USD"
+            ],
+            "exact_amount": "31.62",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "744",
+            "rate_conditions": [],
+            "selection_id": "sel.cpu",
+            "unit_price": "0.0425"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "31.62",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "non-30-day period prices lines but leaves the monthly budget unknown",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "per_day",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "24",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 31,
+        "pricebook_id": "prices.scenario.77",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected": {
+        "budgets": [
+          {
+            "assessment": "satisfied",
+            "limit": "0"
+          }
+        ],
+        "coverage": "complete",
+        "covered_subtotal": "0.00",
+        "priced": [
+          {
+            "amount": "0.00",
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "derivation": [
+              "0 x 0.0425 USD = 0 USD",
+              "half_even to 2 decimal places = 0.00 USD"
+            ],
+            "exact_amount": "0",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "0",
+            "rate_conditions": [],
+            "selection_id": "sel.cpu",
+            "unit_price": "0.0425"
+          }
+        ],
+        "rate_applicability": "current",
+        "total": "0.00",
+        "uncovered": [],
+        "unpriced_selection_ids": [],
+        "unsupported_meters": []
+      },
+      "name": "zero usage prices to an explicit zero",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "0",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected_error": "unit_does_not_match_meter",
+      "name": "rejects unit that does not measure the meter",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.bad",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "1",
+            "selection_id": "sel.gpu",
+            "unit": "tokens"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected_error": "per_day_basis_not_supported",
+      "name": "rejects per-day storage",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "per_day",
+            "id": "line.bad",
+            "meter": "storage_gb_month",
+            "price_rate_id": "rate.storage",
+            "quantity": "1",
+            "selection_id": "sel.storage",
+            "unit": "gb_months"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected_error": "quantity_not_representable",
+      "name": "rejects quantity finer than twelve places after conversion",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.bad",
+            "meter": "input_tokens_1m",
+            "price_rate_id": "rate.input",
+            "quantity": "0.0000001",
+            "selection_id": "sel.model",
+            "unit": "tokens"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected_error": "duplicate_line_id",
+      "name": "rejects duplicate line id",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.same",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "1",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          },
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.same",
+            "meter": "gpu_hour",
+            "price_rate_id": "rate.gpu",
+            "quantity": "1",
+            "selection_id": "sel.gpu",
+            "unit": "gpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected_error": "pricebook_mismatch",
+      "name": "rejects pricebook identity mismatch",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 2
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "1",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.other.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    },
+    {
+      "expected_error": "invalid_rounding_scale",
+      "name": "rejects a rounding scale above twelve",
+      "pricebook": {
+        "captured_at": "2026-11-01T00:00:00Z",
+        "id": "prices.scenario.77",
+        "rates": [
+          {
+            "catalog_item_id": "cat.input",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.input",
+            "meter": "input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.50",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.output",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.output",
+            "meter": "output_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cached",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cached",
+            "meter": "cached_input_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "1.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.embedding",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.embedding",
+            "meter": "embedding_tokens_1m",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.13",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.request",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.request",
+            "meter": "request",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0004",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.agent",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.agent",
+            "meter": "agent_run",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.015",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.gpu",
+            "catalog_item_version": "synthetic-77",
+            "conditions": [
+              "Synthetic: committed-use tier."
+            ],
+            "id": "rate.gpu",
+            "meter": "gpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "2.49",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.cpu",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.cpu",
+            "meter": "cpu_hour",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.0425",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.storage",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.storage",
+            "meter": "storage_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.023",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          },
+          {
+            "catalog_item_id": "cat.vector",
+            "catalog_item_version": "synthetic-77",
+            "id": "rate.vector",
+            "meter": "vector_gb_month",
+            "price_type": "estimate",
+            "provenance": {
+              "checked_at": "2026-11-01T00:00:00Z",
+              "notes": "Synthetic scenario rate for #77 vectors, NOT a live price.",
+              "verification_status": "estimated"
+            },
+            "region": "region-a",
+            "unit_price": {
+              "amount": "0.25",
+              "currency": "USD"
+            },
+            "valid_from": "2026-11-01T00:00:00Z"
+          }
+        ],
+        "revision": 1,
+        "schema_version": "1.0.0"
+      },
+      "rounding": {
+        "mode": "half_even",
+        "scale": 13
+      },
+      "scenario": {
+        "build_id": "build.scenario.77",
+        "build_revision": 3,
+        "currency": "USD",
+        "evaluated_at": "2026-12-01T00:00:00Z",
+        "id": "scenario.77",
+        "lines": [
+          {
+            "assumptions": [
+              "Synthetic usage for #77 vectors."
+            ],
+            "basis": "scenario_period",
+            "id": "line.cpu",
+            "meter": "cpu_hour",
+            "price_rate_id": "rate.cpu",
+            "quantity": "1",
+            "selection_id": "sel.cpu",
+            "unit": "cpu_hours"
+          }
+        ],
+        "period_days": 30,
+        "pricebook_id": "prices.scenario.77",
+        "region": "region-a",
+        "unpriced_selection_ids": []
+      }
+    }
+  ],
+  "description": "Apple #77 synthetic usage scenario cost vectors. Every rate is synthetic; none is a live price, vendor quote or approved rounding policy.",
+  "generator": "tools/conformance/scenario_cost_vectors.py"
+}
