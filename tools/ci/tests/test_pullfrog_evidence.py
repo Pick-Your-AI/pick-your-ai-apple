@@ -10,6 +10,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[3] / ".github" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 routine = importlib.import_module("pullfrog_routine")
+review_context = importlib.import_module("pullfrog_context")
 with patch.dict(os.environ, {"REPO": "example/repo", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}):
     final = importlib.import_module("pullfrog_final")
 
@@ -50,6 +51,28 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("[L30] +other change\n", rendered)
         self.assertIn("even across pages", index)
         self.assertIn("number at the beginning of its first piece", routine.LEAD_POLICY)
+
+    def test_finding_policy_cites_added_lines_and_uses_context_to_explain_impact(self):
+        replacement = "@@ -6,2 +6,2 @@\n-    if item is not None:\n+    if True:\n         item.save()\n"
+        deletion = "@@ -6,2 +6 @@\n-    validate(item)\n     item.save()\n"
+        head = "a" * 40
+        context = {"head_sha": head, "file_inventory": [
+            {"path": "app.py", "status": "M", "changed_lines": review_context.changed_line_ranges(replacement)},
+            {"path": "other.py", "status": "M", "changed_lines": review_context.changed_line_ranges(deletion)},
+        ]}
+        self.assertIn("[L6] +    if True:\n[L7]          item.save()", routine.numbered(replacement))
+        self.assertIn("[L6]      item.save()", routine.numbered(deletion))
+        added = {"path": "app.py", "line": 6}
+        file_level = {"path": "other.py", "line": 0}
+        self.assertEqual(routine.anchored_findings([added, file_level], context),
+                         [added, file_level | {"source_sha": head}])
+        for path, line in (("app.py", 7), ("app.py", 0), ("other.py", 6)):
+            with self.subTest(path=path, line=line), self.assertRaises(ValueError):
+                routine.anchored_findings([{"path": path, "line": line}], context)
+        self.assertIn("Cite an added line within file_inventory.changed_lines for that path", routine.LEAD_POLICY)
+        self.assertIn("Use unchanged context line numbers only to explain the impact", routine.LEAD_POLICY)
+        self.assertIn("If the file has no added-line ranges, use line 0", routine.LEAD_POLICY)
+        self.assertNotIn("Report that number", routine.LEAD_POLICY)
 
     def test_prepare_numbers_source_sections_but_not_svg_tokens(self):
         svg = ('diff --git a/diagram.svg b/diagram.svg\n'
