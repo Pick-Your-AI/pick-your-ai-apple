@@ -17,6 +17,11 @@ iOS 17 and macOS 13 for compilation; macOS is a test host, not an added product.
   the matching build/revision, complete current 30-day coverage, supported meters,
   no unpriced selections and matching currency. Otherwise the result is a typed
   unknown; removing an expensive rate cannot produce a false budget pass.
+- `DatedRateSelector` selects the one applicable rate from a supplied pricebook
+  for an exact catalog item version, meter, region and currency at an explicit
+  instant. Missing, expired, ambiguous and unevidenced free rates stay unpriced, and
+  each priced line keeps its rate, conditions and provenance. See the
+  [selection rules](DATED_RATE_SELECTION.md).
 - `EvaluationReport.decode` reads the frozen-v1 evaluation-report boundary with
   required/unknown-key, version, identity, enum, timestamp and evidence checks.
   Outcome, severity, compatibility result and deployment readiness stay distinct.
