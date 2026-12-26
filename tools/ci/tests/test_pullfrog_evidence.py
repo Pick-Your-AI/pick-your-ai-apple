@@ -2,8 +2,10 @@ import importlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -74,11 +76,84 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("If the file has no added-line ranges, use line 0", routine.LEAD_POLICY)
         self.assertNotIn("Report that number", routine.LEAD_POLICY)
 
-    def test_prepare_numbers_source_sections_but_not_svg_tokens(self):
+    def test_gitlink_inventory_only_accepts_file_level_findings(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", td, *args], text=True).strip()
+
+            def gitlink(path, revision):
+                git("update-index", "--add", "--cacheinfo", f"160000,{revision},{path}")
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.name", "Evidence Test")
+            git("config", "user.email", "evidence@example.invalid")
+            git("config", "commit.gpgsign", "false")
+            (root / "to-link").write_text("old source\n")
+            git("add", "to-link")
+            git("commit", "-qm", "Source file")
+            before = git("rev-parse", "HEAD")
+            for path in ("updated", "deleted", "to-file"):
+                gitlink(path, before)
+            git("commit", "-qm", "Initial gitlinks")
+            base = git("rev-parse", "HEAD")
+            gitlink("added", base)
+            gitlink("updated", base)
+            gitlink("to-link", base)
+            git("update-index", "--force-remove", "deleted", "to-file")
+            (root / "to-file").write_text("Subproject commit example source text\n")
+            git("add", "to-file")
+            git("commit", "-qm", "Change gitlinks and object types")
+            head = git("rev-parse", "HEAD")
+            git("update-ref", "refs/pull/1/head", head)
+            git("branch", "base", base)
+
+            client = SimpleNamespace(repository="example/repo", number=1, token="")
+            pr = {"base": {"ref": "base", "sha": base}, "head": {"sha": head}}
+            run = subprocess.run
+
+            def local_origin(args, **kwargs):
+                if args[3:6] == ["remote", "add", "origin"]:
+                    args = [*args[:-1], root.as_uri()]
+                return run(args, **kwargs)
+
+            with patch.object(review_context.subprocess, "run", side_effect=local_origin):
+                changes, diff, _, _, _, _, _ = review_context.evidence_diff(client, pr)
+
+        context = {"file_inventory": changes, "files": [c["path"] for c in changes],
+                   "diff": diff, "diff_base": base, "head_sha": head}
+        sections = routine.sections(context)
+        inventory = {entry["path"]: entry["changed_lines"] for entry in changes}
+        self.assertEqual(inventory, {"added": [], "deleted": [], "to-file": [[1, 1]],
+                                     "to-link": [], "updated": []})
+        self.assertIn("-old source\n", sections["to-link"])
+        self.assertIn(f"+Subproject commit {base}\n", sections["to-link"])
+        self.assertIn(f"-Subproject commit {before}\n", sections["to-file"])
+        self.assertIn("+Subproject commit example source text\n", sections["to-file"])
+        for path in ("added", "deleted", "to-link", "updated"):
+            with self.subTest(path=path):
+                finding = {"path": path, "line": 0, "severity": "P1",
+                           "impact": "The recorded submodule revision breaks the build."}
+                verified = routine.anchored_findings([finding], context)
+                revision = base if path == "deleted" else head
+                self.assertEqual(verified, [finding | {"source_sha": revision}])
+                comment = routine.render_findings(verified, "", client.repository, head)
+                self.assertIn(f"/blob/{revision}/{path})", comment)
+                with self.assertRaises(ValueError):
+                    routine.anchored_findings([finding | {"line": 1}], context)
+        source = {"path": "to-file", "line": 1}
+        self.assertEqual(routine.anchored_findings([source], context), [source])
+
+    def test_prepare_numbers_source_sections_but_not_svg_tokens_or_gitlinks(self):
+        gitlink = ('diff --git a/module b/module\n'
+                   'new file mode 160000\n--- /dev/null\n+++ b/module\n'
+                   '@@ -0,0 +1 @@\n+Subproject commit ' + 'b' * 40 + '\n')
         svg = ('diff --git a/diagram.svg b/diagram.svg\n'
                '--- a/diagram.svg\n+++ b/diagram.svg\n@@ -200 +200 @@\n-old\n+new\n')
         source = ('diff --git a/app.py b/app.py\n'
-                  '--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n-old\n+new\n')
+                  '--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n-old\n+Subproject commit example source text\n')
+        patch_text = svg + gitlink + source
         for role in ("lead", "behavior"):
             for split in (False, True):
                 with self.subTest(role=role, split=split), tempfile.TemporaryDirectory() as td:
@@ -87,15 +162,16 @@ class EvidenceTests(unittest.TestCase):
                     packet = {"repository": "example/repo", "pr": 1, "head_sha": "a" * 40,
                               "base_sha": "b" * 40, "diff_base": "b" * 40, "title": "title",
                               "body": "", "issues": [], "evidence_limits": [], "related_sources": [],
-                              "files": ["diagram.svg", "app.py"], "diff": svg + source,
+                              "files": ["diagram.svg", "module", "app.py"], "diff": patch_text,
                               "diff_parts": [], "evidence_files": [], "file_inventory": [
-                                  {"path": "diagram.svg", "changed_lines": [[1, 1]],
+                                  {"path": "diagram.svg", "new": {"mode": "100644"}, "changed_lines": [[1, 1]],
                                    "representation": "Lossless SVG token diff: token fragments"},
-                                  {"path": "app.py", "changed_lines": [[1, 1]]}]}
+                                  {"path": "module", "new": {"mode": "160000"}, "changed_lines": []},
+                                  {"path": "app.py", "new": {"mode": "100644"}, "changed_lines": [[1, 1]]}]}
                     if split:
                         packet.update(diff="sharded", diff_parts=["evidence-0001.txt"],
                                       evidence_files=["evidence-0001.txt"])
-                        (root / "evidence-0001.txt").write_text(json.dumps(svg + source) + "\n")
+                        (root / "evidence-0001.txt").write_text(json.dumps(patch_text) + "\n")
                     context.write_text(json.dumps(packet))
                     env = {"REVIEW_LANE": role, "REVIEW_MODEL": routine.ROLES[role][0]}
                     with patch.object(routine, "CONTEXT", context), patch.object(final, "load_packet", return_value=packet), \
@@ -104,7 +180,8 @@ class EvidenceTests(unittest.TestCase):
                         routine.prepare()
                     diff = stage.call_args.args[0]["diff"]
                     self.assertIn("@@ -200 +200 @@\n-old\n+new\n", diff)
-                    self.assertIn("[L1] +new", diff)
+                    self.assertIn(gitlink, diff)
+                    self.assertIn("[L1] +Subproject commit example source text", diff)
                     self.assertNotIn("[L200]", diff)
                     self.assertIn("file_inventory.changed_lines", (root / "task.txt").read_text())
 
