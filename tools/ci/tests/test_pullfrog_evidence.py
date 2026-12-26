@@ -15,6 +15,42 @@ with patch.dict(os.environ, {"REPO": "example/repo", "GITHUB_RUN_ID": "1", "GITH
 
 
 class EvidenceTests(unittest.TestCase):
+    def render_diff(self, diff):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            review = root / "review"
+            review.mkdir()
+            context = review / "context.json"
+            context.write_text("{}")
+            (root / ".git").mkdir()
+            stage = root / "stage"
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                with patch.object(final, "CONTEXT", context), patch.object(final, "stage_directory", return_value=stage):
+                    final.stage_evidence({"diff": diff, "evidence_files": []}, expected_model="test")
+            finally:
+                os.chdir(old_cwd)
+            return ([p.read_text() for p in sorted(stage.glob("page-*.txt"))],
+                    (stage / "index.txt").read_text())
+
+    def test_diff_distinguishes_separator_from_literal_escape(self):
+        diff = "@@ -1 +1 @@\n-old\u2028text\n[L1] +old\\u2028text\n"
+        pages, index = self.render_diff(diff)
+        rendered = "".join(pages)
+        self.assertIn("-old\\u2028text\n", rendered)
+        self.assertIn("[L1] +old\\\\u2028text\n", rendered)
+        self.assertIn("literal backslashes are doubled", index)
+
+    def test_wrapped_line_marks_continuation_and_keeps_source_number(self):
+        first = "[L12] +" + "x" * (900 - len("[L12] +"))
+        pages, index = self.render_diff(first + "[L30] is source text\n[L30] +other change\n")
+        rendered = "".join(pages)
+        self.assertIn(first + "\n[continued] [L30] is source text\n", rendered)
+        self.assertIn("[L30] +other change\n", rendered)
+        self.assertIn("even across pages", index)
+        self.assertIn("number at the beginning of its first piece", routine.LEAD_POLICY)
+
     def test_prepare_numbers_source_sections_but_not_svg_tokens(self):
         svg = ('diff --git a/diagram.svg b/diagram.svg\n'
                '--- a/diagram.svg\n+++ b/diagram.svg\n@@ -200 +200 @@\n-old\n+new\n')

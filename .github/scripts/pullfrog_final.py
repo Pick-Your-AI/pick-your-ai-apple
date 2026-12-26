@@ -292,16 +292,24 @@ def stage_evidence(c, specialists=None, *, expected_model=None):
         # Git patches use LF as the only line delimiter. Make other separators
         # visible so a source line cannot masquerade as multiple evidence lines.
         separators = {ord(ch): f"\\u{ord(ch):04x}" for ch in "\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"}
+        if label == "Candidate diff":
+            # Distinguish literal escape text from the escapes added below.
+            separators[ord("\\")] = "\\\\"
         for line in [f"--- {label} ---", *text.translate(separators).split("\n")]:
             # The native reader truncates long individual lines, even in small files.
-            for piece in ([line[i:i+900] for i in range(0, len(line), 900)] or [""]):
+            pieces = [line[:900]]
+            pieces.extend("[continued] " + line[i:i+888] for i in range(900, len(line), 888))
+            for piece in pieces:
                 length = len(piece.encode()) + 1
                 if size + length > 28000 or len(lines) >= 600:
                     flush()
                 lines.append(piece)
                 size += length
     flush()
-    index = ["Candidate evidence. Read each listed page completely.", *pages.keys()]
+    index = ["Candidate evidence. Read each listed page completely.",
+             "In the candidate diff, literal backslashes are doubled and non-LF separators are shown as \\uXXXX.",
+             "Lines starting [continued] continue the preceding displayed line, even across pages; remove the marker when reading them.",
+             *pages.keys()]
     (stage / "index.txt").write_text("\n".join(index) + "\n")
     pages["index.txt"] = len(index)
     conf = {"dir": str(root), "stage": str(stage), "pages": list(pages),
